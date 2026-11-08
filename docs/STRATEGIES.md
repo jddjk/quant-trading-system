@@ -21,6 +21,7 @@
 | `base_regime_qqq` | QQQ + the regime engine's equity/bond/cash | Is the regime engine worth anything on its own? |
 | `v3_alpha_trend` | v1 selection, 100% invested, halve into SHY when SPY & QQQ < 200d MA | Fixes the exposure drag found in DIAGNOSTICS |
 | `v3_alpha_trend_lev130` | same at 1.3x on margin | Higher return target with leverage |
+| `v4_risk1_130` / `v4_risk2_220` / `v4_risk3_300` | ML core + trend-filtered, theme-diversified leveraged-ETF sleeve | Three risk levels without margin |
 
 ## Option A: a variant without code (JSON)
 
@@ -45,6 +46,8 @@ Available `base` values and their parameters:
 * `regime_fund`: `fund` (`SPY` | `QQQ`)
 * v3 family (Python plug-in or registry, `VolTargetStrategy`): `selection` (a `DecileParams`), `vol_target`,
   `sigma_target`, `lev_max`, `e_min`, `shock_cap`, `trend_filter`, `trend_cut`, `cash_vehicle`, `borrow_spread`.
+  Leveraged tiers (`LeveragedThemeStrategy`, `LevParams`): `core_weight`, `sleeve_weight`, `leverage`,
+  `n_themes`, `max_theme`, `trend_ma`, `min_adv`, `cash_vehicle`; products in `qts/letf.py`.
   Decile params also accept `risk_scale` and `universe` (`all` | `pre2015`).
 
 ## Option B: new logic (Python plug-in)

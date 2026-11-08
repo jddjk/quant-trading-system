@@ -11,6 +11,9 @@ Accounts started on different dates are not directly comparable; compare each to
 | [base_regime_qqq](base_regime_qqq/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 | [v3_alpha_trend](v3_alpha_trend/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 | [v3_alpha_trend_lev130](v3_alpha_trend_lev130/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v4_risk1_130](v4_risk1_130/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v4_risk2_220](v4_risk2_220/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v4_risk3_300](v4_risk3_300/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 
 ## Strategy descriptions
 
@@ -20,3 +23,6 @@ Accounts started on different dates are not directly comparable; compare each to
 * **base_regime_qqq**: Baseline: QQQ for the equity sleeve, same regime bands (regime engine only).
 * **v3_alpha_trend**: v1's ML stock selection, fully invested (no regime bands, no bonds); slow insurance: exposure halved into SHY only while SPY and QQQ are both below their 200-day averages. Built from reports/DIAGNOSTICS.md.
 * **v3_alpha_trend_lev130**: v3_alpha_trend at 1.3x gross exposure on margin (T-bill + 1.5% financing); 0.65x while the trend filter is on. Higher return target, deeper drawdowns.
+* **v4_risk1_130**: RISK TIER 1: 70% ML stock book + 30% in 2x leveraged theme ETFs (up to 5 themes, trend-filtered). Max gross exposure ~130% without a margin account.
+* **v4_risk2_220**: RISK TIER 2: 40% ML stock book + 60% in 3x leveraged theme ETFs. Max gross exposure ~220%.
+* **v4_risk3_300**: RISK TIER 3 (extreme): 100% in 3x leveraged theme ETFs, trend-filtered rotation across up to 5 themes. Max gross exposure ~300%. Can lose most of its value quickly.

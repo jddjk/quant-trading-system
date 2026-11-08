@@ -19,10 +19,15 @@ class MarketData:
     bonds: Panel       # tradable ETFs: SHY/IEF/TLT/LQD + SPY/QQQ (CFG.fund_tickers)
     context: Panel     # SPY, QQQ, VIX, VIX3M, HYG, IEF
     macro: pd.DataFrame
+    extra: Panel | None = None   # optional extra tradables (leveraged ETFs, qts/letf.py)
 
     def upto(self, date) -> "MarketData":
         return MarketData(self.stocks.upto(date), self.bonds.upto(date),
-                          self.context.upto(date), self.macro.loc[:date])
+                          self.context.upto(date), self.macro.loc[:date],
+                          self.extra.upto(date) if self.extra is not None else None)
+
+    def tradable(self) -> list[Panel]:
+        return [self.stocks, self.bonds] + ([self.extra] if self.extra is not None else [])
 
 
 def _cached_panel(name, tickers, start, max_age_h, provider):
@@ -45,6 +50,12 @@ def load_market_data(start: str | None = None, max_age_h: float = 12.0) -> Marke
     stocks = _cached_panel("stocks", UNIVERSE, start, max_age_h, yp)
     bonds = _cached_panel("funds", CFG.fund_tickers, start, max_age_h, yp)
     ctx = _cached_panel("context", CFG.context_tickers, start, max_age_h, yp)
+    try:
+        from ..letf import LETF_TICKERS
+        extra = _cached_panel("letf", LETF_TICKERS, start, max_age_h, yp)
+    except Exception as e:   # optional: only the leveraged tiers need it
+        print(f"[data] leveraged-ETF data unavailable: {e}")
+        extra = None
     mpath = CACHE_DIR / "macro.pkl"
     if mpath.exists() and (time.time() - mpath.stat().st_mtime) < max_age_h * 3600:
         macro = pd.read_pickle(mpath)
@@ -57,5 +68,6 @@ def load_market_data(start: str | None = None, max_age_h: float = 12.0) -> Marke
     idx = stocks.close.index[stocks.close.notna().sum(axis=1) > 10]
     al = lambda p: Panel(**{f: getattr(p, f).reindex(idx) for f in Panel.FIELDS})
     stocks, bonds, ctx = al(stocks), al(bonds), al(ctx)
+    extra = al(extra) if extra is not None else None
     macro = macro.reindex(idx, method="ffill") if len(macro) else pd.DataFrame(index=idx)
-    return MarketData(stocks, bonds, ctx, macro)
+    return MarketData(stocks, bonds, ctx, macro, extra)

@@ -28,5 +28,20 @@
   "final_nav": 110265.68,
   "fingerprint": "c42cad6e152aca10",
   "n_trades": 223
+ },
+ "v4_risk1_130": {
+  "final_nav": 105139.27,
+  "fingerprint": "78dfbffa67412fba",
+  "n_trades": 184
+ },
+ "v4_risk2_220": {
+  "final_nav": 99572.22,
+  "fingerprint": "aeab560fb4dd2950",
+  "n_trades": 149
+ },
+ "v4_risk3_300": {
+  "final_nav": 98685.5,
+  "fingerprint": "e462bfa3e5ff0d9e",
+  "n_trades": 1
  }
 }

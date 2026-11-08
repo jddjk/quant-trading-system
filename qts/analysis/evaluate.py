@@ -46,6 +46,9 @@ def evaluate(cands: list[tuple[str, object]], start="2016-01-04", out=None, attr
         print(f"{label:40s} {time.time()-t0:5.0f}s NAV {r['ledger'].nav.iloc[-1]:,.0f}", flush=True)
     idx = next(iter(res.values()))["ledger"].index
     bm = benchmarks(ctx.md, idx[0], idx[-1]) * 100_000
+    if ctx.md.extra is not None and "TQQQ" in ctx.md.extra.close:      # naive-leverage benchmark
+        t = ctx.md.extra.close["TQQQ"].loc[idx[0]:idx[-1]]
+        bm["TQQQ (3x buy&hold)"] = t / t.iloc[0] * 100_000
     rf = ctx.md.bonds.close["SHY"].pct_change().loc[idx[0]:idx[-1]]
     navs = pd.DataFrame({k: r["ledger"].nav for k, r in res.items()}).join(bm)
     for k in navs:
@@ -125,7 +128,7 @@ def grid_candidates(sel="raw"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="v3", choices=["v3", "final", "grid_raw", "grid_ipca", "registry"])
+    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "grid_raw", "grid_ipca", "registry"])
     ap.add_argument("--names", default="")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -133,6 +136,9 @@ if __name__ == "__main__":
         cands = v3_candidates()
     elif a.set == "final":
         cands = final_candidates()
+    elif a.set == "risk":
+        cands = [(n, registry.get(n)) for n in ("v3_alpha_trend", "v3_alpha_trend_lev130", "v4_risk1_130",
+                                                 "v4_risk2_220", "v4_risk3_300")]
     elif a.set.startswith("grid"):
         cands = grid_candidates(a.set.split("_")[1])
     else:

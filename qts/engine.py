@@ -43,9 +43,9 @@ class Context:
         X, raw = build_features(md)
         y = build_labels(md, raw["vol20"])
         reg = classify(regime_signals(md))
-        closes = pd.concat([md.stocks.close, md.bonds.close], axis=1)
+        closes = pd.concat([p.close for p in md.tradable()], axis=1)
         rets = closes.pct_change(fill_method=None)
-        dv = pd.concat([md.stocks.raw_close * md.stocks.volume, md.bonds.raw_close * md.bonds.volume], axis=1)
+        dv = pd.concat([p.raw_close * p.volume for p in md.tradable()], axis=1)
         adv = dv.rolling(20, min_periods=5).mean()
         dates = md.stocks.close.index
         from .features.indicators import rolling_beta
@@ -103,17 +103,13 @@ class Engine:
     # ---- prices
     def _px(self, field_: str, date) -> pd.Series:
         md = self.ctx.md
-        if self.mode == "adjusted":
-            s, b = getattr(md.stocks, field_).loc[date], getattr(md.bonds, field_).loc[date]
-        else:
-            raw = "raw_open" if field_ == "open" else "raw_close"
-            s, b = getattr(md.stocks, raw).loc[date], getattr(md.bonds, raw).loc[date]
-        return pd.concat([s, b])
+        f = field_ if self.mode == "adjusted" else ("raw_open" if field_ == "open" else "raw_close")
+        return pd.concat([getattr(p, f).loc[date] for p in md.tradable()])
 
     def _last_close(self, date) -> pd.Series:
         md = self.ctx.md
         f = "close" if self.mode == "adjusted" else "raw_close"
-        c = pd.concat([getattr(md.stocks, f).loc[:date], getattr(md.bonds, f).loc[:date]], axis=1)
+        c = pd.concat([getattr(p, f).loc[:date] for p in md.tradable()], axis=1)
         return c.ffill().iloc[-1]
 
     def state(self) -> dict:
@@ -125,8 +121,8 @@ class Engine:
         if self.mode != "raw":
             return
         md = self.ctx.md
-        spl = pd.concat([md.stocks.splits.loc[date], md.bonds.splits.loc[date]])
-        div = pd.concat([md.stocks.dividends.loc[date], md.bonds.dividends.loc[date]])
+        spl = pd.concat([p.splits.loc[date] for p in md.tradable()])
+        div = pd.concat([p.dividends.loc[date] for p in md.tradable()])
         for t in list(self.port.shares):
             r = spl.get(t, 0.0)
             if r and np.isfinite(r) and r > 0:

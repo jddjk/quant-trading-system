@@ -26,6 +26,7 @@ from ..config import ROOT
 from .base import Strategy
 from .baselines import MomentumParams, MomentumStrategy, RegimeFundParams, RegimeFundStrategy
 from .decile import DecileParams, DecileStrategy
+from .leveraged import LeveragedThemeStrategy, LevParams
 from .voltarget import VolTargetParams, VolTargetStrategy
 
 _FACTORIES: dict[str, Callable[[], Strategy]] = {}
@@ -83,6 +84,21 @@ register(lambda: VolTargetStrategy(
     "v3_alpha_trend at 1.3x gross exposure on margin (T-bill + 1.5% financing); 0.65x while the trend filter "
     "is on. Higher return target, deeper drawdowns."),
     "v3_alpha_trend_lev130")
+
+
+# High-risk tiers: ML core + theme-diversified leveraged-ETF sleeve (qts/strategies/leveraged.py)
+register(lambda: LeveragedThemeStrategy(
+    "v4_risk1_130", LevParams(core_weight=0.7, sleeve_weight=0.3, leverage=2.0),
+    "RISK TIER 1: 70% ML stock book + 30% in 2x leveraged theme ETFs (up to 5 themes, trend-filtered). "
+    "Max gross exposure ~130% without a margin account."), "v4_risk1_130")
+register(lambda: LeveragedThemeStrategy(
+    "v4_risk2_220", LevParams(core_weight=0.4, sleeve_weight=0.6, leverage=3.0),
+    "RISK TIER 2: 40% ML stock book + 60% in 3x leveraged theme ETFs. Max gross exposure ~220%."),
+    "v4_risk2_220")
+register(lambda: LeveragedThemeStrategy(
+    "v4_risk3_300", LevParams(core_weight=0.0, sleeve_weight=1.0, leverage=3.0),
+    "RISK TIER 3 (extreme): 100% in 3x leveraged theme ETFs, trend-filtered rotation across up to 5 themes. "
+    "Max gross exposure ~300%. Can lose most of its value quickly."), "v4_risk3_300")
 
 
 # ------------------------------------------------------------------ user extensions

@@ -1,0 +1,45 @@
+{
+ "meta": {
+  "start_date": "2026-11-06",
+  "fingerprint": "e462bfa3e5ff0d9e",
+  "strategy": "v4_risk3_300",
+  "last_processed": "2026-11-06"
+ },
+ "engine": {
+  "portfolio": {
+   "cash": 100000.0,
+   "shares": {},
+   "dry_powder": 0.0
+  },
+  "pending": {
+   "targets": {
+    "CURE": 0.19994651311222764,
+    "LABU": 0.11028728632853471,
+    "FAS": 0.23954714789476764,
+    "DRN": 0.25021905266447003,
+    "SHY": 0.19999999999999996
+   },
+   "decided": "2026-11-06",
+   "reason": "regime escalated to transition"
+  },
+  "last_rebal_pos": 4237,
+  "last_level": 1,
+  "prev_nav": 100000.0
+ },
+ "strategy": {
+  "calibrator": {
+   "alpha": 0.2,
+   "n": 0,
+   "misses": 0
+  },
+  "open_preds": [],
+  "score_hist": [],
+  "model_meta": {},
+  "last_sleeve": {
+   "CURE": 0.199947,
+   "LABU": 0.110287,
+   "FAS": 0.239547,
+   "DRN": 0.250219
+  }
+ }
+}
