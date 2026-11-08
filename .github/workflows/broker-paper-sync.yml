@@ -1,0 +1,49 @@
+name: broker-paper-sync
+
+# Mirrors a strategy's latest targets into an Alpaca PAPER account (never live).
+# Inactive until repository secrets APCA_API_KEY_ID and APCA_API_SECRET_KEY exist.
+on:
+  schedule:
+    - cron: "0 13 * * 1-5"   # 13:00 UTC = before the 09:30 New York open (OPG orders accepted)
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: "Strategy to mirror"
+        default: "v1_decile_lgbm"
+      execute:
+        description: "Send orders (false = dry run)"
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+      APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check credentials
+        id: creds
+        run: |
+          if [ -z "$APCA_API_KEY_ID" ]; then echo "No Alpaca secrets configured; skipping."; echo "ok=false" >> $GITHUB_OUTPUT; else echo "ok=true" >> $GITHUB_OUTPUT; fi
+      - uses: actions/setup-python@v5
+        if: steps.creds.outputs.ok == 'true'
+        with: {python-version: "3.12", cache: pip}
+      - if: steps.creds.outputs.ok == 'true'
+        run: pip install -r requirements.txt
+      - name: Sync (paper endpoint only)
+        if: steps.creds.outputs.ok == 'true'
+        run: |
+          S="${{ github.event.inputs.strategy || 'v1_decile_lgbm' }}"
+          X="${{ github.event.inputs.execute || 'true' }}"
+          if [ "$X" = "true" ]; then python -m qts broker sync --strategy "$S" --execute; else python -m qts broker plan --strategy "$S"; fi
+      - name: Commit broker log
+        if: steps.creds.outputs.ok == 'true'
+        run: |
+          git config user.name "qts-paper-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f broker_log || true
+          git diff --cached --quiet || (git commit -m "broker log $(date -u +%F)" && git pull --rebase && git push)

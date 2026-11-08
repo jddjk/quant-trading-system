@@ -20,7 +20,8 @@ def shrunk_cov(returns: pd.DataFrame, horizon: int) -> np.ndarray:
 
 def optimize_equity(sc: pd.DataFrame, returns: pd.DataFrame, w_prev: pd.Series, budget: float,
                     band: RegimeBand, cost_rate: pd.Series, risk_mult: float = 1.0,
-                    beta: pd.Series | None = None, beta_cap: float | None = None) -> pd.Series:
+                    beta: pd.Series | None = None, beta_cap: float | None = None,
+                    cov_fn=None, wdro_eps: float = 0.0) -> pd.Series:
     if budget <= 1e-6 or sc.empty:
         return pd.Series(dtype=float)
     cand = sc.sort_values("alpha", ascending=False).index[:CFG.n_candidates]
@@ -30,7 +31,7 @@ def optimize_equity(sc: pd.DataFrame, returns: pd.DataFrame, w_prev: pd.Series, 
     caps = s["cap"].values.copy()
     if caps.sum() < budget:                    # not enough capacity -> scale caps up
         caps *= budget / caps.sum() * 1.01
-    Sigma = shrunk_cov(returns[names].iloc[-126:], CFG.horizon)
+    Sigma = (cov_fn or shrunk_cov)(returns[names].iloc[-126:], CFG.horizon)
     wp = w_prev.reindex(names).fillna(0.0).values
     c = cost_rate.reindex(names).fillna(10e-4).values
     w = cp.Variable(len(names))
@@ -38,6 +39,8 @@ def optimize_equity(sc: pd.DataFrame, returns: pd.DataFrame, w_prev: pd.Series, 
            - band.lambda_cov * risk_mult * cp.quad_form(w, cp.psd_wrap(Sigma))
            - band.lambda_tail * risk_mult * (s["cvar"].values @ w)
            - CFG.turnover_aversion * c @ cp.abs(w - wp))
+    if wdro_eps > 0:   # Wasserstein-DRO worst-case penalty (v4 plan sec. 4)
+        obj = obj - wdro_eps * cp.norm(w, 2)
     cons = [cp.sum(w) == budget, w >= 0, w <= caps]
     if beta is not None and beta_cap is not None:
         b = beta.reindex(names).fillna(1.0).clip(0.2, 3.0).values

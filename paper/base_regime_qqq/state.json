@@ -1,0 +1,30 @@
+{
+ "meta": {
+  "start_date": "2026-11-06",
+  "fingerprint": "fdbb15da9ea0529d",
+  "strategy": "base_regime_qqq",
+  "last_processed": "2026-11-06"
+ },
+ "engine": {
+  "portfolio": {
+   "cash": 100000.0,
+   "shares": {},
+   "dry_powder": 0.0
+  },
+  "pending": {
+   "targets": {
+    "QQQ": 0.5,
+    "IEF": 0.13999999999999999,
+    "TLT": 0.105,
+    "LQD": 0.034999999999999996,
+    "SHY": 0.06999999999999999
+   },
+   "decided": "2026-11-06",
+   "reason": "regime escalated to transition"
+  },
+  "last_rebal_pos": 4237,
+  "last_level": 1,
+  "prev_nav": 100000.0
+ },
+ "strategy": {}
+}

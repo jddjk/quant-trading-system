@@ -25,7 +25,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Run paper trading step
-        run: python -m qts paper run
+        run: python -m qts paper run   # all strategies listed in paper/ACTIVE
       - name: Commit ledger and report
         run: |
           git config user.name "qts-paper-bot"

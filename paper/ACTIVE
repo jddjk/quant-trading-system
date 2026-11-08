@@ -1,0 +1,6 @@
+# Strategies traded by the daily paper-trading job (one per line).
+# Remove a line to retire a strategy; its history stays in paper/<name>/.
+v1_decile_lgbm
+v2_residual_robust
+base_momentum_12_1
+base_regime_qqq

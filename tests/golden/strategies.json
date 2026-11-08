@@ -1,0 +1,22 @@
+{
+ "base_momentum_12_1": {
+  "final_nav": 100868.83,
+  "fingerprint": "a845d27e9e52c6af",
+  "n_trades": 151
+ },
+ "base_regime_qqq": {
+  "final_nav": 100584.86,
+  "fingerprint": "fdbb15da9ea0529d",
+  "n_trades": 12
+ },
+ "v1_decile_lgbm": {
+  "final_nav": 105998.2,
+  "fingerprint": "584ceae036a97307",
+  "n_trades": 217
+ },
+ "v2_residual_robust": {
+  "final_nav": 105849.64,
+  "fingerprint": "35542ce1a76eaca3",
+  "n_trades": 311
+ }
+}

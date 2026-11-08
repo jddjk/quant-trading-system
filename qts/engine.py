@@ -19,12 +19,8 @@ import pandas as pd
 from .config import CFG
 from .data.store import MarketData
 from .features.build import build_features, build_labels
-from .model.aci import ACIState, interval_miss_rate
-from .model.decile import DecileModel
-from .portfolio.costs import linear_cost_rate, trade_cost
-from .portfolio.optimizer import optimize_equity
-from .portfolio.scoring import score
-from .regime.engine import CHI2_99_DOF6, bond_choice, classify, regime_signals
+from .portfolio.costs import trade_cost
+from .regime.engine import classify, regime_signals
 
 
 # --------------------------------------------------------------------------- context
@@ -57,14 +53,6 @@ class Context:
         return cls(md, X, raw["align_A"], raw["vol20"], y, reg, rets, adv, beta, dates,
                    {d: i for i, d in enumerate(dates)})
 
-    def train_model(self, train_end_pos: int, stride: int = 5) -> DecileModel:
-        """Fit on samples whose labels are fully observed before `train_end_pos` (purged)."""
-        end = self.dates[train_end_pos]
-        d = self.X.index.get_level_values(0)
-        keep_dates = self.dates[:train_end_pos + 1][::-1][::stride]  # stride sampling reduces label overlap
-        mask = (d <= end) & d.isin(keep_dates)
-        return DecileModel().fit(self.X[mask], self.y)
-
 
 # --------------------------------------------------------------------------- portfolio
 @dataclass
@@ -91,22 +79,24 @@ class Portfolio:
 
 # --------------------------------------------------------------------------- engine
 class Engine:
-    def __init__(self, ctx: Context, model_provider, mode: str = "adjusted", state: dict | None = None):
+    """Account + execution simulator. Strategy logic is delegated to a `Strategy` plug-in."""
+
+    def __init__(self, ctx: Context, strategy, mode: str = "adjusted", state: dict | None = None):
         assert mode in ("adjusted", "raw")
-        self.ctx, self.model_provider, self.mode = ctx, model_provider, mode
+        self.ctx, self.strategy, self.mode = ctx, strategy, mode
         st = state or {}
         self.port = Portfolio.from_dict(st["portfolio"]) if "portfolio" in st else Portfolio()
-        self.aci = ACIState(**st["aci"]) if "aci" in st else ACIState()
         self.pending: dict | None = st.get("pending")
         self.last_rebal_pos: int = st.get("last_rebal_pos", -10**9)
         self.last_level: int = st.get("last_level", 0)
         self.prev_nav: float | None = st.get("prev_nav")
-        self.open_preds: list = st.get("open_preds", [])     # predictions awaiting ACI scoring
-        self.score_hist: list = st.get("score_hist", [])     # last forecasts for horizon smoothing
         self.ledger: list[dict] = []
         self.trades: list[dict] = []
         self.decisions: list[dict] = []
-        self.pred_log: list[pd.DataFrame] = []
+
+    @property
+    def pred_log(self):
+        return self.strategy.pred_log
 
     # ---- prices
     def _px(self, field_: str, date) -> pd.Series:
@@ -125,9 +115,8 @@ class Engine:
         return c.ffill().iloc[-1]
 
     def state(self) -> dict:
-        return dict(portfolio=self.port.to_dict(), aci=self.aci.to_dict(), pending=self.pending,
-                    last_rebal_pos=self.last_rebal_pos, last_level=self.last_level, prev_nav=self.prev_nav,
-                    open_preds=self.open_preds, score_hist=self.score_hist)
+        return dict(portfolio=self.port.to_dict(), pending=self.pending, last_rebal_pos=self.last_rebal_pos,
+                    last_level=self.last_level, prev_nav=self.prev_nav)
 
     # ---- steps
     def _corporate_actions(self, date, regime: str):
@@ -166,7 +155,7 @@ class Engine:
         names = set(tgt.index) | {t for t, s in self.port.shares.items() if s}
         vol = self.ctx.vol20.reindex(columns=list(names)).loc[:date].iloc[-1] if len(names) else pd.Series(dtype=float)
         adv = self.ctx.adv.reindex(columns=list(names)).loc[:date].iloc[-1] if len(names) else pd.Series(dtype=float)
-        bonds = set(CFG.bond_tickers)
+        bonds = set(CFG.fund_tickers)
         # sells first, then buys (so cash is available)
         orders = []
         for t in names:
@@ -192,83 +181,6 @@ class Engine:
                                     shares=dsh, price=p, cost=c, reason=self.pending.get("reason", "")))
         self.pending = None
 
-    def _update_aci(self, pos: int):
-        if not self.open_preds:
-            return
-        model = None
-        remaining = []
-        for rec in self.open_preds:
-            if rec["pos"] + CFG.horizon + 1 > pos:
-                remaining.append(rec)
-                continue
-            d = self.ctx.dates[rec["pos"]]
-            try:
-                z = self.ctx.y.loc[d]["z"].reindex(rec["tickers"])
-            except KeyError:
-                continue
-            ok = z.notna().values
-            if ok.sum() < 5:
-                continue
-            P = np.array(rec["P"])[ok]
-            miss = interval_miss_rate(P, np.array(rec["edges"]), z.values[ok], self.aci.alpha)
-            self.aci.update(miss, int(ok.sum()))
-        self.open_preds = remaining
-
-    SMOOTH_COLS = ("mu", "cvar", "G", "alpha", "p_top")
-
-    def _smooth(self, sc: pd.DataFrame) -> pd.DataFrame:
-        """Average the last k = horizon / rebalance forecasts (overlapping-portfolio smoothing).
-        Today's universe/caps/sigma are kept; only forecast columns are averaged."""
-        k = max(1, CFG.horizon // CFG.rebalance_every)
-        self.score_hist.append({c: sc[c].round(6).to_dict() for c in self.SMOOTH_COLS})
-        self.score_hist = self.score_hist[-k:]
-        out = sc.copy()
-        for c in self.SMOOTH_COLS:
-            hist = pd.DataFrame([h[c] for h in self.score_hist]).reindex(columns=sc.index)
-            out[c] = hist.mean(axis=0, skipna=True).fillna(sc[c])
-        return out
-
-    def decide(self, date, nav: float, reason: str) -> dict:
-        ctx = self.ctx
-        r = ctx.regime.loc[date]
-        band = CFG.regime_bands[r.regime]
-        model: DecileModel = self.model_provider(date)
-        try:
-            Xt = ctx.X.loc[date]
-        except KeyError:
-            Xt = pd.DataFrame()
-        px = self._last_close(date)
-        investable = max(nav - self.port.dry_powder, 1.0)
-        w_now = self.port.weights(px, investable)
-        risk_mult = self.aci.risk_multiplier()
-        E = band.equity * (1 - 0.25 * (risk_mult - 1))
-        targets: dict[str, float] = {}
-        info = dict(date=str(date.date()), regime=r.regime, why=r.why, risk_mult=risk_mult,
-                    aci_alpha=self.aci.alpha, reason=reason, equity_budget=E)
-        if model is not None and len(Xt):
-            P = model.predict_proba(Xt)
-            sig_h = ctx.vol20.loc[date] * np.sqrt(CFG.horizon)
-            shift_flag = bool(np.isfinite(r.maha) and r.maha > CHI2_99_DOF6)
-            sc = score(P, model.zbar, sig_h, ctx.align.loc[date], band, shift_flag)
-            sc = self._smooth(sc)
-            stock_cols = list(ctx.md.stocks.close.columns)
-            cost_rate = pd.Series(linear_cost_rate(nav, ctx.adv.loc[date].reindex(sc.index).values,
-                                                   ctx.vol20.loc[date].reindex(sc.index).values), index=sc.index)
-            w_eq = optimize_equity(sc, ctx.rets.loc[:date, stock_cols], w_now.reindex(sc.index).dropna(),
-                                   E, band, cost_rate, risk_mult,
-                                   beta=ctx.beta.loc[date], beta_cap=CFG.beta_cap[r.regime])
-            targets.update(w_eq.to_dict())
-            self.open_preds.append(dict(pos=ctx.pos[date], tickers=list(P.index), P=P.values.round(5).tolist(),
-                                        edges=list(map(float, model.edges))))
-            out = sc.copy()
-            out["date"] = date
-            self.pred_log.append(out[["date", "mu", "cvar", "G", "alpha"]])
-            info["top"] = sc.sort_values("alpha", ascending=False).head(10)[["mu", "cvar", "G", "alpha", "p_top"]].round(4)
-        for b, w in bond_choice(r).items():
-            targets[b] = targets.get(b, 0.0) + band.bond * w
-        info["targets"] = targets
-        return info
-
     def step(self, date):
         ctx = self.ctx
         pos = ctx.pos[date]
@@ -278,7 +190,7 @@ class Engine:
         close = self._last_close(date)
         nav = self.port.value(close)
         day_ret = (nav / self.prev_nav - 1) if self.prev_nav else 0.0
-        self._update_aci(pos)
+        self.strategy.on_day(date, pos)
         # watchdog: risk-level jump or large one-day loss forces an immediate decision
         forced = None
         if reg.level > self.last_level:
@@ -288,7 +200,9 @@ class Engine:
         due = pos - self.last_rebal_pos >= CFG.rebalance_every
         info = None
         if forced or due:
-            info = self.decide(date, nav, forced or "scheduled")
+            investable = max(nav - self.port.dry_powder, 1.0)
+            w_now = self.port.weights(close, investable)
+            info = self.strategy.decide(date, nav, investable, w_now, forced or "scheduled")
             self.pending = dict(targets=info["targets"], decided=str(date.date()), reason=info["reason"])
             self.last_rebal_pos = pos
             self.decisions.append(info)
@@ -298,6 +212,6 @@ class Engine:
         self.ledger.append(dict(date=date, nav=nav, cash=self.port.cash, regime=reg.regime,
                                 equity_w=float(w.drop(bonds, errors="ignore").sum()),
                                 bond_w=float(w.reindex(bonds).sum()) if bonds else 0.0,
-                                n_pos=int((w > 0).sum()), aci_alpha=self.aci.alpha))
+                                n_pos=int((w > 0).sum())))
         self.prev_nav = nav
         return info

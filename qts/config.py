@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# Data root: the repo when run from source; ~/QTS for the packaged executable. Override with QTS_HOME.
+_default_root = (Path.home() / "QTS") if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ.get("QTS_HOME", _default_root))
 CACHE_DIR = ROOT / ".cache"
 MODELS_DIR = ROOT / "models"
 PAPER_DIR = ROOT / "paper"
@@ -33,6 +37,7 @@ class Config:
     benchmarks: tuple = ("SPY", "QQQ", "IEF")
     context_tickers: tuple = ("SPY", "QQQ", "^VIX", "^VIX3M", "HYG", "IEF")
     bond_tickers: tuple = ("SHY", "IEF", "TLT", "LQD")
+    fund_tickers: tuple = ("SHY", "IEF", "TLT", "LQD", "SPY", "QQQ")   # tradable ETFs (bonds + index funds)
     fred_series: tuple = ("T10Y2Y", "DGS10")
 
     # ---- labels / model ----
@@ -45,7 +50,7 @@ class Config:
         objective="multiclass", num_class=10, learning_rate=0.03,
         num_leaves=15, min_data_in_leaf=400, feature_fraction=0.7,
         bagging_fraction=0.7, bagging_freq=1, lambda_l2=10.0,
-        num_boost_round=300, verbose=-1, num_threads=4, seed=7))
+        num_boost_round=300, verbose=-1, num_threads=int(os.environ.get("QTS_THREADS", 4)), seed=7))
 
     # ---- portfolio ----
     rebalance_every: int = 5        # weekly

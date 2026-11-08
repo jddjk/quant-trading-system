@@ -16,7 +16,7 @@ from .yahoo import YahooProvider
 @dataclass
 class MarketData:
     stocks: Panel      # tradable universe
-    bonds: Panel       # SHY/IEF/TLT/LQD
+    bonds: Panel       # tradable ETFs: SHY/IEF/TLT/LQD + SPY/QQQ (CFG.fund_tickers)
     context: Panel     # SPY, QQQ, VIX, VIX3M, HYG, IEF
     macro: pd.DataFrame
 
@@ -28,12 +28,13 @@ class MarketData:
 def _cached_panel(name, tickers, start, max_age_h, provider):
     d = CACHE_DIR / name
     marker = d / "_stamp"
-    if marker.exists() and (time.time() - marker.stat().st_mtime) < max_age_h * 3600:
-        return Panel(**{f: pd.read_parquet(d / f"{f}.parquet") for f in Panel.FIELDS})
+    fresh = marker.exists() and (time.time() - marker.stat().st_mtime) < max_age_h * 3600
+    if fresh and all((d / f"{f}.pkl").exists() for f in Panel.FIELDS):
+        return Panel(**{f: pd.read_pickle(d / f"{f}.pkl") for f in Panel.FIELDS})
     p = provider.daily_panel(list(tickers), start)
     d.mkdir(parents=True, exist_ok=True)
     for f in Panel.FIELDS:
-        getattr(p, f).to_parquet(d / f"{f}.parquet")
+        getattr(p, f).to_pickle(d / f"{f}.pkl")
     marker.touch()
     return p
 
@@ -42,16 +43,16 @@ def load_market_data(start: str | None = None, max_age_h: float = 12.0) -> Marke
     start = start or CFG.start
     yp = YahooProvider()
     stocks = _cached_panel("stocks", UNIVERSE, start, max_age_h, yp)
-    bonds = _cached_panel("bonds", CFG.bond_tickers, start, max_age_h, yp)
+    bonds = _cached_panel("funds", CFG.fund_tickers, start, max_age_h, yp)
     ctx = _cached_panel("context", CFG.context_tickers, start, max_age_h, yp)
-    mpath = CACHE_DIR / "macro.parquet"
+    mpath = CACHE_DIR / "macro.pkl"
     if mpath.exists() and (time.time() - mpath.stat().st_mtime) < max_age_h * 3600:
-        macro = pd.read_parquet(mpath)
+        macro = pd.read_pickle(mpath)
     else:
         macro = FredProvider().series(list(CFG.fred_series), start)
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         if len(macro):
-            macro.to_parquet(mpath)
+            macro.to_pickle(mpath)
     # align everything to the stock trading calendar
     idx = stocks.close.index[stocks.close.notna().sum(axis=1) > 10]
     al = lambda p: Panel(**{f: getattr(p, f).reindex(idx) for f in Panel.FIELDS})

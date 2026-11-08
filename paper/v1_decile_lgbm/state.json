@@ -1,20 +1,15 @@
 {
  "meta": {
   "start_date": "2026-11-06",
-  "model_fit_pos_date": "2026-11-06",
-  "model_train_end": "2026-10-01",
-  "last_processed": "2026-11-06"
+  "last_processed": "2026-11-06",
+  "fingerprint": "584ceae036a97307",
+  "strategy": "v1_decile_lgbm"
  },
  "engine": {
   "portfolio": {
    "cash": 100000.0,
    "shares": {},
    "dry_powder": 0.0
-  },
-  "aci": {
-   "alpha": 0.2,
-   "n": 0,
-   "misses": 0
   },
   "pending": {
    "targets": {
@@ -40,7 +35,14 @@
   },
   "last_rebal_pos": 4237,
   "last_level": 1,
-  "prev_nav": 100000.0,
+  "prev_nav": 100000.0
+ },
+ "strategy": {
+  "calibrator": {
+   "alpha": 0.2,
+   "n": 0,
+   "misses": 0
+  },
   "open_preds": [
    {
     "pos": 4237,
@@ -1876,6 +1878,10 @@
      "ZS": 0.337526
     }
    }
-  ]
+  ],
+  "model_meta": {
+   "fit_date": "2026-11-06",
+   "train_end": "2026-10-01"
+  }
  }
 }

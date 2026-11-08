@@ -43,10 +43,16 @@ def equity_chart(navs: pd.DataFrame, regime: pd.Series, path: Path, title: str, 
     _style(ax), _style(ax2)
     _shade(ax, regime)
     ends = []
+    bench = {"SPY", "QQQ", "60/40", "EW universe"}
+    strats = [k for k in navs.columns if k not in bench]
+    multi = len(strats) > 1
     for k in navs.columns:
         s = navs[k].dropna()
-        ax.plot(s.index, s.values, color=SERIES.get(k, INK2), lw=2.4 if k == "Strategy" else 1.6,
-                label=k, zorder=3 if k == "Strategy" else 2)
+        is_b = k in bench
+        ax.plot(s.index, s.values, color=SERIES.get(k, INK2),
+                lw=(1.3 if is_b else 2.0) if multi else (2.4 if k == "Strategy" else 1.6),
+                ls="--" if (multi and is_b) else "-", label=k + (" (benchmark)" if multi and is_b else ""),
+                zorder=2 if is_b else 3)
         ends.append((s.iloc[-1], k))
     if log:
         ax.set_yscale("log")
@@ -67,15 +73,17 @@ def equity_chart(navs: pd.DataFrame, regime: pd.Series, path: Path, title: str, 
     ax.set_ylabel("Growth of $1" + (" (log)" if log else ""), color=INK2, fontsize=10)
     handles, labels = ax.get_legend_handles_labels()
     import matplotlib.patches as mp
-    handles += [mp.Patch(color=c, alpha=a * 2.5, label=f"{r} regime") for r, (c, a) in REGIME_FILL.items()]
+    if regime is not None:
+        handles += [mp.Patch(color=c, alpha=a * 2.5, label=f"{r} regime") for r, (c, a) in REGIME_FILL.items()]
     ax.legend(handles=handles, loc="upper left", frameon=False, fontsize=9, ncol=4, labelcolor=INK2)
-    for k in ("Strategy", "SPY"):
+    for k in (strats + ["SPY"]):
         if k in navs:
             dd = navs[k] / navs[k].cummax() - 1
-            ax2.plot(dd.index, dd.values * 100, color=SERIES[k], lw=2 if k == "Strategy" else 1.4, label=k)
+            ax2.plot(dd.index, dd.values * 100, color=SERIES.get(k, INK2), lw=1.4 if k == "SPY" else 1.8,
+                     ls="--" if (multi and k == "SPY") else "-", label=k)
     ax2.set_ylabel("Drawdown %", color=INK2, fontsize=10)
     ax2.axhline(0, color=BASE, lw=1)
-    ax2.legend(loc="lower left", frameon=False, fontsize=9, labelcolor=INK2)
+    ax2.legend(loc="lower left", frameon=False, fontsize=8, labelcolor=INK2, ncol=3 if multi else 1)
     fig.subplots_adjust(right=0.84, hspace=0.08, left=0.08, top=0.93, bottom=0.06)
     fig.savefig(path, dpi=110, facecolor=SURF)
     plt.close(fig)

@@ -1,35 +1,57 @@
-"""Forward paper trading: one call per trading day (GitHub Actions cron).
+"""Forward paper trading: one call per trading day, one account per strategy.
 
 * Uses the SAME Engine as the backtest, in "raw" price mode (real tradable
   prices, explicit dividends and splits).
 * Decisions are made with data up to today's close and filled at the NEXT
   day's open, so the track record cannot contain look-ahead.
 * Catches up automatically if runs were missed.
-* State, ledger, trades and the report are plain files committed to git, so
-  every number is auditable and time-stamped by the commit history.
+* Each account lives in paper/<strategy>/ and is pinned to the strategy's
+  fingerprint: if the strategy definition changes, the run refuses, so a track
+  record can never be silently altered. Retire a strategy by removing it from
+  paper/ACTIVE (its files stay as history).
 """
 from __future__ import annotations
 
 import json
+import shutil
+from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 
 from ..backtest.metrics import benchmarks, perf
-from ..backtest.report import SERIES, equity_chart, fmt_stats
+from ..backtest.report import equity_chart, fmt_stats
 from ..config import CFG, MODELS_DIR, PAPER_DIR
 from ..data.store import load_market_data
 from ..engine import Context, Engine
-from ..model.decile import DecileModel
+from ..strategies import registry
 
-STATE = PAPER_DIR / "state.json"
-LEDGER = PAPER_DIR / "ledger.csv"
-TRADES = PAPER_DIR / "trades.csv"
-DECISIONS = PAPER_DIR / "decisions.jsonl"
-MODEL_DIR = MODELS_DIR / "current"
-RETRAIN_DAYS = 21
+ACTIVE_FILE = PAPER_DIR / "ACTIVE"
+DEFAULT_ACTIVE = ["v1_decile_lgbm", "v2_residual_robust", "base_momentum_12_1", "base_regime_qqq"]
+
+
+@dataclass
+class AccountPaths:
+    root: Path
+    model_dir: Path
+
+    @classmethod
+    def for_strategy(cls, name: str, paper_dir: Path = PAPER_DIR, models_dir: Path = MODELS_DIR):
+        return cls(paper_dir / name, models_dir / name)
+
+    @property
+    def state(self): return self.root / "state.json"
+    @property
+    def ledger(self): return self.root / "ledger.csv"
+    @property
+    def trades(self): return self.root / "trades.csv"
+    @property
+    def decisions(self): return self.root / "decisions.jsonl"
+    @property
+    def report(self): return self.root / "REPORT.md"
 
 
 def _complete_dates(dates: pd.DatetimeIndex) -> pd.DatetimeIndex:
@@ -40,125 +62,163 @@ def _complete_dates(dates: pd.DatetimeIndex) -> pd.DatetimeIndex:
     return dates
 
 
-class PaperModelProvider:
-    def __init__(self, ctx: Context, meta: dict):
-        self.ctx, self.meta = ctx, meta
-        self.model = DecileModel.load(MODEL_DIR) if (MODEL_DIR / "booster.txt").exists() else None
-
-    def __call__(self, date):
-        pos = self.ctx.pos[date]
-        last = self.meta.get("model_fit_pos_date")
-        last_ts = pd.Timestamp(last) if last else None
-        stale = (self.model is None or last_ts is None or last_ts not in self.ctx.pos
-                 or pos - self.ctx.pos[last_ts] >= RETRAIN_DAYS)
-        if stale:
-            train_end = pos - CFG.horizon - 1 - CFG.embargo     # purged: labels fully observed by today
-            print(f"[paper] retraining model through {self.ctx.dates[train_end].date()}")
-            self.model = self.ctx.train_model(train_end)
-            self.model.save(MODEL_DIR)
-            self.meta["model_fit_pos_date"] = str(date.date())
-            self.meta["model_train_end"] = self.model.train_end
-        return self.model
-
-
 def _jsonable(o):
     if isinstance(o, pd.DataFrame):
         return o.reset_index().to_dict(orient="records")
     if isinstance(o, (np.floating, np.integer)):
         return o.item()
-    if isinstance(o, (pd.Timestamp,)):
+    if isinstance(o, pd.Timestamp):
         return str(o.date())
     return str(o)
 
 
-def run(max_age_h: float = 0.0, _test_init_date: str | None = None) -> None:
-    PAPER_DIR.mkdir(parents=True, exist_ok=True)
-    md = load_market_data(max_age_h=max_age_h)
-    ctx = Context.build(md)
-    dates = _complete_dates(ctx.dates)
-    saved = json.loads(STATE.read_text()) if STATE.exists() else {}
+def active_strategies() -> list[str]:
+    if ACTIVE_FILE.exists():
+        return [l.strip() for l in ACTIVE_FILE.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    return list(DEFAULT_ACTIVE)
+
+
+def migrate_legacy_layout(paper_dir: Path = PAPER_DIR, models_dir: Path = MODELS_DIR):
+    """v0 layout (single account in paper/ + models/current) -> paper/v1_decile_lgbm/."""
+    old_state = paper_dir / "state.json"
+    if not old_state.exists():
+        return
+    acct = AccountPaths.for_strategy("v1_decile_lgbm", paper_dir, models_dir)
+    acct.root.mkdir(parents=True, exist_ok=True)
+    for f in ("ledger.csv", "trades.csv", "decisions.jsonl", "REPORT.md", "equity.png"):
+        if (paper_dir / f).exists():
+            shutil.move(str(paper_dir / f), str(acct.root / f))
+    old = json.loads(old_state.read_text())
+    meta, eng = old.get("meta", {}), old.get("engine", {})
+    strategy_state = dict(calibrator=eng.pop("aci", {}), open_preds=eng.pop("open_preds", []),
+                          score_hist=eng.pop("score_hist", []),
+                          model_meta={"fit_date": meta.pop("model_fit_pos_date", None),
+                                      "train_end": meta.pop("model_train_end", None)})
+    meta["fingerprint"] = registry.get("v1_decile_lgbm").fingerprint()
+    meta["strategy"] = "v1_decile_lgbm"
+    acct.state.write_text(json.dumps(dict(meta=meta, engine=eng, strategy=strategy_state), indent=1))
+    old_state.unlink()
+    if (models_dir / "current").exists():
+        acct.model_dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(models_dir / "current"), str(acct.model_dir))
+    print("[paper] migrated legacy single-account layout to paper/v1_decile_lgbm/")
+
+
+def run_account(name: str, ctx: Context, dates: pd.DatetimeIndex, acct: AccountPaths,
+                _test_init_date: str | None = None) -> dict:
+    strat = registry.get(name)
+    saved = json.loads(acct.state.read_text()) if acct.state.exists() else {}
     meta = saved.get("meta", {})
-    eng = Engine(ctx, PaperModelProvider(ctx, meta), mode="raw", state=saved.get("engine"))
+    fp = strat.fingerprint()
+    if meta.get("fingerprint") and meta["fingerprint"] != fp:
+        raise RuntimeError(
+            f"[{name}] strategy definition changed (account {meta['fingerprint']} != code {fp}). "
+            "Existing track records are immutable: register the new logic under a NEW strategy name.")
+    strat.bind(ctx, "paper", model_dir=acct.model_dir, state=saved.get("strategy"))
+    eng = Engine(ctx, strat, mode="raw", state=saved.get("engine"))
     if not meta.get("start_date"):
         todo = dates[-1:] if _test_init_date is None else dates[dates >= _test_init_date]
-        meta["start_date"] = str(todo[0].date())
-        print(f"[paper] starting new paper account on {todo[0].date()} with ${CFG.nav0:,.0f}")
+        meta.update(start_date=str(todo[0].date()), fingerprint=fp, strategy=name)
+        print(f"[{name}] starting new paper account on {todo[0].date()} with ${CFG.nav0:,.0f}")
     else:
-        last = pd.Timestamp(meta["last_processed"])
-        todo = dates[dates > last]
+        todo = dates[dates > pd.Timestamp(meta["last_processed"])]
     if len(todo) == 0:
-        print("[paper] nothing new to process")
+        print(f"[{name}] nothing new to process")
     for d in todo:
         info = eng.step(d)
-        print(f"[paper] {d.date()} NAV ${eng.ledger[-1]['nav']:,.2f} regime={eng.ledger[-1]['regime']}"
+        print(f"[{name}] {d.date()} NAV ${eng.ledger[-1]['nav']:,.2f} regime={eng.ledger[-1]['regime']}"
               + (f" -> new targets ({info['reason']})" if info else ""))
         meta["last_processed"] = str(d.date())
-    # persist
+    acct.root.mkdir(parents=True, exist_ok=True)
     if eng.ledger:
         new = pd.DataFrame(eng.ledger)
-        new["date"] = pd.to_datetime(new["date"]).dt.date
-        old = pd.read_csv(LEDGER) if LEDGER.exists() else pd.DataFrame()
-        pd.concat([old, new.astype({"date": str})]).drop_duplicates("date", keep="last").to_csv(LEDGER, index=False)
+        new["date"] = pd.to_datetime(new["date"]).dt.date.astype(str)
+        old = pd.read_csv(acct.ledger) if acct.ledger.exists() else pd.DataFrame()
+        pd.concat([old, new]).drop_duplicates("date", keep="last").to_csv(acct.ledger, index=False)
     if eng.trades:
         t = pd.DataFrame(eng.trades)
         t["date"] = pd.to_datetime(t["date"]).dt.date.astype(str)
-        t.to_csv(TRADES, mode="a", header=not TRADES.exists(), index=False)
-    with DECISIONS.open("a") as f:
+        t.to_csv(acct.trades, mode="a", header=not acct.trades.exists(), index=False)
+    with acct.decisions.open("a") as f:
         for info in eng.decisions:
             f.write(json.dumps(info, default=_jsonable) + "\n")
-    STATE.write_text(json.dumps(dict(meta=meta, engine=eng.state()), default=_jsonable, indent=1))
-    write_report(md, ctx, eng, meta)
+    acct.state.write_text(json.dumps(dict(meta=meta, engine=eng.state(), strategy=strat.state()),
+                                     default=_jsonable, indent=1))
+    return write_report(name, strat, ctx, eng, meta, acct)
 
 
-def write_report(md, ctx, eng: Engine, meta: dict) -> None:
-    led = pd.read_csv(LEDGER, parse_dates=["date"]).set_index("date")
+def run(strategies: list[str] | None = None, max_age_h: float = 0.0, paper_dir: Path = PAPER_DIR,
+        models_dir: Path = MODELS_DIR, _test_init_date: str | None = None) -> None:
+    paper_dir.mkdir(parents=True, exist_ok=True)
+    migrate_legacy_layout(paper_dir, models_dir)
+    names = strategies or active_strategies()
+    md = load_market_data(max_age_h=max_age_h)
+    ctx = Context.build(md)
+    dates = _complete_dates(ctx.dates)
+    summaries, errors = [], []
+    for name in names:
+        try:
+            summaries.append(run_account(name, ctx, dates, AccountPaths.for_strategy(name, paper_dir, models_dir),
+                                         _test_init_date))
+        except Exception as e:   # one broken strategy must not stop the others
+            print(f"[{name}] ERROR: {e}")
+            errors.append((name, str(e)))
+    write_leaderboard(summaries, errors, md, paper_dir)
+    if errors:
+        raise SystemExit(f"{len(errors)} strategy account(s) failed: {[n for n, _ in errors]}")
+
+
+# ------------------------------------------------------------------ reporting
+def write_report(name, strat, ctx, eng: Engine, meta: dict, acct: AccountPaths) -> dict:
+    md = ctx.md
+    led = pd.read_csv(acct.ledger, parse_dates=["date"]).set_index("date")
     start, end = led.index[0], led.index[-1]
     bm = benchmarks(md, start, end)
     navs = pd.concat([led["nav"] / CFG.nav0, bm], axis=1).rename(columns={"nav": "Strategy"}).ffill()
     rf = md.bonds.close["SHY"].pct_change().loc[start:end]
     stats = pd.DataFrame({k: perf(navs[k], rf) for k in navs}).T if len(navs) > 2 else pd.DataFrame()
     if len(navs) > 1:
-        equity_chart(navs, led["regime"], PAPER_DIR / "equity.png", f"Live paper trading since {start.date()}",
+        equity_chart(navs, led["regime"], acct.root / "equity.png", f"{name}: live paper trading since {start.date()}",
                      log=False)
     close = eng._last_close(end)
     nav = eng.port.value(close)
     w = eng.port.weights(close, nav).sort_values(ascending=False)
     hold = "\n".join(f"| {t} | {eng.port.shares[t]:.3f} | ${close[t]:,.2f} | {v*100:.1f}% |" for t, v in w.items())
-    last_dec = eng.decisions[-1] if eng.decisions else None
     reg = ctx.regime.loc[end]
     pend = eng.pending["targets"] if eng.pending else {}
     pend_s = ", ".join(f"{k} {v*100:.1f}%" for k, v in sorted(pend.items(), key=lambda x: -x[1])) or "none"
-    days = len(led)
     ret = nav / CFG.nav0 - 1
-    stats_md = fmt_stats(stats) if len(stats) else "_Needs at least 3 trading days._"
-    md_text = f"""# Live paper-trading report
+    cal = getattr(strat, "cal", None)
+    cal_s = (f"* Calibration ({type(cal).__name__}): risk multiplier {cal.risk_multiplier():.2f}, "
+             f"realised coverage {cal.coverage*100:.1f}%\n" if cal is not None and cal.n else "")
+    mm = getattr(strat, "model_meta", {}) or {}
+    text = f"""# Paper account: `{name}`
 
-**Account start:** {meta['start_date']} with ${CFG.nav0:,.0f} (simulated) &nbsp;|&nbsp; **Last update:** {end.date()}
-&nbsp;|&nbsp; **Trading days:** {days}
+{strat.description}
 
-**NAV: ${nav:,.2f} ({ret*100:+.2f}%)** &nbsp; Cash ${eng.port.cash:,.2f}
+**Start:** {meta['start_date']} with ${CFG.nav0:,.0f} (simulated) | **Last update:** {end.date()} |
+**Trading days:** {len(led)} | **Fingerprint:** `{meta.get('fingerprint')}`
 
-Fills are simulated at the next day's official open with spread + impact costs, using
-real (unadjusted) prices with dividends and splits applied. Nothing here was back-filled:
-each row was produced by the scheduled run on that day (see the git history).
+**NAV: ${nav:,.2f} ({ret*100:+.2f}%)** | Cash ${eng.port.cash:,.2f}
+
+Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
+prices with dividends and splits applied. Rows are produced by the scheduled run each day
+(see git history); nothing is back-filled.
 
 ![equity](equity.png)
 
 ## Performance vs benchmarks (same period)
 
-{stats_md}
+{fmt_stats(stats) if len(stats) else "_Needs at least 3 trading days._"}
 
-> A meaningful verdict needs **at least 6-12 months** of data. Before that, differences are
-> mostly noise (one-year Sharpe standard error is about 1.0).
+> A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Current regime: **{reg.regime.upper()}**
+## Regime: **{reg.regime.upper()}**
 
 * Triggers: {reg.why or "none"}
 * VIX {reg.vix:.1f}, VIX/VIX3M {reg.term:.2f}, SPY vs 200d {reg.spy_200*100:+.1f}%,
   BOCPD short-run prob {reg.cp_prob:.2f}, shift (Mahalanobis^2) {reg.maha:.1f}
-* Regime probabilities (display): bull {reg.p_bull:.2f} / transition {reg.p_transition:.2f} / shock {reg.p_shock:.2f}
-* ACI alpha {eng.aci.alpha:.3f} (target {CFG.aci_target}), risk multiplier {eng.aci.risk_multiplier():.2f}
-* Model trained through: {meta.get('model_train_end', 'n/a')}
+{cal_s}* Model trained through: {mm.get('train_end') or 'n/a (no model)'}
 
 ## Holdings at last close
 
@@ -170,10 +230,25 @@ each row was produced by the scheduled run on that day (see the git history).
 
 {pend_s}
 """
-    if last_dec is not None and "top" in last_dec and isinstance(last_dec["top"], pd.DataFrame):
-        md_text += "\n## Top-10 model scores at last decision (" + last_dec["date"] + ")\n\n" + \
-            "| Ticker | E[excess 20d] | CVaR 20% | Convexity G | Boosted alpha | P(decile 9-10) |\n|---|---|---|---|---|---|\n" + \
-            "\n".join(f"| {t} | {r.mu*100:+.2f}% | {r.cvar*100:.2f}% | {r.G:.2f} | {r.alpha*100:+.2f}% | {r.p_top:.2f} |"
-                      for t, r in last_dec["top"].iterrows()) + "\n"
-    (PAPER_DIR / "REPORT.md").write_text(md_text)
-    print(f"[paper] report written: NAV ${nav:,.2f} ({ret*100:+.2f}%)")
+    acct.report.write_text(text)
+    print(f"[{name}] report written: NAV ${nav:,.2f} ({ret*100:+.2f}%)")
+    s = stats.loc["Strategy"].to_dict() if len(stats) else {}
+    return dict(name=name, start=meta["start_date"], end=str(end.date()), nav=nav, ret=ret,
+                sharpe=s.get("sharpe"), mdd=s.get("max_drawdown"), days=len(led), description=strat.description,
+                spy=(bm["SPY"].iloc[-1] - 1) if len(bm) else None)
+
+
+def write_leaderboard(summaries: list[dict], errors, md, paper_dir: Path):
+    rows = sorted(summaries, key=lambda r: -r["ret"])
+    f = lambda v, pct=False: "" if v is None or (isinstance(v, float) and np.isnan(v)) else (f"{v*100:+.2f}%" if pct else f"{v:.2f}")
+    lines = ["# Paper-trading leaderboard", "",
+             "Every strategy trades its own simulated $100,000 account with identical data, costs and execution.",
+             "Accounts started on different dates are not directly comparable; compare each to SPY over its own period.", "",
+             "| Strategy | Since | Days | Return | SPY same period | Sharpe | Max DD | NAV |", "|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        lines.append(f"| [{r['name']}]({r['name']}/REPORT.md) | {r['start']} | {r['days']} | {f(r['ret'], 1)} | "
+                     f"{f(r['spy'], 1)} | {f(r['sharpe'])} | {f(r['mdd'], 1)} | ${r['nav']:,.0f} |")
+    if errors:
+        lines += ["", "## Errors in last run", ""] + [f"* `{n}`: {e}" for n, e in errors]
+    lines += ["", "## Strategy descriptions", ""] + [f"* **{r['name']}**: {r['description']}" for r in rows]
+    (paper_dir / "LEADERBOARD.md").write_text("\n".join(lines) + "\n")

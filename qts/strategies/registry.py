@@ -1,0 +1,114 @@
+"""Strategy registry.
+
+Three ways to add a strategy WITHOUT touching existing ones:
+
+1. Built-in catalog below (code review + tests).
+2. A JSON file in `strategies/` (no code), e.g. strategies/v2b_no_dro.json:
+       {"name": "v2b_no_dro", "base": "decile",
+        "description": "v2 without DRO",
+        "params": {"target": "ipca_residual", "covariance": "gerber_rmt", "wdro_eps": 0}}
+   Supported bases: "decile", "momentum", "regime_fund".
+3. A Python plug-in in `plugins/*.py` that defines a Strategy subclass and calls
+   `register(MyStrategy("my_name", ...))`. Works with the packaged executable too.
+
+Names are permanent. Paper accounts are keyed by name and pinned to the
+strategy fingerprint, so changing a strategy means giving it a new name.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+from dataclasses import fields
+from pathlib import Path
+from typing import Callable
+
+from ..config import ROOT
+from .base import Strategy
+from .baselines import MomentumParams, MomentumStrategy, RegimeFundParams, RegimeFundStrategy
+from .decile import DecileParams, DecileStrategy
+
+_FACTORIES: dict[str, Callable[[], Strategy]] = {}
+
+BASES = {
+    "decile": (DecileStrategy, DecileParams),
+    "momentum": (MomentumStrategy, MomentumParams),
+    "regime_fund": (RegimeFundStrategy, RegimeFundParams),
+}
+
+
+def register(factory_or_strategy, name: str | None = None):
+    """Register a zero-arg factory (preferred) or a Strategy instance."""
+    if isinstance(factory_or_strategy, Strategy):
+        s = factory_or_strategy
+        cls, params, desc = type(s), s.params, s.description
+        nm = name or s.name
+        _FACTORIES[nm] = lambda: cls(nm, params, desc)
+    else:
+        nm = name or factory_or_strategy().name
+        _FACTORIES[nm] = factory_or_strategy
+
+
+# ------------------------------------------------------------------ built-in catalog
+register(lambda: DecileStrategy(
+    "v1_decile_lgbm", DecileParams(),
+    "Original MVP: LightGBM 10-decile on raw excess returns, Ledoit-Wolf, ACI, beta cap, regime bands."),
+    "v1_decile_lgbm")
+register(lambda: DecileStrategy(
+    "v2_residual_robust",
+    DecileParams(target="ipca_residual", covariance="gerber_rmt", calibrator="conformal_pid", wdro_eps=0.02),
+    "v4-plan upgrades feasible on daily data: IPCA residual target, Gerber+RMT covariance, "
+    "Wasserstein-DRO penalty scaled by distribution shift, Conformal PID calibration."),
+    "v2_residual_robust")
+register(lambda: MomentumStrategy(
+    "base_momentum_12_1", MomentumParams(),
+    "Baseline: 12-1 momentum top-20 equal weight with the same regime bands (no ML)."),
+    "base_momentum_12_1")
+register(lambda: RegimeFundStrategy(
+    "base_regime_qqq", RegimeFundParams("QQQ"),
+    "Baseline: QQQ for the equity sleeve, same regime bands (regime engine only)."),
+    "base_regime_qqq")
+
+
+# ------------------------------------------------------------------ user extensions
+def _build_from_spec(spec: dict) -> Callable[[], Strategy]:
+    cls, pcls = BASES[spec["base"]]
+    allowed = {f.name for f in fields(pcls)}
+    bad = set(spec.get("params", {})) - allowed
+    if bad:
+        raise ValueError(f"{spec['name']}: unknown params {sorted(bad)}; allowed: {sorted(allowed)}")
+    params = pcls(**spec.get("params", {}))
+    return lambda: cls(spec["name"], params, spec.get("description", ""))
+
+
+def load_user_strategies(root: Path = ROOT):
+    for f in sorted((root / "strategies").glob("*.json")) if (root / "strategies").exists() else []:
+        spec = json.loads(f.read_text())
+        if spec["name"] in _FACTORIES:
+            raise ValueError(f"{f}: strategy name '{spec['name']}' already exists; names are permanent")
+        _FACTORIES[spec["name"]] = _build_from_spec(spec)
+    for f in sorted((root / "plugins").glob("*.py")) if (root / "plugins").exists() else []:
+        mod_spec = importlib.util.spec_from_file_location(f"qts_plugin_{f.stem}", f)
+        mod = importlib.util.module_from_spec(mod_spec)
+        mod_spec.loader.exec_module(mod)   # plug-in calls register(...)
+
+
+_loaded = False
+
+
+def get(name: str) -> Strategy:
+    _ensure()
+    if name not in _FACTORIES:
+        raise KeyError(f"unknown strategy '{name}'. Available: {', '.join(names())}")
+    return _FACTORIES[name]()
+
+
+def names() -> list[str]:
+    _ensure()
+    return list(_FACTORIES)
+
+
+def _ensure():
+    global _loaded
+    if not _loaded:
+        _loaded = True
+        load_user_strategies()

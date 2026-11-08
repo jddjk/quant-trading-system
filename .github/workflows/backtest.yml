@@ -6,6 +6,9 @@ on:
       start:
         description: "Backtest start date"
         default: "2016-01-04"
+      strategies:
+        description: "Comma-separated strategy names (empty = all)"
+        default: ""
 
 permissions:
   contents: write
@@ -13,7 +16,7 @@ permissions:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,7 +24,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -m qts backtest --start "${{ github.event.inputs.start }}"
+      - run: python -m qts compare --start "${{ github.event.inputs.start }}" --strategies "${{ github.event.inputs.strategies }}"
       - name: Commit reports
         run: |
           git config user.name "qts-paper-bot"

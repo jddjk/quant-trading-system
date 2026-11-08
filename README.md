@@ -1,51 +1,66 @@
-# Quant Trading System: regime-adaptive decile forecasts (paper trading)
+# Quant Trading System: multi-strategy research and paper trading
 
-An implementation of the *Quantitative Trading System Plan v3.0*, re-scoped into a
-testable MVP (see **[docs/PLAN_REVIEW.md](docs/PLAN_REVIEW.md)** for the critique and every
-change made to the plan).
+An implementation of the *Quantitative Trading System Plan* (v3 and the feasible parts of v4),
+re-scoped into a testable system. Reviews of both plans:
+**[docs/PLAN_REVIEW.md](docs/PLAN_REVIEW.md)** (v3) and **[docs/PLAN_V4_REVIEW.md](docs/PLAN_V4_REVIEW.md)** (v4).
 
-**No real money is involved.** The system trades a simulated $100,000 account against real
-market data, every US trading day, and publishes its own track record.
+**No real money is involved by default.** Several strategies each trade a simulated $100,000
+account against real market data every US trading day, and publish their own track records.
 
 | Where to look | What it shows |
 |---|---|
-| **[paper/REPORT.md](paper/REPORT.md)** | **Live forward paper-trading record** vs SPY / QQQ / 60-40 / equal-weight universe. Updated automatically after each US close. |
-| [reports/BACKTEST.md](reports/BACKTEST.md) | Walk-forward backtest 2016 to now (biased upward; see the caveats) |
-| [docs/PLAN_REVIEW.md](docs/PLAN_REVIEW.md) | Analysis of the original plan, the math fixes, the revised roadmap |
-| `paper/ledger.csv`, `paper/trades.csv`, `paper/decisions.jsonl` | Every daily NAV, every simulated fill, every decision with its reasons |
+| **[paper/LEADERBOARD.md](paper/LEADERBOARD.md)** | **Live forward paper-trading results of all strategies**, updated after each US close |
+| `paper/<strategy>/REPORT.md` | One account: NAV vs SPY/QQQ/60-40, holdings, regime, queued orders |
+| [reports/COMPARE.md](reports/COMPARE.md) | Walk-forward backtest of every strategy over the same period |
+| [docs/STRATEGIES.md](docs/STRATEGIES.md) | **How to add or swap models/logic without touching existing strategies** |
+| [docs/BROKERS.md](docs/BROKERS.md) | **How to connect a strategy to a broker account** (paper first, then live) |
+
+## Strategies
+
+| Name | Idea |
+|---|---|
+| `v1_decile_lgbm` | Original MVP: LightGBM 10-decile forecasts, regime-adaptive convex optimizer |
+| `v2_residual_robust` | v4 upgrades: IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO, Conformal PID |
+| `base_momentum_12_1` | Baseline: classic momentum with the same regime bands (is the ML useful?) |
+| `base_regime_qqq` | Baseline: QQQ + regime engine (is the regime engine useful?) |
+
+Strategies are **immutable once trading**: each paper account is pinned to its strategy's
+fingerprint, and golden tests in CI protect frozen strategies from accidental changes in shared
+code. New ideas get new names (JSON variant or Python plug-in); see [docs/STRATEGIES.md](docs/STRATEGIES.md).
+
+## Download the app (no Python needed)
+
+Go to **Releases** and download the zip for your system (`qts-windows-x64`, `qts-macos-arm64`,
+`qts-linux-x64`). Unzip it and run `qts` (`qts.exe` on Windows):
+
+* Double-click (or run with no arguments) for a menu: update paper accounts, leaderboard,
+  backtests, today's regime.
+* Your accounts and data live in `~/QTS` (`C:\Users\<you>\QTS` on Windows). Set `QTS_HOME` to
+  change it.
+* Run "Update all paper accounts" once per weekday after the US close (16:00 New York). Missed days
+  are caught up automatically.
+* Unsigned app: on Windows click *More info -> Run anyway*. On macOS run
+  `xattr -dr com.apple.quarantine qts` once inside the unzipped folder.
+* Custom strategies: put JSON files in `~/QTS/strategies/` or Python plug-ins in `~/QTS/plugins/`.
+
+The local app runs its own accounts, separate from the ones published in this repository.
 
 ## How it works
 
 ```
 Yahoo (daily OHLCV, dividends, splits, VIX/VIX3M) + FRED (curve, 10y)
-  -> 45 causal features (daily + in-progress-week resolutions, rank-normalised)
-  -> LightGBM 10-decile classifier (purged + embargoed walk-forward)
-  -> expected return, true CVaR(20%), right-tail convexity G, growth boost Psi
-  -> regime engine: Bull / Transition / Shock (VIX term structure, trend, credit,
-     BOCPD changepoints, Mahalanobis + sliced-Wasserstein shift) with hysteresis
-  -> convex optimizer (cvxpy): alpha - risk - CVaR - costs, regime equity band,
-     bond sleeve SHY/IEF/TLT/LQD, cash
-  -> event engine: decide at close, fill at next open, spread + sqrt impact,
-     dividends (DRIP / dry-powder by regime), splits, hard-stop watchdog
+  -> 45 causal features (daily + in-progress-week, rank-normalised)       qts/features
+  -> regime engine: Bull / Transition / Shock (VIX term structure, trend,  qts/regime
+     credit, BOCPD, Mahalanobis + sliced-Wasserstein shift), hysteresis
+  -> STRATEGY PLUG-IN (model + scoring + portfolio construction)           qts/strategies
+  -> event engine: decide at close, fill at next open, spread + sqrt       qts/engine.py
+     impact, dividends (DRIP / dry powder), splits, hard-stop watchdog
+  -> paper accounts + reports | optional broker mirroring                  qts/paper, qts/brokers
 ```
 
-The **same `Engine` class** runs the backtest and the live paper account, so the two are
-directly comparable.
+The **same engine** runs backtests, simulated paper accounts and broker mirroring.
 
-| Plan component | Module |
-|---|---|
-| BaseDataProvider plugins (Stage 1) | `qts/data/` |
-| Multi-timeframe features, alignment score A | `qts/features/` |
-| Purged / embargoed walk-forward + CPCV | `qts/validation.py` |
-| 10-decile distributional head | `qts/model/decile.py` |
-| ACI interval calibration (Tier-3 fast params) | `qts/model/aci.py` |
-| BOCPD, distribution shift, regime bands, bond hedge | `qts/regime/` |
-| mu, CVaR, G, Psi, dynamic caps, vol-drag | `qts/portfolio/scoring.py` |
-| Convex optimizer, cost model | `qts/portfolio/optimizer.py`, `costs.py` |
-| Event-driven engine, DRIP, watchdog | `qts/engine.py` |
-| Forward paper trading + reporting | `qts/paper/runner.py` |
-
-## Running locally
+## Running from source
 
 ```bash
 pip install -r requirements.txt
@@ -56,7 +71,11 @@ python -m pytest -q tests
 ```
 
 ```bash
-python -m qts backtest --start 2016-01-04
+python -m qts strategies
+```
+
+```bash
+python -m qts compare --start 2016-01-04
 ```
 
 ```bash
@@ -64,28 +83,25 @@ python -m qts paper run
 ```
 
 ```bash
-python -m qts regime
+python -m qts broker plan --strategy v1_decile_lgbm
 ```
 
 ## Automation (GitHub Actions)
 
-* `daily-paper-trade`: runs Mon-Fri at 21:35 UTC (after the New York close). It
-  processes the day, fills yesterday's orders at today's open, marks to market, decides new
-  orders, and commits `paper/` and `models/`. You can also trigger it manually from the
-  **Actions** tab ("Run workflow").
-* `backtest`: manual; regenerates `reports/`.
-* `tests`: runs on every push.
+| Workflow | When | What |
+|---|---|---|
+| `daily-paper-trade` | Mon-Fri 21:35 UTC | updates every account in `paper/ACTIVE`, commits ledgers and reports |
+| `broker-paper-sync` | Mon-Fri 13:00 UTC | mirrors `v1_decile_lgbm` into an **Alpaca paper** account; inactive until you add API-key secrets |
+| `release-executables` | on tag `v*` | builds Windows/macOS/Linux apps and attaches them to a Release |
+| `backtest` | manual | regenerates backtest reports |
+| `tests` | every push | unit, causality (no look-ahead), golden-master and broker-safety tests |
 
-The repository needs **Settings -> Actions -> General -> Workflow permissions -> "Read and
-write permissions"** so the bot can commit the ledger.
-
-## How to judge whether it "really works"
+## How to judge whether a strategy "really works"
 
 1. Wait **at least 6 months** (ideally 12) of paper trading. Short windows are noise.
-2. Compare against **SPY, QQQ, 60/40 and the equal-weight universe** on Sharpe, max
-   drawdown and Calmar (all in `paper/REPORT.md`).
-3. Check that live results are in the same ballpark as the backtest. Large under-performance
-   suggests over-fitting or hindsight bias in the backtest.
-4. Only then consider a broker paper account (Alpaca), then micro-lots of real money.
+2. Compare against SPY, QQQ and 60/40 on Sharpe, max drawdown and Calmar, *and* against the
+   baselines. A model that doesn't beat `base_momentum_12_1` isn't adding value.
+3. Check that live results are in the same ballpark as the backtest.
+4. Then broker paper trading, then small live size. See [docs/BROKERS.md](docs/BROKERS.md).
 
-*This is research software, not investment advice.*
+*Research software, not investment advice.*

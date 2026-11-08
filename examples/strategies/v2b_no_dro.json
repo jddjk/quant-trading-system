@@ -1,0 +1,6 @@
+{
+  "name": "v2b_no_dro",
+  "base": "decile",
+  "description": "Example variant: v2 without the Wasserstein-DRO penalty. Copy to strategies/ to activate.",
+  "params": {"target": "ipca_residual", "covariance": "gerber_rmt", "calibrator": "conformal_pid", "wdro_eps": 0.0}
+}

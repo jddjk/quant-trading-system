@@ -1,0 +1,52 @@
+name: release-executables
+
+# Push a tag like v0.2.0 (or run manually) to build Windows / macOS / Linux executables
+# and attach them to a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: qts-linux-x64
+          - os: windows-latest
+            asset: qts-windows-x64
+          - os: macos-14
+            asset: qts-macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt pyinstaller tzdata
+      - name: Build
+        working-directory: packaging
+        run: pyinstaller qts.spec --noconfirm --distpath ../dist --workpath ../build
+      - name: Smoke test
+        shell: bash
+        run: |
+          export QTS_HOME="$RUNNER_TEMP/qts_home"
+          ./dist/qts/qts strategies
+      - name: Zip
+        shell: bash
+        run: |
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then 7z a ../${{ matrix.asset }}.zip qts; else zip -qr ../${{ matrix.asset }}.zip qts; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}.zip
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.asset }}.zip
