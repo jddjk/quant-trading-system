@@ -113,7 +113,7 @@ def compare(strategies: list[str], start: str = "2016-01-04", end: str | None = 
         md.append(f"| {k} | {f('cagr', 1)} | {f('vol', 1)} | {f('sharpe')} | {f('max_drawdown', 1)} | {f('calmar')} "
                   f"| {f('annual_turnover')} | {f('ic_mean')} |")
     md += ["", "IC is measured against raw-return deciles; for residual-target strategies (v2) it is not a "
-           "like-for-like number.", "", "Backtests are biased upward (hindsight universe, design choices made knowing history). "
+           "like-for-like number.", "", "Re-running on a fresh data download moved Sharpe ratios by up to ~0.1 (vendor price revisions change the trained trees); treat differences smaller than that as noise.", "", "Backtests are biased upward (hindsight universe, design choices made knowing history). "
            "Use them to rank ideas; trust the forward paper accounts in `paper/` for the verdict."]
     (out / "COMPARE.md").write_text("\n".join(md) + "\n")
     table.to_csv(out / "compare_stats.csv")
