@@ -18,5 +18,15 @@
   "final_nav": 105849.64,
   "fingerprint": "35542ce1a76eaca3",
   "n_trades": 311
+ },
+ "v3_alpha_trend": {
+  "final_nav": 108323.91,
+  "fingerprint": "6de7ade27af21b3a",
+  "n_trades": 201
+ },
+ "v3_alpha_trend_lev130": {
+  "final_nav": 110265.68,
+  "fingerprint": "c42cad6e152aca10",
+  "n_trades": 223
  }
 }

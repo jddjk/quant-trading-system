@@ -35,6 +35,9 @@ python -m qts broker sync --strategy v1_decile_lgbm --execute
 * **Kill switch:** create a file named `KILL_SWITCH` in the data folder and nothing will be sent.
 * **Limits:** a single buy is capped at 15% of equity (`QTS_MAX_ORDER_FRAC`), and total turnover per
   sync at 60% (`QTS_MAX_TURNOVER`), or 110% when the regime engine escalates.
+* **Leveraged strategies** (`v3_alpha_trend_lev130`) need a margin account. The first sync deploys about
+  130% of equity, which the 60% turnover cap blocks. For that one-time initial deployment, run with
+  `QTS_MAX_TURNOVER=1.4`.
 * **Stale-decision check:** refuses if the strategy's decision isn't from the latest close.
 * **Audit log:** every plan and broker response is appended to `broker_log/<date>.jsonl`.
 

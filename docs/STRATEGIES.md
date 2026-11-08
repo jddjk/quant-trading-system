@@ -19,6 +19,8 @@
 | `v2_residual_robust` | IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO, Conformal PID | Feasible v4-plan upgrades |
 | `base_momentum_12_1` | 12-1 momentum top-20, same regime bands | Is the ML model better than classic momentum? |
 | `base_regime_qqq` | QQQ + the regime engine's equity/bond/cash | Is the regime engine worth anything on its own? |
+| `v3_alpha_trend` | v1 selection, 100% invested, halve into SHY when SPY & QQQ < 200d MA | Fixes the exposure drag found in DIAGNOSTICS |
+| `v3_alpha_trend_lev130` | same at 1.3x on margin | Higher return target with leverage |
 
 ## Option A: a variant without code (JSON)
 
@@ -41,6 +43,9 @@ Available `base` values and their parameters:
   `use_regime`, `retrain_every`, `paper_retrain_days`
 * `momentum`: `n_names`, `use_regime`
 * `regime_fund`: `fund` (`SPY` | `QQQ`)
+* v3 family (Python plug-in or registry, `VolTargetStrategy`): `selection` (a `DecileParams`), `vol_target`,
+  `sigma_target`, `lev_max`, `e_min`, `shock_cap`, `trend_filter`, `trend_cut`, `cash_vehicle`, `borrow_spread`.
+  Decile params also accept `risk_scale` and `universe` (`all` | `pre2015`).
 
 ## Option B: new logic (Python plug-in)
 
@@ -77,6 +82,19 @@ whatever is not allocated stays in cash.
 To try a different learner (PyTorch, XGBoost, a foundation model...), implement the same interface
 as `qts/model/decile.py::DecileModel` (`fit(X, y)`, `predict_proba(X)`, `zbar`, `edges`, `save/load`)
 and subclass `DecileStrategy` overriding `train()`. Register it under a new name; v1 is untouched.
+
+## Research tools
+
+```bash
+python -m qts.analysis.run_diagnostics
+```
+
+```bash
+python -m qts.analysis.evaluate --set registry --names v3_alpha_trend,my_idea
+```
+
+The first reproduces `reports/DIAGNOSTICS.md` (attribution, drawdown episodes, regime counterfactuals,
+ablations). The second gives full-period, 2016-20 vs 2021-26 and calendar-year results for any strategies.
 
 ## Workflow for a new idea
 

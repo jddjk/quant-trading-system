@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import dataclass
+import uuid
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -37,6 +38,9 @@ class DecileParams:
     use_regime: bool = True           # False -> always use the bull band
     retrain_every: int = CFG.retrain_every
     paper_retrain_days: int = 21
+    # ---- added in API 2 (excluded from fingerprints while at their neutral default) ----
+    risk_scale: float = field(default=1.0, metadata={"since": 2})   # multiplies lambda_cov and lambda_tail
+    universe: str = field(default="all", metadata={"since": 2})     # "all" | "pre2015" (hindsight-bias check)
 
 
 class TrainedModel:
@@ -52,6 +56,11 @@ class TrainedModel:
     def load(cls, path):
         ip = IPCA.from_dict(json.loads((path / "ipca.json").read_text())) if (path / "ipca.json").exists() else None
         return cls(DecileModel.load(path), ip)
+
+
+# In-process memo of walk-forward fits: variants that share a target reuse the same trained models
+# (models depend only on data, target and training window, not on portfolio settings).
+_MODEL_MEMO: dict = {}
 
 
 class DecileStrategy(Strategy):
@@ -113,11 +122,14 @@ class DecileStrategy(Strategy):
             if cur is None:
                 return None
             if cur not in self._wf_cache:
-                t0 = time.time()
+                key = (ctx.__dict__.setdefault("_token", uuid.uuid4().hex), self.p.target, ctx.pos[cur[0]])
                 self._wf_cache.clear()
-                self._wf_cache[cur] = self.train(ctx.pos[cur[0]])
-                print(f"  [{self.name}] trained through {cur[0].date()} for test from {cur[1].date()} "
-                      f"({time.time()-t0:.0f}s)")
+                if key not in _MODEL_MEMO:
+                    t0 = time.time()
+                    _MODEL_MEMO[key] = self.train(ctx.pos[cur[0]])
+                    print(f"  [{self.name}] trained through {cur[0].date()} for test from {cur[1].date()} "
+                          f"({time.time()-t0:.0f}s)")
+                self._wf_cache[cur] = _MODEL_MEMO[key]
             return self._wf_cache[cur]
         # paper mode: persisted model, retrained every `paper_retrain_days`
         if self._paper_model is None and self.model_dir and (self.model_dir / "booster.txt").exists():
@@ -186,49 +198,63 @@ class DecileStrategy(Strategy):
             out[c] = hist.mean(axis=0, skipna=True).fillna(sc[c])
         return out
 
-    def decide(self, date, nav, investable, w_now, reason):
+    def select_equity(self, date, nav, w_now, band, budget, regime, risk_mult, info) -> pd.Series | None:
+        """Model -> scores -> convex optimizer. Returns equity weights summing to `budget` (None if no model)."""
         ctx = self.ctx
         r = self.regime_row(date)
-        regime = r.regime if self.p.use_regime else "bull"
-        band = CFG.regime_bands[regime]
         model = self.model_for(date)
         try:
             Xt = ctx.X.loc[date]
         except KeyError:
             Xt = pd.DataFrame()
+        if self.p.universe == "pre2015" and len(Xt):
+            first = ctx.md.stocks.close.apply(lambda c: c.first_valid_index())
+            Xt = Xt[Xt.index.isin(first[first < pd.Timestamp("2015-01-01")].index)]
+        if model is None or not len(Xt):
+            return None
+        dm = model.decile
+        P = dm.predict_proba(Xt)
+        sig_h = ctx.vol20.loc[date] * np.sqrt(CFG.horizon)
+        shift_flag = bool(np.isfinite(r.maha) and r.maha > CHI2_99_DOF6)
+        sc = score(P, dm.zbar, sig_h, ctx.align.loc[date], band, shift_flag)
+        if self.p.smoothing:
+            sc = self._smooth(sc)
+        stock_cols = list(ctx.md.stocks.close.columns)
+        cost_rate = pd.Series(linear_cost_rate(nav, ctx.adv.loc[date].reindex(sc.index).values,
+                                               ctx.vol20.loc[date].reindex(sc.index).values), index=sc.index)
+        eps = 0.0
+        if self.p.wdro_eps > 0:
+            shift = (r.maha / CHI2_99_DOF6) if np.isfinite(r.maha) else 0.0
+            eps = self.p.wdro_eps * (1 + self.p.wdro_kappa * max(0.0, shift - 1.0))
+        w_eq = optimize_equity(sc, ctx.rets.loc[:date, stock_cols], w_now.reindex(sc.index).dropna(),
+                               budget, band, cost_rate, risk_mult,
+                               beta=ctx.beta.loc[date] if self.p.beta_cap else None,
+                               beta_cap=CFG.beta_cap[regime] if self.p.beta_cap else None,
+                               cov_fn=COVARIANCE[self.p.covariance], wdro_eps=eps)
+        self.open_preds.append(dict(pos=ctx.pos[date], tickers=list(P.index), P=P.values.round(5).tolist(),
+                                    edges=list(map(float, dm.edges))))
+        out = sc.copy()
+        out["date"] = date
+        self.pred_log.append(out[["date", "mu", "cvar", "G", "alpha"]])
+        info["top"] = sc.sort_values("alpha", ascending=False).head(10)[["mu", "cvar", "G", "alpha", "p_top"]].round(4)
+        info["wdro_eps"] = eps
+        return w_eq
+
+    def decide(self, date, nav, investable, w_now, reason):
+        r = self.regime_row(date)
+        regime = r.regime if self.p.use_regime else "bull"
+        band = CFG.regime_bands[regime]
+        if self.p.risk_scale != 1.0:
+            band = replace(band, lambda_cov=band.lambda_cov * self.p.risk_scale,
+                           lambda_tail=band.lambda_tail * self.p.risk_scale)
         risk_mult = self.cal.risk_multiplier()
         E = band.equity * (1 - 0.25 * (risk_mult - 1))
         targets: dict[str, float] = {}
         info = dict(date=str(date.date()), regime=regime, why=r.why, risk_mult=risk_mult,
                     calib=round(getattr(self.cal, "alpha", 0.0), 4), reason=reason, equity_budget=E)
-        if model is not None and len(Xt):
-            dm = model.decile
-            P = dm.predict_proba(Xt)
-            sig_h = ctx.vol20.loc[date] * np.sqrt(CFG.horizon)
-            shift_flag = bool(np.isfinite(r.maha) and r.maha > CHI2_99_DOF6)
-            sc = score(P, dm.zbar, sig_h, ctx.align.loc[date], band, shift_flag)
-            if self.p.smoothing:
-                sc = self._smooth(sc)
-            stock_cols = list(ctx.md.stocks.close.columns)
-            cost_rate = pd.Series(linear_cost_rate(nav, ctx.adv.loc[date].reindex(sc.index).values,
-                                                   ctx.vol20.loc[date].reindex(sc.index).values), index=sc.index)
-            eps = 0.0
-            if self.p.wdro_eps > 0:
-                shift = (r.maha / CHI2_99_DOF6) if np.isfinite(r.maha) else 0.0
-                eps = self.p.wdro_eps * (1 + self.p.wdro_kappa * max(0.0, shift - 1.0))
-            w_eq = optimize_equity(sc, ctx.rets.loc[:date, stock_cols], w_now.reindex(sc.index).dropna(),
-                                   E, band, cost_rate, risk_mult,
-                                   beta=ctx.beta.loc[date] if self.p.beta_cap else None,
-                                   beta_cap=CFG.beta_cap[regime] if self.p.beta_cap else None,
-                                   cov_fn=COVARIANCE[self.p.covariance], wdro_eps=eps)
+        w_eq = self.select_equity(date, nav, w_now, band, E, regime, risk_mult, info)
+        if w_eq is not None:
             targets.update(w_eq.to_dict())
-            self.open_preds.append(dict(pos=ctx.pos[date], tickers=list(P.index), P=P.values.round(5).tolist(),
-                                        edges=list(map(float, dm.edges))))
-            out = sc.copy()
-            out["date"] = date
-            self.pred_log.append(out[["date", "mu", "cvar", "G", "alpha"]])
-            info["top"] = sc.sort_values("alpha", ascending=False).head(10)[["mu", "cvar", "G", "alpha", "p_top"]].round(4)
-            info["wdro_eps"] = eps
         for b, w in self.bond_sleeve(date, band.bond).items():
             targets[b] = targets.get(b, 0.0) + w
         info["targets"] = targets

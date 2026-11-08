@@ -15,7 +15,8 @@ from qts.engine import Context, Engine
 from qts.strategies import registry
 
 GOLDEN = Path(__file__).parent / "golden" / "strategies.json"
-FROZEN = ["v1_decile_lgbm", "v2_residual_robust", "base_momentum_12_1", "base_regime_qqq"]
+FROZEN = ["v1_decile_lgbm", "v2_residual_robust", "base_momentum_12_1", "base_regime_qqq",
+          "v3_alpha_trend", "v3_alpha_trend_lev130"]
 
 
 def _run(name, md):

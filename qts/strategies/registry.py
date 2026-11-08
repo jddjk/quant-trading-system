@@ -26,6 +26,7 @@ from ..config import ROOT
 from .base import Strategy
 from .baselines import MomentumParams, MomentumStrategy, RegimeFundParams, RegimeFundStrategy
 from .decile import DecileParams, DecileStrategy
+from .voltarget import VolTargetParams, VolTargetStrategy
 
 _FACTORIES: dict[str, Callable[[], Strategy]] = {}
 
@@ -67,6 +68,21 @@ register(lambda: RegimeFundStrategy(
     "base_regime_qqq", RegimeFundParams("QQQ"),
     "Baseline: QQQ for the equity sleeve, same regime bands (regime engine only)."),
     "base_regime_qqq")
+
+
+_V3_SEL = DecileParams(use_regime=False, beta_cap=False)
+register(lambda: VolTargetStrategy(
+    "v3_alpha_trend",
+    VolTargetParams(selection=_V3_SEL, vol_target=False, lev_max=1.0, shock_cap=1.0, trend_filter=True),
+    "v1's ML stock selection, fully invested (no regime bands, no bonds); slow insurance: exposure halved "
+    "into SHY only while SPY and QQQ are both below their 200-day averages. Built from reports/DIAGNOSTICS.md."),
+    "v3_alpha_trend")
+register(lambda: VolTargetStrategy(
+    "v3_alpha_trend_lev130",
+    VolTargetParams(selection=_V3_SEL, vol_target=False, lev_max=1.3, shock_cap=1.0, trend_filter=True),
+    "v3_alpha_trend at 1.3x gross exposure on margin (T-bill + 1.5% financing); 0.65x while the trend filter "
+    "is on. Higher return target, deeper drawdowns."),
+    "v3_alpha_trend_lev130")
 
 
 # ------------------------------------------------------------------ user extensions

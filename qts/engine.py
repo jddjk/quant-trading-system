@@ -93,6 +93,8 @@ class Engine:
         self.ledger: list[dict] = []
         self.trades: list[dict] = []
         self.decisions: list[dict] = []
+        self.record_weights = False               # research: keep daily weights for attribution
+        self.weights_log: list[tuple] = []
 
     @property
     def pred_log(self):
@@ -187,6 +189,9 @@ class Engine:
         reg = ctx.regime.loc[date]
         self._corporate_actions(date, reg.regime)
         self._fill(date)
+        fin = getattr(self.strategy, "financing_rate", None)   # opt-in: leveraged strategies pay margin interest
+        if fin is not None and self.port.cash < 0:
+            self.port.cash *= 1 + fin(date) / 252
         close = self._last_close(date)
         nav = self.port.value(close)
         day_ret = (nav / self.prev_nav - 1) if self.prev_nav else 0.0
@@ -197,6 +202,9 @@ class Engine:
             forced = f"regime escalated to {reg.regime}"
         elif day_ret < -CFG.hard_stop_daily_dd:
             forced = f"hard-stop: daily loss {day_ret:.1%}"
+        hook = getattr(self.strategy, "wants_rebalance", None)    # opt-in: strategy-driven off-schedule trades
+        if not forced and hook is not None and not self.pending:
+            forced = hook(date, self.port.weights(close, max(nav - self.port.dry_powder, 1.0)))
         due = pos - self.last_rebal_pos >= CFG.rebalance_every
         info = None
         if forced or due:
@@ -213,5 +221,7 @@ class Engine:
                                 equity_w=float(w.drop(bonds, errors="ignore").sum()),
                                 bond_w=float(w.reindex(bonds).sum()) if bonds else 0.0,
                                 n_pos=int((w > 0).sum())))
+        if self.record_weights:
+            self.weights_log.append((date, w.to_dict()))
         self.prev_nav = nav
         return info

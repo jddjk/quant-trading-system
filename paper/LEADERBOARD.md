@@ -9,6 +9,8 @@ Accounts started on different dates are not directly comparable; compare each to
 | [v2_residual_robust](v2_residual_robust/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 | [base_momentum_12_1](base_momentum_12_1/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 | [base_regime_qqq](base_regime_qqq/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v3_alpha_trend](v3_alpha_trend/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v3_alpha_trend_lev130](v3_alpha_trend_lev130/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 
 ## Strategy descriptions
 
@@ -16,3 +18,5 @@ Accounts started on different dates are not directly comparable; compare each to
 * **v2_residual_robust**: v4-plan upgrades feasible on daily data: IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO penalty scaled by distribution shift, Conformal PID calibration.
 * **base_momentum_12_1**: Baseline: 12-1 momentum top-20 equal weight with the same regime bands (no ML).
 * **base_regime_qqq**: Baseline: QQQ for the equity sleeve, same regime bands (regime engine only).
+* **v3_alpha_trend**: v1's ML stock selection, fully invested (no regime bands, no bonds); slow insurance: exposure halved into SHY only while SPY and QQQ are both below their 200-day averages. Built from reports/DIAGNOSTICS.md.
+* **v3_alpha_trend_lev130**: v3_alpha_trend at 1.3x gross exposure on margin (T-bill + 1.5% financing); 0.65x while the trend filter is on. Higher return target, deeper drawdowns.

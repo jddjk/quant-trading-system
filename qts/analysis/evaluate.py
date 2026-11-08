@@ -1,0 +1,140 @@
+"""Evaluate candidate strategies: full period, sub-periods, calendar years and a parameter grid.
+
+    python -m qts.analysis.evaluate --set v3 [--out reports/v3_eval]
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import pickle
+import time
+from dataclasses import replace
+from pathlib import Path
+
+import pandas as pd
+
+from ..backtest.metrics import benchmarks, perf
+from ..backtest.run import get_context
+from ..config import REPORTS_DIR
+from ..strategies import registry
+from .diagnostics import attribution, run_variant, summarize_attribution
+
+PERIODS = [("2016-01-04", "2020-12-31"), ("2021-01-01", None)]
+
+
+def period_stats(nav: pd.Series, rf: pd.Series) -> dict:
+    out = {}
+    for a, b in PERIODS:
+        s = nav.loc[a:b] if b else nav.loc[a:]
+        p = perf(s, rf)
+        tag = f"{a[:4]}-{(b or str(nav.index[-1].date()))[:4]}"
+        out[f"cagr {tag}"] = p.get("cagr")
+        out[f"sharpe {tag}"] = p.get("sharpe")
+        out[f"mdd {tag}"] = p.get("max_drawdown")
+    return out
+
+
+def evaluate(cands: list[tuple[str, object]], start="2016-01-04", out=None, attrib=True):
+    out = Path(out or REPORTS_DIR / "eval")
+    out.mkdir(parents=True, exist_ok=True)
+    ctx = get_context(48)
+    res, rows = {}, {}
+    for label, strat in cands:
+        t0 = time.time()
+        r = run_variant(ctx, strat, start)
+        res[label] = r
+        print(f"{label:40s} {time.time()-t0:5.0f}s NAV {r['ledger'].nav.iloc[-1]:,.0f}", flush=True)
+    idx = next(iter(res.values()))["ledger"].index
+    bm = benchmarks(ctx.md, idx[0], idx[-1]) * 100_000
+    rf = ctx.md.bonds.close["SHY"].pct_change().loc[idx[0]:idx[-1]]
+    navs = pd.DataFrame({k: r["ledger"].nav for k, r in res.items()}).join(bm)
+    for k in navs:
+        p = perf(navs[k], rf)
+        p.update(period_stats(navs[k], rf))
+        if k in res:
+            tr = res[k]["trades"]
+            tr = tr[tr.side.isin(["BUY", "SELL"])] if len(tr) else tr
+            yrs = len(navs) / 252
+            p["turnover"] = (tr.shares.abs() * tr.price).sum() / res[k]["ledger"].nav.mean() / yrs if len(tr) else 0
+            p["avg_exposure"] = res[k]["ledger"].equity_w.mean()
+        rows[k] = p
+    table = pd.DataFrame(rows).T
+    yearly = navs.resample("YE").last().pct_change()
+    yearly.iloc[0] = navs.resample("YE").last().iloc[0] / navs.iloc[0] - 1
+    yearly.index = yearly.index.year
+    table.to_csv(out / "summary.csv")
+    yearly.T.to_csv(out / "yearly.csv")
+    navs.to_csv(out / "navs.csv")
+    if attrib:
+        for k, r in res.items():
+            summarize_attribution(attribution(r, ctx)).to_csv(out / f"attribution_{re.sub(r'[^A-Za-z0-9_.-]+', '_', k)}.csv")
+    with open(out / "_raw.pkl", "wb") as f:
+        pickle.dump(res, f)
+    print(table[["cagr", "vol", "sharpe", "max_drawdown", "calmar"]].round(3).to_string())
+    return table, yearly, res
+
+
+def v3_candidates():
+    """A-priori candidate set, each isolating one exposure-management idea (see DIAGNOSTICS.md)."""
+    from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
+    from ..strategies.decile import DecileParams
+    raw = DecileParams(use_regime=False, beta_cap=False)
+    V = lambda name, **kw: (name, VolTargetStrategy(name.replace(" ", "_"), VolTargetParams(selection=raw, **kw)))
+    full = dict(sigma_target=10.0, shock_cap=1.0)              # sigma huge -> E = lev_max always
+    return [
+        V("A fully invested 1.0x", lev_max=1.0, **full),
+        V("B voltarget22 1.0x", lev_max=1.0, shock_cap=1.0),
+        V("C voltarget22 <=1.5x", lev_max=1.5, shock_cap=1.0),
+        V("D voltarget22 <=1.5x +shock filter", lev_max=1.5, shock_cap=0.30),
+        V("E voltarget22 <=1.5x +trend filter", lev_max=1.5, shock_cap=1.0, trend_filter=True),
+        V("F constant 1.3x", lev_max=1.3, **full),
+        ("G = A on pre-2015 universe", VolTargetStrategy("G", VolTargetParams(
+            selection=DecileParams(use_regime=False, beta_cap=False, universe="pre2015"), lev_max=1.0, **full))),
+        ("H = E on pre-2015 universe", VolTargetStrategy("H", VolTargetParams(
+            selection=DecileParams(use_regime=False, beta_cap=False, universe="pre2015"), lev_max=1.5,
+            shock_cap=1.0, trend_filter=True))),
+    ]
+
+
+def final_candidates():
+    from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
+    from ..strategies.decile import DecileParams
+    sel = DecileParams(use_regime=False, beta_cap=False)
+    pre = DecileParams(use_regime=False, beta_cap=False, universe="pre2015")
+    P = lambda s, lev: VolTargetParams(selection=s, vol_target=False, lev_max=lev, shock_cap=1.0, trend_filter=True)
+    return [
+        ("I full 1.0x + trend filter", VolTargetStrategy("I", P(sel, 1.0))),
+        ("J 1.3x + trend filter", VolTargetStrategy("J", P(sel, 1.3))),
+        ("K = I on pre-2015 universe", VolTargetStrategy("K", P(pre, 1.0))),
+        ("L = J on pre-2015 universe", VolTargetStrategy("L", P(pre, 1.3))),
+    ]
+
+
+def grid_candidates(sel="raw"):
+    from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
+    from ..strategies.decile import DecileParams
+    base = DecileParams(use_regime=False, beta_cap=False) if sel == "raw" else DecileParams(
+        target="ipca_residual", covariance="gerber_rmt", calibrator="conformal_pid", use_regime=False, beta_cap=False)
+    c = []
+    for st in (0.18, 0.22, 0.26):
+        for lev in (1.0, 1.25, 1.5):
+            p = VolTargetParams(selection=base, sigma_target=st, lev_max=lev)
+            c.append((f"s{int(st*100)} L{lev}", VolTargetStrategy(f"grid_{st}_{lev}", p)))
+    return c
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", default="v3", choices=["v3", "final", "grid_raw", "grid_ipca", "registry"])
+    ap.add_argument("--names", default="")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    if a.set == "v3":
+        cands = v3_candidates()
+    elif a.set == "final":
+        cands = final_candidates()
+    elif a.set.startswith("grid"):
+        cands = grid_candidates(a.set.split("_")[1])
+    else:
+        cands = [(n, registry.get(n)) for n in a.names.split(",")]
+    evaluate(cands, out=a.out, attrib=a.set != "grid_raw" and a.set != "grid_ipca")

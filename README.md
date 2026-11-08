@@ -12,6 +12,7 @@ account against real market data every US trading day, and publish their own tra
 | **[paper/LEADERBOARD.md](paper/LEADERBOARD.md)** | **Live forward paper-trading results of all strategies**, updated after each US close |
 | `paper/<strategy>/REPORT.md` | One account: NAV vs SPY/QQQ/60-40, holdings, regime, queued orders |
 | [reports/COMPARE.md](reports/COMPARE.md) | Walk-forward backtest of every strategy over the same period |
+| **[reports/DIAGNOSTICS.md](reports/DIAGNOSTICS.md)** | **Where losses came from, what ate the return, counterfactuals, and why v3** |
 | [docs/STRATEGIES.md](docs/STRATEGIES.md) | **How to add or swap models/logic without touching existing strategies** |
 | [docs/BROKERS.md](docs/BROKERS.md) | **How to connect a strategy to a broker account** (paper first, then live) |
 
@@ -23,6 +24,12 @@ account against real market data every US trading day, and publish their own tra
 | `v2_residual_robust` | v4 upgrades: IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO, Conformal PID |
 | `base_momentum_12_1` | Baseline: classic momentum with the same regime bands (is the ML useful?) |
 | `base_regime_qqq` | Baseline: QQQ + regime engine (is the regime engine useful?) |
+| **`v3_alpha_trend`** | v1's ML selection, fully invested, slow 200-day trend insurance (built from the diagnostics) |
+| **`v3_alpha_trend_lev130`** | same at 1.3x on margin: higher return target, deeper drawdowns |
+
+**Why v3:** [reports/DIAGNOSTICS.md](reports/DIAGNOSTICS.md) shows that v1/v2's regime de-risking cost about
+8%/yr vs QQQ (detected stress *after* drops and missed rebounds). It also shows that much of any
+"beats QQQ" backtest comes from the hand-picked universe. Read section 4 there before trusting high CAGRs.
 
 Strategies are **immutable once trading**: each paper account is pinned to its strategy's
 fingerprint, and golden tests in CI protect frozen strategies from accidental changes in shared

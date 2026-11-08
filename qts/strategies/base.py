@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 from abc import ABC, abstractmethod
-from dataclasses import asdict, is_dataclass
+from dataclasses import asdict, fields, is_dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -48,6 +48,10 @@ class Strategy(ABC):
         engine configuration (costs, regime bands, model hyper-parameters, universe)."""
         from ..universe import THEMES
         p = asdict(self.params) if is_dataclass(self.params) else (self.params or {})
+        if is_dataclass(self.params):   # later-added fields only count when changed from their neutral default
+            for f in fields(self.params):
+                if f.metadata.get("since") and getattr(self.params, f.name) == f.default:
+                    p.pop(f.name, None)
         cfg = asdict(CFG)
         cfg["lgbm_params"] = {k: v for k, v in cfg["lgbm_params"].items() if k != "num_threads"}  # speed only
         return {"class": type(self).__name__, "params": p, "api": STRATEGY_API, "engine": cfg,
