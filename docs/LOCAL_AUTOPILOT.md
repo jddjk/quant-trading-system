@@ -80,5 +80,7 @@ Options:
 * The deep-learning strategies need `jax`, which `requirements.txt` installs. The desktop executable does not
   include it, so for all 14 strategies run from source as above.
 * US market holidays are handled automatically (the run finds no new trading day and does nothing).
-* The cloud copy (GitHub Actions) keeps running independently. Comparing the two is a good sanity check: they
-  should agree closely.
+* The scheduled cloud copy (GitHub Actions) is **paused**; your local autopilot is the paper-trading record. A
+  cloud run can still be started by hand: Actions > daily-paper-trade > Run workflow.
+* Neither the autopilot nor GitHub Actions uses Claude: they are ordinary Python programs. Claude is only involved
+  when you chat with it.

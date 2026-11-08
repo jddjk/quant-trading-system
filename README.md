@@ -12,6 +12,7 @@ account against real market data every US trading day, and publish their own tra
 | **[paper/LEADERBOARD.md](paper/LEADERBOARD.md)** | **Live forward paper-trading results of all strategies**, updated after each US close |
 | `paper/<strategy>/REPORT.md` | One account: NAV vs SPY/QQQ/60-40, holdings, regime, queued orders |
 | [reports/COMPARE.md](reports/COMPARE.md) | Walk-forward backtest of every strategy over the same period |
+| **[reports/LEVERAGED_FUNDS.md](reports/LEVERAGED_FUNDS.md)** | **TQQQ, QLD, UPRO, SOXL... vs our strategies; monthly investing (DCA); 40-year simulation; what 130%/220% means** |
 | **[reports/SUMMARY.md](reports/SUMMARY.md)** | **Interim summary: all strategies in one table + recommendation** |
 | **[docs/LOCAL_AUTOPILOT.md](docs/LOCAL_AUTOPILOT.md)** | **Run paper trading automatically on your own computer** |
 | **[reports/V5_AND_DEEP.md](reports/V5_AND_DEEP.md)** | **Plan v5 (made realistic) and the deep-learning strategies** |
@@ -109,8 +110,8 @@ python -m qts broker plan --strategy v1_decile_lgbm
 
 | Workflow | When | What |
 |---|---|---|
-| `daily-paper-trade` | Mon-Fri 21:35 UTC | updates every account in `paper/ACTIVE`, commits ledgers and reports |
-| `broker-paper-sync` | Mon-Fri 13:00 UTC | mirrors `v1_decile_lgbm` into an **Alpaca paper** account; inactive until you add API-key secrets |
+| `daily-paper-trade` | **paused** (manual only; run locally with `qts autopilot`) | updates every account in `paper/ACTIVE`, commits ledgers and reports |
+| `broker-paper-sync` | **paused** (manual only) | mirrors `v1_decile_lgbm` into an **Alpaca paper** account; inactive until you add API-key secrets |
 | `release-executables` | on tag `v*` | builds Windows/macOS/Linux apps and attaches them to a Release |
 | `backtest` | manual | regenerates backtest reports |
 | `tests` | every push | unit, causality (no look-ahead), golden-master and broker-safety tests |
