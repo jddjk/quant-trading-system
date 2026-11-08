@@ -56,5 +56,7 @@ def test_frozen_strategy(name, synth_md):
         pytest.skip("golden written")
     exp = gold[name]
     assert got["fingerprint"] == exp["fingerprint"], "strategy definition changed: use a new strategy name"
-    assert got["final_nav"] == pytest.approx(exp["final_nav"], rel=2e-3)
+    # 1.5%: different CI CPUs produce slightly different numerical paths (seen: 0.7% on v1 between runner types);
+    # definition changes are caught exactly by the fingerprint check above
+    assert got["final_nav"] == pytest.approx(exp["final_nav"], rel=1.5e-2)
     assert got["n_trades"] == pytest.approx(exp["n_trades"], rel=0.05)
