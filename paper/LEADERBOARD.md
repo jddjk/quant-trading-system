@@ -14,6 +14,11 @@ Accounts started on different dates are not directly comparable; compare each to
 | [v4_risk1_130](v4_risk1_130/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 | [v4_risk2_220](v4_risk2_220/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 | [v4_risk3_300](v4_risk3_300/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v5_meta_kelly_shift](v5_meta_kelly_shift/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v5_deep_ens_100](v5_deep_ens_100/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v5_deep_100](v5_deep_100/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v5_deep_ens_130](v5_deep_ens_130/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
+| [v5_deep_ens_220](v5_deep_ens_220/REPORT.md) | 2026-11-06 | 1 | +0.00% | +0.00% |  |  | $100,000 |
 
 ## Strategy descriptions
 
@@ -26,3 +31,8 @@ Accounts started on different dates are not directly comparable; compare each to
 * **v4_risk1_130**: RISK TIER 1: 70% ML stock book + 30% in 2x leveraged theme ETFs (up to 5 themes, trend-filtered). Max gross exposure ~130% without a margin account.
 * **v4_risk2_220**: RISK TIER 2: 40% ML stock book + 60% in 3x leveraged theme ETFs. Max gross exposure ~220%.
 * **v4_risk3_300**: RISK TIER 3 (extreme): 100% in 3x leveraged theme ETFs, trend-filtered rotation across up to 5 themes. Max gross exposure ~300%. Can lose most of its value quickly.
+* **v5_meta_kelly_shift**: Plan-v5 meta-allocator, made realistic: quarter-Kelly (mu/sigma^2) capital across 4 daily sleeves (v3 ML core, 2x theme ETFs, lead-lag OU, squeeze breakout), damped by the distribution-shift score. Goal: higher Sharpe and shallower drawdowns, not maximum return.
+* **v5_deep_ens_100**: Deep model (RevIN + temporal transformer + market-gated FiLM + cross-stock attention, incremental fine-tuning) blended online with LightGBM by recent realised IC; fully invested + 200-day trend insurance.
+* **v5_deep_100**: Deep model only (no LightGBM blend); fully invested + 200-day trend insurance.
+* **v5_deep_ens_130**: Deep ensemble stock book 70% + 2x theme ETFs 30% (~130% exposure).
+* **v5_deep_ens_220**: HIGHEST-RETURN TIER: deep ensemble stock book 40% + 3x theme ETFs 60% (~220%). Expect -50% drawdowns.

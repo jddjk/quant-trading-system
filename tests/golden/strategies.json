@@ -9,6 +9,11 @@
   "fingerprint": "fdbb15da9ea0529d",
   "n_trades": 12
  },
+ "fp:v5_deep_100": "1f6f4b9d626eece2",
+ "fp:v5_deep_ens_100": "f842955f10cf6dbd",
+ "fp:v5_deep_ens_130": "4158baa4526040b0",
+ "fp:v5_deep_ens_220": "173012092387b825",
+ "fp:v5_meta_kelly_shift": "e6d8c3dcbb437fed",
  "v1_decile_lgbm": {
   "final_nav": 105998.2,
   "fingerprint": "584ceae036a97307",

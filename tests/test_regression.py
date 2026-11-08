@@ -30,6 +30,22 @@ def _run(name, md):
                 n_trades=len(eng.trades))
 
 
+# deep strategies: XLA float results may differ across CPUs, so only the definition (fingerprint) is pinned
+FINGERPRINT_ONLY = ["v5_meta_kelly_shift", "v5_deep_ens_100", "v5_deep_100", "v5_deep_ens_130", "v5_deep_ens_220"]
+
+
+@pytest.mark.parametrize("name", FINGERPRINT_ONLY)
+def test_frozen_fingerprint(name):
+    gold = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
+    fp = registry.get(name).fingerprint()
+    key = f"fp:{name}"
+    if os.environ.get("QTS_REGEN_GOLDEN") or key not in gold:
+        gold[key] = fp
+        GOLDEN.write_text(json.dumps(gold, indent=1, sort_keys=True))
+        pytest.skip("golden written")
+    assert fp == gold[key], "strategy definition changed: use a new strategy name"
+
+
 @pytest.mark.parametrize("name", FROZEN)
 def test_frozen_strategy(name, synth_md):
     got = _run(name, synth_md)

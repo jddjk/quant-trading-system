@@ -109,6 +109,42 @@ register(lambda: LeveragedThemeStrategy(
     "Max gross exposure ~300%. Can lose most of its value quickly."), "v4_risk3_300", created_api=2)
 
 
+# ---- v5 round (created at schema level 3): distribution shift + deep learning (reports/V5_AND_DEEP.md)
+def _v5_meta():
+    from .v5_sleeves import LeadLagOUStrategy, MetaKellyStrategy, MetaParams, SqueezeBreakoutStrategy
+    v3p = VolTargetParams(selection=DecileParams(use_regime=False, beta_cap=False), vol_target=False,
+                          lev_max=1.0, shock_cap=1.0, trend_filter=True)
+    sleeves = [("core", VolTargetStrategy("core", v3p)),
+               ("letf2x", LeveragedThemeStrategy("letf2x", LevParams(core_weight=0.0, sleeve_weight=1.0, leverage=2.0))),
+               ("s3", LeadLagOUStrategy()), ("s2", SqueezeBreakoutStrategy())]
+    return MetaKellyStrategy(
+        "v5_meta_kelly_shift", sleeves, MetaParams(caps=(1.0, 0.3, 0.5, 0.5)),
+        "Plan-v5 meta-allocator, made realistic: quarter-Kelly (mu/sigma^2) capital across 4 daily sleeves "
+        "(v3 ML core, 2x theme ETFs, lead-lag OU, squeeze breakout), damped by the distribution-shift score. "
+        "Goal: higher Sharpe and shallower drawdowns, not maximum return.")
+
+
+register(_v5_meta, "v5_meta_kelly_shift")
+_DSEL = lambda kind: DecileParams(use_regime=False, beta_cap=False, model_kind=kind)
+_DV3 = lambda kind: VolTargetParams(selection=_DSEL(kind), vol_target=False, lev_max=1.0, shock_cap=1.0,
+                                    trend_filter=True)
+register(lambda: VolTargetStrategy(
+    "v5_deep_ens_100", _DV3("deep_ens"),
+    "Deep model (RevIN + temporal transformer + market-gated FiLM + cross-stock attention, incremental "
+    "fine-tuning) blended online with LightGBM by recent realised IC; fully invested + 200-day trend insurance."),
+    "v5_deep_ens_100")
+register(lambda: VolTargetStrategy(
+    "v5_deep_100", _DV3("deep"),
+    "Deep model only (no LightGBM blend); fully invested + 200-day trend insurance."), "v5_deep_100")
+register(lambda: LeveragedThemeStrategy(
+    "v5_deep_ens_130", LevParams(selection=_DSEL("deep_ens"), core_weight=0.7, sleeve_weight=0.3, leverage=2.0),
+    "Deep ensemble stock book 70% + 2x theme ETFs 30% (~130% exposure)."), "v5_deep_ens_130")
+register(lambda: LeveragedThemeStrategy(
+    "v5_deep_ens_220", LevParams(selection=_DSEL("deep_ens"), core_weight=0.4, sleeve_weight=0.6, leverage=3.0),
+    "HIGHEST-RETURN TIER: deep ensemble stock book 40% + 3x theme ETFs 60% (~220%). Expect -50% drawdowns."),
+    "v5_deep_ens_220")
+
+
 # ------------------------------------------------------------------ user extensions
 def _build_from_spec(spec: dict) -> Callable[[], Strategy]:
     cls, pcls = BASES[spec["base"]]

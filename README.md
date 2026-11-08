@@ -12,6 +12,7 @@ account against real market data every US trading day, and publish their own tra
 | **[paper/LEADERBOARD.md](paper/LEADERBOARD.md)** | **Live forward paper-trading results of all strategies**, updated after each US close |
 | `paper/<strategy>/REPORT.md` | One account: NAV vs SPY/QQQ/60-40, holdings, regime, queued orders |
 | [reports/COMPARE.md](reports/COMPARE.md) | Walk-forward backtest of every strategy over the same period |
+| **[reports/V5_AND_DEEP.md](reports/V5_AND_DEEP.md)** | **Plan v5 (made realistic) and the deep-learning strategies** |
 | **[reports/RISK_TIERS.md](reports/RISK_TIERS.md)** | **The three leveraged-ETF risk tiers compared (returns, drawdowns, crises)** |
 | **[reports/DIAGNOSTICS.md](reports/DIAGNOSTICS.md)** | **Where losses came from, what ate the return, counterfactuals, and why v3** |
 | [docs/STRATEGIES.md](docs/STRATEGIES.md) | **How to add or swap models/logic without touching existing strategies** |
@@ -31,6 +32,10 @@ account against real market data every US trading day, and publish their own tra
 | `v4_risk1_130` | **Risk tier 1:** 70% ML stocks + 30% in 2x leveraged theme ETFs (~130% exposure, no margin) |
 | `v4_risk2_220` | **Risk tier 2:** 40% ML stocks + 60% in 3x leveraged theme ETFs (~220%) |
 | `v4_risk3_300` | **Risk tier 3 (extreme):** 100% in 3x leveraged theme ETFs (~300%) |
+
+| `v5_meta_kelly_shift` | Plan v5 made realistic: shift-damped quarter-Kelly across 4 daily sleeves (best drawdown) |
+| `v5_deep_100` / `v5_deep_ens_100` | **Deep model** (RevIN + transformer + market-gated FiLM + cross-stock attention), fully invested |
+| `v5_deep_ens_130` / `v5_deep_ens_220` | Deep ensemble with 2x / 3x theme-ETF leverage (highest return tier: 220%) |
 
 **Why v3:** [reports/DIAGNOSTICS.md](reports/DIAGNOSTICS.md) shows that v1/v2's regime de-risking cost about
 8%/yr vs QQQ (detected stress *after* drops and missed rebounds). It also shows that much of any
