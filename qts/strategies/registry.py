@@ -38,8 +38,16 @@ BASES = {
 }
 
 
-def register(factory_or_strategy, name: str | None = None):
-    """Register a zero-arg factory (preferred) or a Strategy instance."""
+def register(factory_or_strategy, name: str | None = None, created_api: int | None = None):
+    """Register a zero-arg factory (preferred) or a Strategy instance. `created_api` pins the parameter-schema
+    generation the strategy was created under (built-ins only; new strategies use the current level)."""
+    if created_api is not None:
+        inner = factory_or_strategy
+
+        def factory_or_strategy():
+            s = inner()
+            s.created_api = created_api
+            return s
     if isinstance(factory_or_strategy, Strategy):
         s = factory_or_strategy
         cls, params, desc = type(s), s.params, s.description
@@ -54,21 +62,21 @@ def register(factory_or_strategy, name: str | None = None):
 register(lambda: DecileStrategy(
     "v1_decile_lgbm", DecileParams(),
     "Original MVP: LightGBM 10-decile on raw excess returns, Ledoit-Wolf, ACI, beta cap, regime bands."),
-    "v1_decile_lgbm")
+    "v1_decile_lgbm", created_api=1)
 register(lambda: DecileStrategy(
     "v2_residual_robust",
     DecileParams(target="ipca_residual", covariance="gerber_rmt", calibrator="conformal_pid", wdro_eps=0.02),
     "v4-plan upgrades feasible on daily data: IPCA residual target, Gerber+RMT covariance, "
     "Wasserstein-DRO penalty scaled by distribution shift, Conformal PID calibration."),
-    "v2_residual_robust")
+    "v2_residual_robust", created_api=1)
 register(lambda: MomentumStrategy(
     "base_momentum_12_1", MomentumParams(),
     "Baseline: 12-1 momentum top-20 equal weight with the same regime bands (no ML)."),
-    "base_momentum_12_1")
+    "base_momentum_12_1", created_api=1)
 register(lambda: RegimeFundStrategy(
     "base_regime_qqq", RegimeFundParams("QQQ"),
     "Baseline: QQQ for the equity sleeve, same regime bands (regime engine only)."),
-    "base_regime_qqq")
+    "base_regime_qqq", created_api=1)
 
 
 _V3_SEL = DecileParams(use_regime=False, beta_cap=False)
@@ -77,28 +85,28 @@ register(lambda: VolTargetStrategy(
     VolTargetParams(selection=_V3_SEL, vol_target=False, lev_max=1.0, shock_cap=1.0, trend_filter=True),
     "v1's ML stock selection, fully invested (no regime bands, no bonds); slow insurance: exposure halved "
     "into SHY only while SPY and QQQ are both below their 200-day averages. Built from reports/DIAGNOSTICS.md."),
-    "v3_alpha_trend")
+    "v3_alpha_trend", created_api=2)
 register(lambda: VolTargetStrategy(
     "v3_alpha_trend_lev130",
     VolTargetParams(selection=_V3_SEL, vol_target=False, lev_max=1.3, shock_cap=1.0, trend_filter=True),
     "v3_alpha_trend at 1.3x gross exposure on margin (T-bill + 1.5% financing); 0.65x while the trend filter "
     "is on. Higher return target, deeper drawdowns."),
-    "v3_alpha_trend_lev130")
+    "v3_alpha_trend_lev130", created_api=2)
 
 
 # High-risk tiers: ML core + theme-diversified leveraged-ETF sleeve (qts/strategies/leveraged.py)
 register(lambda: LeveragedThemeStrategy(
     "v4_risk1_130", LevParams(core_weight=0.7, sleeve_weight=0.3, leverage=2.0),
     "RISK TIER 1: 70% ML stock book + 30% in 2x leveraged theme ETFs (up to 5 themes, trend-filtered). "
-    "Max gross exposure ~130% without a margin account."), "v4_risk1_130")
+    "Max gross exposure ~130% without a margin account."), "v4_risk1_130", created_api=2)
 register(lambda: LeveragedThemeStrategy(
     "v4_risk2_220", LevParams(core_weight=0.4, sleeve_weight=0.6, leverage=3.0),
     "RISK TIER 2: 40% ML stock book + 60% in 3x leveraged theme ETFs. Max gross exposure ~220%."),
-    "v4_risk2_220")
+    "v4_risk2_220", created_api=2)
 register(lambda: LeveragedThemeStrategy(
     "v4_risk3_300", LevParams(core_weight=0.0, sleeve_weight=1.0, leverage=3.0),
     "RISK TIER 3 (extreme): 100% in 3x leveraged theme ETFs, trend-filtered rotation across up to 5 themes. "
-    "Max gross exposure ~300%. Can lose most of its value quickly."), "v4_risk3_300")
+    "Max gross exposure ~300%. Can lose most of its value quickly."), "v4_risk3_300", created_api=2)
 
 
 # ------------------------------------------------------------------ user extensions

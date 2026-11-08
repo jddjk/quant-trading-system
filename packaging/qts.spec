@@ -13,7 +13,7 @@ for pkg in ("lightgbm", "cvxpy", "clarabel", "osqp", "scs", "sklearn", "scipy", 
 
 a = Analysis(["qts_entry.py"], pathex=[".."], binaries=binaries, datas=datas,
              hiddenimports=hiddenimports + ["matplotlib.backends.backend_agg"],
-             excludes=["scs", "pyarrow", "tkinter", "PyQt5", "PySide6", "IPython", "pytest"], noarchive=False)
+             excludes=["scs", "pyarrow", "jax", "jaxlib", "flax", "optax", "tkinter", "PyQt5", "PySide6", "IPython", "pytest"], noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="qts", console=True, upx=False)
 coll = COLLECT(exe, a.binaries, a.datas, name="qts", upx=False)

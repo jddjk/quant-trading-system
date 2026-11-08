@@ -113,6 +113,57 @@ def final_candidates():
     ]
 
 
+def v5_candidates():
+    from ..strategies.decile import DecileParams
+    from ..strategies.leveraged import LeveragedThemeStrategy, LevParams
+    from ..strategies.v5_sleeves import (LeadLagOUStrategy, MetaKellyStrategy, MetaParams,
+                                         SqueezeBreakoutStrategy)
+    from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
+    v3p = lambda feats="base": VolTargetParams(selection=DecileParams(use_regime=False, beta_cap=False, features=feats),
+                                               vol_target=False, lev_max=1.0, shock_cap=1.0, trend_filter=True)
+    sleeves = lambda: [("core", VolTargetStrategy("core", v3p())),
+                       ("letf2x", LeveragedThemeStrategy("letf2x", LevParams(core_weight=0.0, sleeve_weight=1.0,
+                                                                             leverage=2.0))),
+                       ("s3", LeadLagOUStrategy()), ("s2", SqueezeBreakoutStrategy())]
+    caps = (1.0, 0.3, 0.5, 0.5)
+    return [
+        ("v3_alpha_trend", registry.get("v3_alpha_trend")),
+        ("v4_risk1_130", registry.get("v4_risk1_130")),
+        ("S3 lead-lag OU (standalone)", LeadLagOUStrategy()),
+        ("S2 squeeze breakout (standalone)", SqueezeBreakoutStrategy()),
+        ("v3 + v5 features (S1 Levy, S3 lead-lag/reversal)", VolTargetStrategy("v3f", v3p("base+v5"))),
+        ("M1 meta Kelly (no shift damping)", MetaKellyStrategy("M1", sleeves(), MetaParams(caps=caps, shift_damping=False))),
+        ("M2 meta Kelly + shift damping (plan v5)", MetaKellyStrategy("M2", sleeves(), MetaParams(caps=caps))),
+        ("M3 = M2 + drawdown breaker", MetaKellyStrategy("M3", sleeves(), MetaParams(caps=caps, dd_breaker=0.15))),
+    ]
+
+
+def deep_candidates():
+    from ..strategies.decile import DecileParams
+    from ..strategies.leveraged import LeveragedThemeStrategy, LevParams
+    from ..strategies.v5_sleeves import LeadLagOUStrategy, MetaKellyStrategy, MetaParams, SqueezeBreakoutStrategy
+    from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
+    sel = lambda kind: DecileParams(use_regime=False, beta_cap=False, model_kind=kind)
+    v3 = lambda kind: VolTargetParams(selection=sel(kind), vol_target=False, lev_max=1.0, shock_cap=1.0, trend_filter=True)
+    sleeves = lambda: [("core", VolTargetStrategy("core", v3("lgbm"))),
+                       ("letf2x", LeveragedThemeStrategy("letf2x", LevParams(core_weight=0.0, sleeve_weight=1.0,
+                                                                             leverage=2.0))),
+                       ("s3", LeadLagOUStrategy()), ("s2", SqueezeBreakoutStrategy())]
+    return [
+        ("v3_alpha_trend", registry.get("v3_alpha_trend")),
+        ("v4_risk1_130", registry.get("v4_risk1_130")),
+        ("v4_risk2_220", registry.get("v4_risk2_220")),
+        ("M4 meta half-Kelly + shift damping", MetaKellyStrategy("M4", sleeves(), MetaParams(
+            kelly_fraction=0.5, caps=(1.0, 0.3, 0.5, 0.5)))),
+        ("D1 v3 structure, deep+LGBM online ensemble", VolTargetStrategy("D1", v3("deep_ens"))),
+        ("D2 v3 structure, deep only", VolTargetStrategy("D2", v3("deep"))),
+        ("D3 risk1 structure (130%), deep ensemble", LeveragedThemeStrategy("D3", LevParams(
+            selection=sel("deep_ens"), core_weight=0.7, sleeve_weight=0.3, leverage=2.0))),
+        ("D4 risk2 structure (220%), deep ensemble", LeveragedThemeStrategy("D4", LevParams(
+            selection=sel("deep_ens"), core_weight=0.4, sleeve_weight=0.6, leverage=3.0))),
+    ]
+
+
 def grid_candidates(sel="raw"):
     from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
     from ..strategies.decile import DecileParams
@@ -128,7 +179,7 @@ def grid_candidates(sel="raw"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "grid_raw", "grid_ipca", "registry"])
+    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "v5", "deep", "grid_raw", "grid_ipca", "registry"])
     ap.add_argument("--names", default="")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -136,6 +187,10 @@ if __name__ == "__main__":
         cands = v3_candidates()
     elif a.set == "final":
         cands = final_candidates()
+    elif a.set == "deep":
+        cands = deep_candidates()
+    elif a.set == "v5":
+        cands = v5_candidates()
     elif a.set == "risk":
         cands = [(n, registry.get(n)) for n in ("v3_alpha_trend", "v3_alpha_trend_lev130", "v4_risk1_130",
                                                  "v4_risk2_220", "v4_risk3_300")]

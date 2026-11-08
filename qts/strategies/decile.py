@@ -41,21 +41,35 @@ class DecileParams:
     # ---- added in API 2 (excluded from fingerprints while at their neutral default) ----
     risk_scale: float = field(default=1.0, metadata={"since": 2})   # multiplies lambda_cov and lambda_tail
     universe: str = field(default="all", metadata={"since": 2})     # "all" | "pre2015" (hindsight-bias check)
+    features: str = field(default="base", metadata={"since": 3})    # "base" | "base+v5" (reversal, lead-lag, Levy)
+    model_kind: str = field(default="lgbm", metadata={"since": 3})  # "lgbm" | "deep" | "deep_ens" (online-IC blend)
 
 
 class TrainedModel:
-    def __init__(self, decile: DecileModel, ipca: IPCA | None = None):
-        self.decile, self.ipca = decile, ipca
+    def __init__(self, decile: DecileModel, ipca: IPCA | None = None, deep=None):
+        self.decile, self.ipca, self.deep = decile, ipca, deep
+        self._deep_path = None
 
     def save(self, path):
         self.decile.save(path)
         if self.ipca is not None:
             (path / "ipca.json").write_text(json.dumps(self.ipca.to_dict()))
+        if self.deep is not None:
+            self.deep.save(path)
 
     @classmethod
     def load(cls, path):
         ip = IPCA.from_dict(json.loads((path / "ipca.json").read_text())) if (path / "ipca.json").exists() else None
-        return cls(DecileModel.load(path), ip)
+        m = cls(DecileModel.load(path), ip)
+        if (path / "deep.msgpack").exists():
+            m._deep_path = path          # loaded lazily (needs the data tensors for shapes)
+        return m
+
+
+# deep-model fit chain per (context, features): incremental fine-tuning needs the previous fit;
+# _DEEP_MEMO shares each fit between strategies that use the same features and training window
+_DEEP_CHAIN: dict = {}
+_DEEP_MEMO: dict = {}
 
 
 # In-process memo of walk-forward fits: variants that share a target reuse the same trained models
@@ -80,10 +94,25 @@ class DecileStrategy(Strategy):
         self.open_preds: list = st.get("open_preds", [])
         self.score_hist: list = st.get("score_hist", [])
         self.model_meta: dict = st.get("model_meta", {})
+        self.ens_preds: list = st.get("ens_preds", [])
+        self.ic_hist: dict = st.get("ic_hist", {"deep": [], "lgbm": []})
 
     def state(self) -> dict:
-        return dict(calibrator=self.cal.to_dict(), open_preds=self.open_preds,
-                    score_hist=self.score_hist, model_meta=self.model_meta)
+        d = dict(calibrator=self.cal.to_dict(), open_preds=self.open_preds,
+                 score_hist=self.score_hist, model_meta=self.model_meta)
+        if self.p.model_kind != "lgbm":
+            d.update(ens_preds=self.ens_preds, ic_hist={k: v[-60:] for k, v in self.ic_hist.items()})
+        return d
+
+    # ---------------------------------------------------------------- features
+    def X(self) -> pd.DataFrame:
+        ctx = self.ctx
+        if self.p.features == "base":
+            return ctx.X
+        if "_X_v5" not in ctx.__dict__:
+            from ..features.v5 import v5_features
+            ctx.__dict__["_X_v5"] = ctx.X.join(v5_features(ctx.md, ctx.X.index))
+        return ctx.__dict__["_X_v5"]
 
     # ---------------------------------------------------------------- training
     def _labels(self, X: pd.DataFrame, ipca: IPCA | None) -> pd.DataFrame:
@@ -101,14 +130,82 @@ class DecileStrategy(Strategy):
     def train(self, train_end_pos: int, stride: int = 5) -> TrainedModel:
         ctx = self.ctx
         end = ctx.dates[train_end_pos]
-        d = ctx.X.index.get_level_values(0)
+        X = self.X()
+        d = X.index.get_level_values(0)
         keep = ctx.dates[:train_end_pos + 1][::-1][::stride]
-        Xtr = ctx.X[(d <= end) & d.isin(keep)]
+        Xtr = X[(d <= end) & d.isin(keep)]
         ipca = None
         if self.p.target == "ipca_residual":
             ipca = IPCA().fit(Xtr, ctx.y["fwd"])
         y = self._labels(Xtr, ipca)
-        return TrainedModel(DecileModel().fit(Xtr, y), ipca)
+        tm = TrainedModel(DecileModel().fit(Xtr, y), ipca)
+        if self.p.model_kind != "lgbm":
+            tm.deep = self._train_deep(train_end_pos)
+        return tm
+
+    # ---------------------------------------------------------------- deep model
+    def deep_data(self):
+        from ..model.deep import DeepData, label_matrix
+        k = f"_deep_{self.p.features}"
+        if k not in self.ctx.__dict__:
+            dd = DeepData(self.X(), self.ctx.regime, self.ctx.dates)
+            self.ctx.__dict__[k] = (dd, label_matrix(dd, self.ctx.y))
+        return self.ctx.__dict__[k]
+
+    def _train_deep(self, train_end_pos: int):
+        from ..model.deep import DeepDecileModel
+        if self.p.target != "raw":
+            raise ValueError("deep models support target='raw' only")
+        dd, Y = self.deep_data()
+        ck = (self.ctx.__dict__.setdefault("_token", uuid.uuid4().hex), self.p.features)
+        if (ck, train_end_pos) in _DEEP_MEMO:
+            m, since = _DEEP_MEMO[(ck, train_end_pos)]
+            self.model_meta["deep_since_full"] = since
+            return m
+        prev = _DEEP_CHAIN.get(ck)
+        if prev is None and self.mode == "paper" and getattr(self, "_paper_model", None) is not None \
+                and self._paper_model._deep_path is not None:
+            prev = (DeepDecileModel.load(self._paper_model._deep_path, dd), self.model_meta.get("deep_since_full", 0))
+        t0 = time.time()
+        if prev is None or prev[1] >= 3:           # full refit every 4th retrain
+            m = DeepDecileModel().fit(dd, Y, train_end_pos, epochs=4)
+            since = 0
+        else:                                       # incremental: warm start, recent 252d + replay, low lr
+            m = DeepDecileModel(prev[0].seed)
+            m.n_fits = prev[0].n_fits
+            m.fit(dd, Y, train_end_pos, recent_only=252, epochs=3, lr=3e-4, init=prev[0].params)
+            since = prev[1] + 1
+        _DEEP_CHAIN[ck] = (m, since)
+        _DEEP_MEMO[(ck, train_end_pos)] = (m, since)
+        self.model_meta["deep_since_full"] = since
+        print(f"  [{self.name}] deep model {'refit' if since == 0 else 'fine-tuned'} ({time.time()-t0:.0f}s)")
+        return m
+
+    def ens_weight(self) -> float:
+        if self.p.model_kind == "deep":
+            return 1.0
+        a, b = self.ic_hist.get("deep", [])[-26:], self.ic_hist.get("lgbm", [])[-26:]
+        if len(a) < 8:
+            return 0.5
+        return float(np.clip(1 / (1 + np.exp(-25 * (np.mean(a) - np.mean(b)))), 0.2, 0.8))
+
+    def predict_P(self, model: TrainedModel, date, Xt: pd.DataFrame) -> pd.DataFrame:
+        P = model.decile.predict_proba(Xt)
+        if self.p.model_kind == "lgbm":
+            return P
+        dd, _ = self.deep_data()
+        if model.deep is None and model._deep_path is not None:
+            from ..model.deep import DeepDecileModel
+            model.deep = DeepDecileModel.load(model._deep_path, dd)
+        if model.deep is None or date not in dd.pos:
+            return P
+        probs = model.deep.predict_day(dd, dd.pos[date])
+        Pd = pd.DataFrame(probs, index=dd.tickers, columns=P.columns).reindex(P.index).fillna(0.1)
+        w = self.ens_weight()
+        z = model.decile.zbar
+        self.ens_preds.append(dict(pos=self.ctx.pos[date], tickers=list(P.index),
+                                   mu_deep=(Pd.values @ z).round(5).tolist(), mu_lgbm=(P.values @ z).round(5).tolist()))
+        return w * Pd + (1 - w) * P
 
     def model_for(self, date) -> TrainedModel | None:
         ctx = self.ctx
@@ -122,7 +219,8 @@ class DecileStrategy(Strategy):
             if cur is None:
                 return None
             if cur not in self._wf_cache:
-                key = (ctx.__dict__.setdefault("_token", uuid.uuid4().hex), self.p.target, ctx.pos[cur[0]])
+                key = (ctx.__dict__.setdefault("_token", uuid.uuid4().hex), self.p.target, self.p.features,
+                       self.p.model_kind, ctx.pos[cur[0]])
                 self._wf_cache.clear()
                 if key not in _MODEL_MEMO:
                     t0 = time.time()
@@ -145,7 +243,7 @@ class DecileStrategy(Strategy):
             if self.model_dir:
                 self.model_dir.mkdir(parents=True, exist_ok=True)
                 self._paper_model.save(self.model_dir)
-            self.model_meta = {"fit_date": str(date.date()), "train_end": self._paper_model.decile.train_end}
+            self.model_meta.update({"fit_date": str(date.date()), "train_end": self._paper_model.decile.train_end})
         return self._paper_model
 
     # ---------------------------------------------------------------- calibration
@@ -163,7 +261,28 @@ class DecileStrategy(Strategy):
             return z.reindex(tickers)
         return yd["z"].reindex(tickers)
 
+    def _update_ensemble(self, pos: int):
+        keep = []
+        for rec in self.ens_preds:
+            if rec["pos"] + CFG.horizon + 1 > pos:
+                keep.append(rec)
+                continue
+            try:
+                z = self.ctx.y.loc[self.ctx.dates[rec["pos"]]]["z"].reindex(rec["tickers"])
+            except KeyError:
+                continue
+            ok = z.notna().values
+            if ok.sum() < 10:
+                continue
+            zr = pd.Series(z.values[ok]).rank()
+            for k in ("deep", "lgbm"):
+                mu = pd.Series(np.array(rec[f"mu_{k}"])[ok]).rank()
+                self.ic_hist.setdefault(k, []).append(float(np.corrcoef(mu, zr)[0, 1]))
+        self.ens_preds = keep
+
     def on_day(self, date, pos: int):
+        if self.p.model_kind != "lgbm" and self.ens_preds:
+            self._update_ensemble(pos)
         if not self.open_preds:
             return
         remaining = []
@@ -204,7 +323,7 @@ class DecileStrategy(Strategy):
         r = self.regime_row(date)
         model = self.model_for(date)
         try:
-            Xt = ctx.X.loc[date]
+            Xt = self.X().loc[date]
         except KeyError:
             Xt = pd.DataFrame()
         if self.p.universe == "pre2015" and len(Xt):
@@ -213,7 +332,7 @@ class DecileStrategy(Strategy):
         if model is None or not len(Xt):
             return None
         dm = model.decile
-        P = dm.predict_proba(Xt)
+        P = self.predict_P(model, date, Xt)
         sig_h = ctx.vol20.loc[date] * np.sqrt(CFG.horizon)
         shift_flag = bool(np.isfinite(r.maha) and r.maha > CHI2_99_DOF6)
         sc = score(P, dm.zbar, sig_h, ctx.align.loc[date], band, shift_flag)

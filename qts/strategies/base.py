@@ -22,13 +22,27 @@ import pandas as pd
 from ..config import CFG
 from ..regime.engine import bond_choice
 
-STRATEGY_API = 1
+STRATEGY_API = 1          # serialized into fingerprints; never change
+CURRENT_API_LEVEL = 3     # parameter-schema generation; strategies record the level they were created at
+
+
+def _fingerprint_view(obj, level: int):
+    """asdict() that drops fields added after API `level` (metadata 'since') while they hold their neutral
+    default, recursively, so adding options never re-fingerprints strategies created earlier."""
+    out = {}
+    for f in fields(obj):
+        v = getattr(obj, f.name)
+        if f.metadata.get("since", 0) > level and v == f.default:
+            continue
+        out[f.name] = _fingerprint_view(v, level) if is_dataclass(v) else v
+    return out
 
 
 class Strategy(ABC):
     name: str = "abstract"
     description: str = ""
     uses_model: bool = False
+    created_api: int = CURRENT_API_LEVEL
 
     def __init__(self, name: str | None = None, params=None, description: str = ""):
         if name:
@@ -47,11 +61,7 @@ class Strategy(ABC):
         """Everything that can change this strategy's decisions: its own params AND the shared
         engine configuration (costs, regime bands, model hyper-parameters, universe)."""
         from ..universe import THEMES
-        p = asdict(self.params) if is_dataclass(self.params) else (self.params or {})
-        if is_dataclass(self.params):   # later-added fields only count when changed from their neutral default
-            for f in fields(self.params):
-                if f.metadata.get("since") and getattr(self.params, f.name) == f.default:
-                    p.pop(f.name, None)
+        p = _fingerprint_view(self.params, self.created_api) if is_dataclass(self.params) else (self.params or {})
         cfg = asdict(CFG)
         cfg["lgbm_params"] = {k: v for k, v in cfg["lgbm_params"].items() if k != "num_threads"}  # speed only
         return {"class": type(self).__name__, "params": p, "api": STRATEGY_API, "engine": cfg,
