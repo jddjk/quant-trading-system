@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import json
+import os
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
@@ -31,6 +32,8 @@ class DecileModel:
         self.features = list(X.columns)
         p = dict(self.params)
         rounds = p.pop("num_boost_round", 300)
+        if os.environ.get("QTS_DETERMINISTIC"):   # bit-reproducible across machines (tests); slower
+            p.update(deterministic=True, force_row_wise=True, num_threads=1)
         ds = lgb.Dataset(d[self.features], label=d["decile"].astype(int))
         self.booster = lgb.train(p, ds, num_boost_round=rounds)
         zc = d["z"].clip(-6, 6)

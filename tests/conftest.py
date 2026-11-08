@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-os.environ["QTS_OFFLINE"] = "1"   # deterministic tests: no network data inside strategies
+os.environ["QTS_OFFLINE"] = "1"
+os.environ["QTS_DETERMINISTIC"] = "1"   # LightGBM bit-reproducible across CI machines   # deterministic tests: no network data inside strategies
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from qts.data.base import Panel  # noqa: E402
