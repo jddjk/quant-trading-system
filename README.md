@@ -12,6 +12,8 @@ account against real market data every US trading day, and publish their own tra
 | **[paper/LEADERBOARD.md](paper/LEADERBOARD.md)** | **Live forward paper-trading results of all strategies**, updated after each US close |
 | `paper/<strategy>/REPORT.md` | One account: NAV vs SPY/QQQ/60-40, holdings, regime, queued orders |
 | [reports/COMPARE.md](reports/COMPARE.md) | Walk-forward backtest of every strategy over the same period |
+| **[reports/SUMMARY.md](reports/SUMMARY.md)** | **Interim summary: all strategies in one table + recommendation** |
+| **[docs/LOCAL_AUTOPILOT.md](docs/LOCAL_AUTOPILOT.md)** | **Run paper trading automatically on your own computer** |
 | **[reports/V5_AND_DEEP.md](reports/V5_AND_DEEP.md)** | **Plan v5 (made realistic) and the deep-learning strategies** |
 | **[reports/RISK_TIERS.md](reports/RISK_TIERS.md)** | **The three leveraged-ETF risk tiers compared (returns, drawdowns, crises)** |
 | **[reports/DIAGNOSTICS.md](reports/DIAGNOSTICS.md)** | **Where losses came from, what ate the return, counterfactuals, and why v3** |

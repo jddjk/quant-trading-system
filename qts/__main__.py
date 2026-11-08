@@ -6,6 +6,8 @@
   qts backtest --strategy NAME [--start 2016-01-04]
   qts compare [--strategies a,b,c] [--start 2016-01-04]
   qts regime                            today's regime diagnostics
+  qts autopilot --until YYYY-MM-DD      run paper trading automatically every US trading day until a date
+  qts paper live [--watch 300]          estimated account values at live prices (read-only)
   qts broker status|plan|sync ...       connect a paper account to a real broker (see docs/BROKERS.md)
 """
 from __future__ import annotations
@@ -44,6 +46,18 @@ def _regime():
     print(r.tail(10)[["vix", "term", "spy_200", "credit21", "cp_prob", "maha", "regime", "why"]].to_string())
 
 
+def _live(watch):
+    from .paper.live import show
+    show(watch)
+
+
+def _autopilot(until, strategies, at):
+    from datetime import date
+    from .autopilot import run
+    h, m = (int(x) for x in at.split(":"))
+    run(date.fromisoformat(until), strategies, (h, m))
+
+
 def interactive():
     from .config import ROOT
     print(f"\nQTS quant trading system (simulation only)\nData folder: {ROOT}\n")
@@ -56,6 +70,9 @@ def interactive():
                                                           input("start [2016-01-04]: ").strip() or "2016-01-04", None)),
         "5": ("Compare all strategies (backtest, ~5 min each)", lambda: _compare(None, "2016-01-04", None)),
         "6": ("Show today's market regime", _regime),
+        "7": ("Live view of paper accounts (estimated, read-only)", lambda: _live(0)),
+        "8": ("Start autopilot (runs every trading day until an end date)",
+              lambda: _autopilot(input("end date YYYY-MM-DD: ").strip(), [], "16:45")),
         "q": ("Quit", None),
     }
     while True:
@@ -89,10 +106,16 @@ def main(argv=None):
     c.add_argument("--start", default="2016-01-04")
     c.add_argument("--end", default=None)
     p = sub.add_parser("paper", help="forward paper trading")
-    p.add_argument("action", choices=["run"])
+    p.add_argument("action", choices=["run", "live"])
+    p.add_argument("--watch", type=int, default=0, help="live: refresh every N seconds")
     p.add_argument("--strategy", action="append", default=[], help="repeatable; default: paper/ACTIVE")
     p.add_argument("--cache-hours", type=float, default=0.0, help="reuse cached data younger than this")
     sub.add_parser("regime", help="print today's regime diagnostics")
+    ap_ = sub.add_parser("autopilot", help="run paper trading every US trading day until --until")
+    ap_.add_argument("--until", required=True, help="last trading day to process, YYYY-MM-DD")
+    ap_.add_argument("--strategy", action="append", default=[], help="repeatable; default: all active")
+    ap_.add_argument("--at", default="16:45", help="New York time of the daily run (default 16:45)")
+    ap_.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     br = sub.add_parser("broker", help="mirror a paper strategy to a broker account (see docs/BROKERS.md)")
     br.add_argument("action", choices=["status", "plan", "sync"])
     br.add_argument("--strategy", default="v1_decile_lgbm")
@@ -100,6 +123,12 @@ def main(argv=None):
     br.add_argument("--live", action="store_true", help="LIVE money (also requires QTS_ALLOW_LIVE=1)")
     br.add_argument("--execute", action="store_true", help="actually submit orders (default: dry run)")
     a = ap.parse_args(argv)
+    if a.cmd == "autopilot":     # local runs keep their own accounts, separate from the repository's
+        import os
+        from pathlib import Path
+        os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))
+        if a.home:
+            os.environ["QTS_HOME"] = a.home
     if a.cmd == "strategies":
         _strategies()
     elif a.cmd == "backtest":
@@ -107,7 +136,12 @@ def main(argv=None):
     elif a.cmd == "compare":
         _compare([s for s in a.strategies.split(",") if s], a.start, a.end)
     elif a.cmd == "paper":
-        _paper(a.strategy, a.cache_hours)
+        if a.action == "live":
+            _live(a.watch)
+        else:
+            _paper(a.strategy, a.cache_hours)
+    elif a.cmd == "autopilot":
+        _autopilot(a.until, a.strategy, a.at)
     elif a.cmd == "regime":
         _regime()
     elif a.cmd == "broker":

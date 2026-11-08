@@ -1,0 +1,117 @@
+"""Local autopilot: runs the paper-trading step every US trading day until an end date.
+
+    python -m qts autopilot --until 2027-05-07 [--strategy NAME ...] [--at 16:45]
+
+* Runs once immediately (initialises new accounts or catches up), then every weekday at --at New York time
+  (after the 16:00 close, once daily bars are published). Holidays are harmless: nothing new to process.
+* Each daily step runs in a separate process: a crash or a memory leak cannot kill the scheduler.
+* Robust to sleep, reboots and missed days: the next run catches up automatically.
+* Keeps the computer awake while running (Windows / macOS).
+* Stops after the run on the --until date and writes paper/FINAL_REPORT_<until>.md.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import time
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+NY = ZoneInfo("America/New_York")
+
+
+def next_run(now: datetime, at: tuple[int, int] = (16, 45)) -> datetime:
+    """Next weekday at `at` New York time strictly after `now` (any tz-aware datetime)."""
+    n = now.astimezone(NY)
+    cand = n.replace(hour=at[0], minute=at[1], second=0, microsecond=0)
+    if cand <= n:
+        cand += timedelta(days=1)
+    while cand.weekday() >= 5:
+        cand += timedelta(days=1)
+    return cand
+
+
+def keep_awake(log):
+    """Prevent idle sleep while the autopilot runs (best effort)."""
+    try:
+        if platform.system() == "Windows":
+            import ctypes
+            ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+            ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+            log.info("Windows: idle sleep disabled while the autopilot runs")
+        elif platform.system() == "Darwin" and shutil.which("caffeinate"):
+            subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+            log.info("macOS: caffeinate keeps the Mac awake while the autopilot runs")
+        else:
+            log.info("Linux: make sure the machine does not suspend (e.g. systemd-inhibit or power settings)")
+    except Exception as e:      # never fatal
+        log.warning(f"could not disable sleep: {e}")
+
+
+def _cmd(args: list[str]) -> list[str]:
+    if getattr(sys, "frozen", False):
+        return [sys.executable] + args
+    return [sys.executable, "-m", "qts"] + args
+
+
+def daily_step(strategies: list[str], log, retries: int = 3, wait_s: int = 600) -> bool:
+    args = ["paper", "run"] + sum((["--strategy", s] for s in strategies), [])
+    for attempt in range(1, retries + 1):
+        log.info(f"paper step (attempt {attempt}): {' '.join(args)}")
+        cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+        p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+        for line in (p.stdout + p.stderr).splitlines():
+            if line.strip() and ("NAV" in line or "ERROR" in line or "starting" in line or "Traceback" in line
+                                 or "retrain" in line or "deep model" in line):
+                log.info("  " + line.strip())
+        if p.returncode == 0:
+            return True
+        log.warning(f"paper step failed (exit {p.returncode}); last output:\n{(p.stdout + p.stderr)[-1500:]}")
+        if attempt < retries:
+            time.sleep(wait_s)
+    return False
+
+
+def final_report(root: Path, until: date, log):
+    lb = root / "paper" / "LEADERBOARD.md"
+    out = root / "paper" / f"FINAL_REPORT_{until}.md"
+    body = lb.read_text() if lb.exists() else "(no leaderboard found)"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(f"# Paper-trading period finished ({until})\n\n"
+                   f"Generated {datetime.now(NY):%Y-%m-%d %H:%M} New York time.\n"
+                   f"Per-account details: paper/<strategy>/REPORT.md\n\n" + body)
+    log.info(f"final report written: {out}")
+
+
+def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), clock=None, sleeper=time.sleep):
+    from .config import ROOT
+    clock = clock or (lambda: datetime.now(NY))
+    (ROOT / "logs").mkdir(parents=True, exist_ok=True)
+    log = logging.getLogger("qts.autopilot")
+    if not log.handlers:
+        log.setLevel(logging.INFO)
+        fmt = logging.Formatter("%(asctime)s %(message)s", "%Y-%m-%d %H:%M:%S")
+        for h in (logging.StreamHandler(sys.stdout), logging.FileHandler(ROOT / "logs" / "autopilot.log")):
+            h.setFormatter(fmt)
+            log.addHandler(h)
+    log.info(f"QTS autopilot started. Data folder: {ROOT}")
+    log.info(f"Strategies: {', '.join(strategies) if strategies else 'all in paper/ACTIVE (or the default set)'}")
+    log.info(f"Runs every weekday at {at[0]:02d}:{at[1]:02d} New York time until {until} (inclusive).")
+    keep_awake(log)
+    daily_step(strategies, log)                         # initialise / catch up now
+    while True:
+        target = next_run(clock(), at)
+        if target.date() > until:
+            break
+        log.info(f"next run: {target:%a %Y-%m-%d %H:%M} New York "
+                 f"({target.astimezone():%a %H:%M} local time)")
+        while clock() < target:                         # wall-clock polling: survives sleep/hibernate
+            sleeper(min(60.0, max(1.0, (target - clock()).total_seconds())))
+        daily_step(strategies, log)
+    final_report(ROOT, until, log)
+    log.info("autopilot finished.")
