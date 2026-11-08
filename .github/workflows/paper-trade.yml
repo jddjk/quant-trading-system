@@ -1,11 +1,10 @@
 name: daily-paper-trade
 
-# Scheduled cloud runs are PAUSED (paper trading runs locally via `qts autopilot`, docs/LOCAL_AUTOPILOT.md).
-# To re-enable, restore the schedule block:
-#   schedule:
-#     - cron: "35 21 * * 1-5"   # 21:35 UTC Mon-Fri, after the New York close
-# Manual runs remain available: Actions tab > daily-paper-trade > Run workflow.
+# GitHub Actions compute (free quota for private repos); does not use Claude.
 on:
+  schedule:
+    # 21:35 UTC Mon-Fri = after the 16:00 New York close in both EST and EDT
+    - cron: "35 21 * * 1-5"
   workflow_dispatch: {}
 
 permissions:

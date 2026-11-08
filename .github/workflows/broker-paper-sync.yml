@@ -2,8 +2,9 @@ name: broker-paper-sync
 
 # Mirrors a strategy's latest targets into an Alpaca PAPER account (never live).
 # Inactive until repository secrets APCA_API_KEY_ID and APCA_API_SECRET_KEY exist.
-# Schedule PAUSED. To re-enable add:  schedule: [{cron: "0 13 * * 1-5"}]  (before the New York open)
 on:
+  schedule:
+    - cron: "0 13 * * 1-5"   # 13:00 UTC = before the 09:30 New York open (OPG orders accepted)
   workflow_dispatch:
     inputs:
       strategy:

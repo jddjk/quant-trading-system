@@ -110,8 +110,8 @@ python -m qts broker plan --strategy v1_decile_lgbm
 
 | Workflow | When | What |
 |---|---|---|
-| `daily-paper-trade` | **paused** (manual only; run locally with `qts autopilot`) | updates every account in `paper/ACTIVE`, commits ledgers and reports |
-| `broker-paper-sync` | **paused** (manual only) | mirrors `v1_decile_lgbm` into an **Alpaca paper** account; inactive until you add API-key secrets |
+| `daily-paper-trade` | Mon-Fri 21:35 UTC | updates every account in `paper/ACTIVE`, commits ledgers and reports |
+| `broker-paper-sync` | Mon-Fri 13:00 UTC | mirrors `v1_decile_lgbm` into an **Alpaca paper** account; inactive until you add API-key secrets |
 | `release-executables` | on tag `v*` | builds Windows/macOS/Linux apps and attaches them to a Release |
 | `backtest` | manual | regenerates backtest reports |
 | `tests` | every push | unit, causality (no look-ahead), golden-master and broker-safety tests |
