@@ -1,0 +1,60 @@
+"""Parquet cache + one-call loader for everything the system needs."""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+
+import pandas as pd
+
+from ..config import CACHE_DIR, CFG
+from ..universe import UNIVERSE
+from .base import Panel
+from .fred import FredProvider
+from .yahoo import YahooProvider
+
+
+@dataclass
+class MarketData:
+    stocks: Panel      # tradable universe
+    bonds: Panel       # SHY/IEF/TLT/LQD
+    context: Panel     # SPY, QQQ, VIX, VIX3M, HYG, IEF
+    macro: pd.DataFrame
+
+    def upto(self, date) -> "MarketData":
+        return MarketData(self.stocks.upto(date), self.bonds.upto(date),
+                          self.context.upto(date), self.macro.loc[:date])
+
+
+def _cached_panel(name, tickers, start, max_age_h, provider):
+    d = CACHE_DIR / name
+    marker = d / "_stamp"
+    if marker.exists() and (time.time() - marker.stat().st_mtime) < max_age_h * 3600:
+        return Panel(**{f: pd.read_parquet(d / f"{f}.parquet") for f in Panel.FIELDS})
+    p = provider.daily_panel(list(tickers), start)
+    d.mkdir(parents=True, exist_ok=True)
+    for f in Panel.FIELDS:
+        getattr(p, f).to_parquet(d / f"{f}.parquet")
+    marker.touch()
+    return p
+
+
+def load_market_data(start: str | None = None, max_age_h: float = 12.0) -> MarketData:
+    start = start or CFG.start
+    yp = YahooProvider()
+    stocks = _cached_panel("stocks", UNIVERSE, start, max_age_h, yp)
+    bonds = _cached_panel("bonds", CFG.bond_tickers, start, max_age_h, yp)
+    ctx = _cached_panel("context", CFG.context_tickers, start, max_age_h, yp)
+    mpath = CACHE_DIR / "macro.parquet"
+    if mpath.exists() and (time.time() - mpath.stat().st_mtime) < max_age_h * 3600:
+        macro = pd.read_parquet(mpath)
+    else:
+        macro = FredProvider().series(list(CFG.fred_series), start)
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        if len(macro):
+            macro.to_parquet(mpath)
+    # align everything to the stock trading calendar
+    idx = stocks.close.index[stocks.close.notna().sum(axis=1) > 10]
+    al = lambda p: Panel(**{f: getattr(p, f).reindex(idx) for f in Panel.FIELDS})
+    stocks, bonds, ctx = al(stocks), al(bonds), al(ctx)
+    macro = macro.reindex(idx, method="ffill") if len(macro) else pd.DataFrame(index=idx)
+    return MarketData(stocks, bonds, ctx, macro)
