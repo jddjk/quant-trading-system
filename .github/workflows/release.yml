@@ -1,8 +1,10 @@
 name: release-executables
 
-# Push a tag like v0.2.0 (or run manually) to build Windows / macOS / Linux executables
-# and attach them to a GitHub Release.
+# Publish a GitHub Release (or push a tag like v0.2.0, or run manually) to build
+# Windows / macOS / Linux executables and attach them to the release.
 on:
+  release:
+    types: [published]
   push:
     tags: ["v*"]
   workflow_dispatch: {}
