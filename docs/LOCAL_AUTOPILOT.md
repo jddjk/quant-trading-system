@@ -13,8 +13,10 @@ No real money is involved.
 
 ## One-time setup (about 15 minutes)
 
-1. **Install Python 3.12** from https://www.python.org/downloads/
-   (Windows: tick "Add python.exe to PATH" in the installer).
+1. **Install Python 3.13 (or 3.12)** from https://www.python.org/downloads/
+   (Windows: tick "Add python.exe to PATH" in the installer). Newer versions such as 3.14/3.15 are not yet
+   supported by all required packages; they can stay installed, the setup script picks 3.13/3.12.
+   Keep the project folder **outside OneDrive** (e.g. `C:\dev\quant-trading-system`).
 2. **Install Git** from https://git-scm.com/downloads, or GitHub Desktop.
 3. **Download the code.** The repository is private, so Git will ask you to sign in to GitHub in the browser
    the first time:
