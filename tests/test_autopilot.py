@@ -47,3 +47,16 @@ def test_live_estimate_applies_pending_fills_at_open(tmp_path):
     assert abs(r["nav"] - 105000.0) < 1e-6 and r["positions"] == 2   # +10% on half the book
     r0 = estimate(d, last, opn, pd.Timestamp("2026-11-06 15:00"))     # before the fill day: still cash
     assert abs(r0["nav"] - 100000.0) < 1e-6
+
+
+def test_autopilot_interleaves_broker_step(monkeypatch, tmp_path):
+    monkeypatch.setattr("qts.config.ROOT", tmp_path)
+    seq = []
+    monkeypatch.setattr(autopilot, "daily_step", lambda s, log, **k: seq.append("paper") or True)
+    monkeypatch.setattr(autopilot, "broker_step", lambda b, s, log: seq.append("broker") or True)
+    monkeypatch.setattr(autopilot, "keep_awake", lambda log: None)
+    now = [datetime(2026, 11, 8, 12, 0, tzinfo=NY)]
+    autopilot.run(date(2026, 11, 10), [], clock=lambda: now[0],
+                  sleeper=lambda s: now.__setitem__(0, now[0] + timedelta(seconds=s)),
+                  broker=("toss", "v5_deep_100", (10, 30)))
+    assert seq == ["paper", "broker", "paper", "broker", "paper"]     # Mon 10:30, Mon 16:45, Tue 10:30, Tue 16:45

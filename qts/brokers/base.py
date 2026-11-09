@@ -23,7 +23,9 @@ class Order:
 
 class Broker(ABC):
     name = "abstract"
-    live = False
+    live = False                 # True = real money (requires `qts broker arm`)
+    supports_fractional = False  # fractional quantities
+    buy_by_amount = False        # buys are sent as a dollar amount
 
     @abstractmethod
     def account(self) -> dict:

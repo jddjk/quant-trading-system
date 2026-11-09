@@ -88,7 +88,20 @@ def final_report(root: Path, until: date, log):
     log.info(f"final report written: {out}")
 
 
-def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), clock=None, sleeper=time.sleep):
+def broker_step(broker: str, strategy: str, log) -> bool:
+    """Execute today's pending decision in the real account (only does anything when armed & a decision exists)."""
+    args = ["broker", "sync", "--broker", broker, "--strategy", strategy, "--execute"]
+    cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+    log.info(f"broker step: {' '.join(args)}")
+    p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+    for line in (p.stdout + p.stderr).splitlines()[-25:]:
+        if line.strip():
+            log.info("  " + line.strip())
+    return p.returncode == 0
+
+
+def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), clock=None, sleeper=time.sleep,
+        broker: tuple | None = None):
     from .config import ROOT
     clock = clock or (lambda: datetime.now(NY))
     (ROOT / "logs").mkdir(parents=True, exist_ok=True)
@@ -102,16 +115,25 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
     log.info(f"QTS autopilot started. Data folder: {ROOT}")
     log.info(f"Strategies: {', '.join(strategies) if strategies else 'all in paper/ACTIVE (or the default set)'}")
     log.info(f"Runs every weekday at {at[0]:02d}:{at[1]:02d} New York time until {until} (inclusive).")
+    if broker:
+        log.info(f"Broker step: {broker[1]} -> {broker[0]} every weekday at {broker[2][0]:02d}:{broker[2][1]:02d} "
+                 f"New York (sends orders only while armed: `qts broker arm`)")
     keep_awake(log)
     daily_step(strategies, log)                         # initialise / catch up now
     while True:
-        target = next_run(clock(), at)
+        events = [(next_run(clock(), at), "paper")]
+        if broker:
+            events.append((next_run(clock(), broker[2]), "broker"))
+        target, kind = min(events)
         if target.date() > until:
             break
-        log.info(f"next run: {target:%a %Y-%m-%d %H:%M} New York "
+        log.info(f"next {kind} run: {target:%a %Y-%m-%d %H:%M} New York "
                  f"({target.astimezone():%a %H:%M} local time)")
         while clock() < target:                         # wall-clock polling: survives sleep/hibernate
             sleeper(min(60.0, max(1.0, (target - clock()).total_seconds())))
-        daily_step(strategies, log)
+        if kind == "paper":
+            daily_step(strategies, log)
+        else:
+            broker_step(broker[0], broker[1], log)
     final_report(ROOT, until, log)
     log.info("autopilot finished.")

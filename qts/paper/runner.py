@@ -143,7 +143,16 @@ def run_account(name: str, ctx: Context, dates: pd.DatetimeIndex, acct: AccountP
         t.to_csv(acct.trades, mode="a", header=not acct.trades.exists(), index=False)
     with acct.decisions.open("a") as f:
         for info in eng.decisions:
-            f.write(json.dumps(info, default=_jsonable) + "\n")
+            f.write(json.dumps({k: v for k, v in info.items() if k != "ranking"}, default=_jsonable) + "\n")
+    ranked = [i for i in eng.decisions if isinstance(i.get("ranking"), pd.DataFrame)]
+    if ranked:                                   # latest full candidate list with reasons (GUI / audit)
+        last = ranked[-1]
+        cand = last["ranking"].copy()
+        tg = last.get("targets", {})
+        cand.insert(0, "decision_date", last["date"])
+        cand["target_weight"] = [round(float(tg.get(t, 0.0)), 5) for t in cand.index]
+        cand.index.name = "ticker"
+        cand.to_csv(acct.root / "candidates.csv")
     acct.state.write_text(json.dumps(dict(meta=meta, engine=eng.state(), strategy=strat.state()),
                                      default=_jsonable, indent=1))
     return write_report(name, strat, ctx, eng, meta, acct)

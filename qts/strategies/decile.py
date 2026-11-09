@@ -357,7 +357,38 @@ class DecileStrategy(Strategy):
         self.pred_log.append(out[["date", "mu", "cvar", "G", "alpha"]])
         info["top"] = sc.sort_values("alpha", ascending=False).head(10)[["mu", "cvar", "G", "alpha", "p_top"]].round(4)
         info["wdro_eps"] = eps
+        info["ranking"] = self._ranking(sc, P, Xt, w_eq, budget)       # explanation only; no effect on trading
         return w_eq
+
+    FEATURE_LABELS = {
+        "mom12_1": "12-1 month momentum", "ret126": "6-month return", "ret63": "3-month return",
+        "ret21": "1-month return", "ret5": "1-week return", "hi52_prox": "closeness to 52-week high",
+        "align_A": "multi-timeframe trend alignment", "rsi14": "RSI(14)", "rvol": "relative volume",
+        "rvol5": "5-day relative volume", "vol20": "20-day volatility", "beta": "beta to S&P 500",
+        "rs_qqq63": "3-month strength vs QQQ", "rs_group63": "3-month strength vs its theme",
+        "group_mom63": "theme momentum", "obv_slope": "on-balance-volume trend", "cmf": "money flow (CMF)",
+        "mfi": "money flow index", "macd_hist": "MACD histogram", "adx": "trend strength (ADX)",
+        "bb_pctb": "position in Bollinger band", "squeeze": "volatility squeeze", "dollar_vol": "dollar volume",
+        "ema200_dist": "distance above 200-day EMA", "ema50_dist": "distance above 50-day EMA",
+        "w_ema30_dist": "distance above 30-week EMA", "var_ratio": "trend persistence (variance ratio)",
+    }
+
+    def _ranking(self, sc, P, Xt, w_eq, budget) -> pd.DataFrame:
+        r = sc[["mu", "cvar", "G", "alpha", "p_top", "sigma_h"]].copy()
+        r["p_top"] = P[["p9", "p10"]].sum(axis=1).reindex(r.index)
+        r["p_bottom"] = P[["p1", "p2"]].sum(axis=1).reindex(r.index)
+        r["rank"] = r["alpha"].rank(ascending=False, method="first").astype(int)
+        r["weight_unit"] = (w_eq / budget).reindex(r.index).fillna(0.0) if budget > 0 else 0.0
+        stock_cols = [c for c in Xt.columns if c in self.FEATURE_LABELS]
+
+        def standouts(t):
+            if t not in Xt.index:
+                return ""
+            x = Xt.loc[t, stock_cols].astype(float).dropna()
+            top = x.reindex(x.abs().sort_values(ascending=False).index).head(3)
+            return "; ".join(f"{self.FEATURE_LABELS[k]} {'high' if v > 0 else 'low'} ({v:+.2f})" for k, v in top.items())
+        r["signals"] = [standouts(t) for t in r.index]
+        return r.sort_values("rank").round(5)
 
     def decide(self, date, nav, investable, w_now, reason):
         r = self.regime_row(date)

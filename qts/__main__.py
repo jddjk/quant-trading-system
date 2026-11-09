@@ -111,19 +111,29 @@ def main(argv=None):
     p.add_argument("--strategy", action="append", default=[], help="repeatable; default: paper/ACTIVE")
     p.add_argument("--cache-hours", type=float, default=0.0, help="reuse cached data younger than this")
     sub.add_parser("regime", help="print today's regime diagnostics")
+    g = sub.add_parser("gui", help="open the dashboard in your browser (http://localhost:8501)")
+    g.add_argument("--home", default=None, help="data folder (default ~/QTS)")
+    g.add_argument("--port", type=int, default=8501)
     ap_ = sub.add_parser("autopilot", help="run paper trading every US trading day until --until")
     ap_.add_argument("--until", required=True, help="last trading day to process, YYYY-MM-DD")
     ap_.add_argument("--strategy", action="append", default=[], help="repeatable; default: all active")
     ap_.add_argument("--at", default="16:45", help="New York time of the daily run (default 16:45)")
     ap_.add_argument("--home", default=None, help="data folder (default ~/QTS)")
-    br = sub.add_parser("broker", help="mirror a paper strategy to a broker account (see docs/BROKERS.md)")
-    br.add_argument("action", choices=["status", "plan", "sync"])
-    br.add_argument("--strategy", default="v1_decile_lgbm")
-    br.add_argument("--broker", default="alpaca")
-    br.add_argument("--live", action="store_true", help="LIVE money (also requires QTS_ALLOW_LIVE=1)")
-    br.add_argument("--execute", action="store_true", help="actually submit orders (default: dry run)")
+    ap_.add_argument("--broker", default=None, choices=["toss", "alpaca"],
+                     help="also execute --broker-strategy in this broker each trading day (must be armed)")
+    ap_.add_argument("--broker-strategy", default="v5_deep_100")
+    ap_.add_argument("--broker-at", default="10:30", help="New York time of the broker step (default 10:30)")
+    br = sub.add_parser("broker", help="execute a strategy in a real broker account (docs/TOSS_SETUP.md)")
+    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate"])
+    br.add_argument("--broker", default="toss", choices=["toss", "alpaca"])
+    br.add_argument("--strategy", default="v5_deep_100")
+    br.add_argument("--budget", type=float, default=None, help="USD the system may manage (arm / dry-run plan)")
+    br.add_argument("--policy", default="kr_retail_basic", help="instrument policy (qts/brokers/policy.py)")
+    br.add_argument("--until", default=None, help="arm: last date live orders are allowed (YYYY-MM-DD)")
+    br.add_argument("--execute", action="store_true", help="sync: actually send orders (default: dry run)")
+    br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
-    if a.cmd == "autopilot":     # local runs keep their own accounts, separate from the repository's
+    if a.cmd in ("autopilot", "broker", "gui"):   # local runs keep their own accounts, separate from the repository's
         import os
         from pathlib import Path
         os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))
@@ -140,13 +150,40 @@ def main(argv=None):
             _live(a.watch)
         else:
             _paper(a.strategy, a.cache_hours)
+    elif a.cmd == "gui":
+        import subprocess
+        from pathlib import Path
+        app = Path(__file__).resolve().parent / "gui" / "app.py"
+        subprocess.run([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(a.port),
+                        "--browser.gatherUsageStats", "false"], cwd=str(Path(__file__).resolve().parent.parent))
     elif a.cmd == "autopilot":
-        _autopilot(a.until, a.strategy, a.at)
+        from datetime import date
+        from .autopilot import run
+        h, m = (int(x) for x in a.at.split(":"))
+        bh, bm = (int(x) for x in a.broker_at.split(":"))
+        strategies = list(a.strategy)
+        if a.broker and strategies and a.broker_strategy not in strategies:
+            strategies.append(a.broker_strategy)
+        run(date.fromisoformat(a.until), strategies, (h, m),
+            broker=(a.broker, a.broker_strategy, (bh, bm)) if a.broker else None)
     elif a.cmd == "regime":
         _regime()
     elif a.cmd == "broker":
-        from .brokers.sync import cli
-        cli(a.action, a.strategy, a.broker, live=a.live, execute=a.execute)
+        from .brokers import live
+        if a.action == "status":
+            live.status(a.broker, a.strategy)
+        elif a.action == "plan":
+            live.sync(a.broker, a.strategy, execute=False, budget=a.budget, policy=a.policy)
+        elif a.action == "arm":
+            if not (a.budget and a.until):
+                raise SystemExit("arm needs --budget USD and --until YYYY-MM-DD")
+            live.arm(a.broker, a.strategy, a.budget, a.policy, a.until)
+        elif a.action == "disarm":
+            live.disarm(a.broker, a.strategy)
+        elif a.action == "sync":
+            live.sync(a.broker, a.strategy, execute=a.execute, budget=a.budget, policy=a.policy)
+        elif a.action == "liquidate":
+            live.liquidate(a.broker, a.strategy)
 
 
 if __name__ == "__main__":

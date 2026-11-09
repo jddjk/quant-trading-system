@@ -14,6 +14,8 @@ account against real market data every US trading day, and publish their own tra
 | [reports/COMPARE.md](reports/COMPARE.md) | Walk-forward backtest of every strategy over the same period |
 | **[reports/LEVERAGED_FUNDS.md](reports/LEVERAGED_FUNDS.md)** | **TQQQ, QLD, UPRO, SOXL... vs our strategies; monthly investing (DCA); 40-year simulation; what 130%/220% means** |
 | **[reports/SUMMARY.md](reports/SUMMARY.md)** | **Interim summary: all strategies in one table + recommendation** |
+| **[docs/TOSS_SETUP.md](docs/TOSS_SETUP.md)** | **Connect a strategy to your Toss Securities account (safety rules, Korean instrument policy)** |
+| Dashboard | `python -m qts gui`: progress, holdings with reasons, ranked candidates, orders |
 | **[docs/LOCAL_AUTOPILOT.md](docs/LOCAL_AUTOPILOT.md)** | **Run paper trading automatically on your own computer** |
 | **[reports/V5_AND_DEEP.md](reports/V5_AND_DEEP.md)** | **Plan v5 (made realistic) and the deep-learning strategies** |
 | **[reports/RISK_TIERS.md](reports/RISK_TIERS.md)** | **The three leveraged-ETF risk tiers compared (returns, drawdowns, crises)** |
