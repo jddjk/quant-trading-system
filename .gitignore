@@ -8,3 +8,4 @@ dist/
 broker_log/
 KILL_SWITCH
 _raw.pkl
+.venv/
