@@ -211,9 +211,20 @@ with tab_real:
     st.subheader("Controls")
     from qts.brokers import live as L
     from qts.strategies import registry as R
-    LEVERAGED = {"v6_adaptive_lev150", "v5_deep_ens_130", "v5_deep_ens_220"}
-    CHOICES = ["v6_adaptive_100", "v6_adaptive_lev150", "v5_deep_100", "v5_meta_kelly_shift", "v5_deep_ens_130",
-               "v5_deep_ens_220"]
+    from qts.letf import LETF_LEVERAGE as _LEV
+
+    def _uses_letf(n):                      # any strategy that may buy 2x/3x ETFs needs the leveraged policy
+        try:
+            from dataclasses import asdict
+            p = R.get(n).params
+            d = asdict(p) if p is not None and hasattr(p, "__dataclass_fields__") else {}
+            return (d.get("bull_gross", 1.0) > 1.0 or d.get("sleeve_weight", 0) > 0 or "meta_kelly" in n
+                    or any(k in n for k in ("lev", "_130", "_220", "_300")))
+        except Exception:
+            return False
+    CHOICES = sorted([n for n in R.names() if n.startswith(("v5_", "v6_", "v7_"))],
+                     key=lambda n: (not n.startswith("v7_"), n))
+    LEVERAGED = {n for n in CHOICES if _uses_letf(n)}
     armed_list = L.armed_strategies(bname)
     snap = st.session_state.get("real-snap") or {}
     held_syms = sorted(r["symbol"] for r in snap.get("rows", []) if r.get("quantity", 0) > 0)
@@ -299,6 +310,13 @@ with tab_real:
         except Exception:
             pass
         pol = "kr_retail_leveraged_index" if strat in LEVERAGED else "kr_retail_basic"
+        has_acct = (PAPER_DIR / strat / "state.json").exists()
+        has_prev = (ROOT / "previews" / strat / "latest.csv").exists()
+        if not (has_acct or has_prev):
+            st.warning(f"{strat} has no model run on this PC yet, so after arming there is nothing to trade until "
+                       f"its first daily update. To start it now (takes several minutes), run:\n\n"
+                       f"`.venv\\Scripts\\python -m qts paper run --strategy {strat}`\n\n"
+                       f"then `.venv\\Scripts\\python -m qts preview --strategy {strat}`")
         if strat in LEVERAGED:
             st.info("Buys 2x/3x index ETFs: Korean rules require the leveraged-ETF course and deposit on your account "
                     "first. Policy: kr_retail_leveraged_index.")
