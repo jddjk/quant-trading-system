@@ -128,7 +128,7 @@ def main(argv=None):
     ap_.add_argument("--broker-strategy", default="v5_deep_100")
     ap_.add_argument("--broker-at", default="10:30", help="New York time of the broker step (default 10:30)")
     br = sub.add_parser("broker", help="execute a strategy in a real broker account (docs/TOSS_SETUP.md)")
-    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate"])
+    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard"])
     br.add_argument("--broker", default="toss", choices=["toss", "alpaca"])
     br.add_argument("--strategy", default="v5_deep_100")
     br.add_argument("--budget", type=float, default=None, help="USD the system may manage (arm / dry-run plan)")
@@ -141,6 +141,11 @@ def main(argv=None):
     br.add_argument("--reserve-pct", type=float, default=2.0, help="arm (full mode): %% of value kept in cash")
     br.add_argument("--exclude", default="", help="arm (full mode): comma-separated tickers never traded")
     br.add_argument("--max-slippage", type=float, default=1.5, help="arm: max %% from the live price per order")
+    br.add_argument("--sessions", default="regular", choices=["regular", "extended"],
+                    help="arm: 'extended' also trades in Toss day / pre / after market (whole-share limit orders only)")
+    br.add_argument("--guard-drop", type=float, default=0.0,
+                    help="arm: gap guard, %% drop of managed holdings vs last close that triggers selling (0 = off)")
+    br.add_argument("--guard-keep", type=float, default=50.0, help="arm: %% of holdings kept when the guard fires")
     br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
     if a.cmd in ("autopilot", "broker", "gui", "preview"):   # local runs keep their own accounts, separate from the repository's
@@ -192,13 +197,18 @@ def main(argv=None):
                 raise SystemExit("arm needs --until YYYY-MM-DD (and --budget USD in sub mode)")
             live.arm(a.broker, a.strategy, a.budget, a.policy, a.until, mode=a.mode,
                      reserve_pct=a.reserve_pct / 100, exclude=a.exclude.split(","),
-                     max_slippage=a.max_slippage / 100)
+                     max_slippage=a.max_slippage / 100, sessions=a.sessions,
+                     guard_drop=a.guard_drop / 100, guard_keep=a.guard_keep / 100)
         elif a.action == "disarm":
             live.disarm(a.broker, a.strategy)
         elif a.action == "sync":
             live.sync(a.broker, a.strategy, execute=a.execute, budget=a.budget, policy=a.policy)
         elif a.action == "liquidate":
             live.liquidate(a.broker, a.strategy)
+        elif a.action == "guard":
+            r = live.guard(a.broker, a.strategy)
+            print(f"[{a.strategy}] gap guard: " + ("FIRED" if r.get("fired") else "no action") +
+                  (f", drop {r['drop']:+.1%} vs last close" if "drop" in r else "") + (f" ({r['why']})" if r.get("why") else ""))
 
 
 if __name__ == "__main__":

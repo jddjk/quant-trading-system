@@ -25,10 +25,13 @@ Toss account before yours.
   * Prices never go more than 1.5% beyond the live price at the time of trading.
   * Leftovers are cancelled and retried the next day; a fractional remainder is bought by dollar amount.
   * Every fill's slippage is recorded.
-* **Timing:**
+* **Timing (default: regular session only):**
   * Once a day at 10:30 New York time (00:30 Korea time; 23:30 during US summer time).
   * Orders only go out between 15 minutes after the open and 65 minutes before the close.
-  * The first run starts from the latest daily preview, so you don't wait for the weekly rebalance.
+  * The first run starts from the latest daily preview (or, failing that, the latest weekly decision), so you
+    don't wait for the weekly rebalance.
+* **Extended hours (optional, `--sessions extended`):** also trades in Toss's day market, pre-market and
+  after-market. See "Extended hours and the gap guard" below.
 
 ## Step 1. Issue a Toss Securities API key
 
@@ -80,6 +83,17 @@ If you get `invalid_client`, recheck the key (Step 2).
 * It lists your current US holdings that may be sold, then asks you to type `v5_deep_100 FULL`.
 * To keep certain US holdings untouched, add for example `--exclude AAPL,TSLA`.
 * Optional: `--reserve-pct 5` keeps 5% in cash; `--max-slippage 1.0` is stricter on prices.
+* Optional: `--sessions extended` and `--guard-drop 8 --guard-keep 50` (see below).
+* To change any setting later, run `arm` again with the new options (it replaces the old ones).
+
+**Before the first real trade, look at what it would do (sends nothing):**
+```bash
+.venv\Scripts\python -m qts preview
+```
+```bash
+.venv\Scripts\python -m qts broker plan
+```
+`broker plan` prints every sell and buy. If you don't like it, `disarm`, or re-arm with `--exclude`.
 
 ## Step 6. Start the autopilot with the broker step
 
@@ -102,9 +116,45 @@ To trade right away during US market hours (from 15 minutes after the open, i.e.
 ## Step 7. Watch
 
 Double-click `scripts\dashboard_windows.bat`:
-* **Overview:** the live account section shows the mode, recent fills, and average slippage.
+* **My real account:** click *Load / refresh from broker*. Shows your actual Toss US holdings, cash, P&L,
+  each holding's current vs target weight and what the next run would do (keep / trim / buy more / SELL /
+  excluded), and whether a trading window is open now. Needs the API key in the environment (Step 2).
+* **Simulation overview:** the separate $100,000 paper account the model also runs. It is not your money.
 * **Orders & trades:** each day's plan and whether it was sent.
 * **Candidates:** the daily preview of what the model wants and why.
+
+## Extended hours and the gap guard (optional)
+
+**Extended hours** (`--sessions extended`): besides the regular session, orders may also go out in Toss's
+day market (주간거래), pre-market and after-market.
+* There, only **whole-share limit orders** are sent; fractional/dollar-amount orders are regular-session only
+  (Toss rule), so fractions wait for the regular session.
+* Orders are skipped when the bid-ask spread is wider than 2%, and the 1.5% price cap still applies.
+* The autopilot then also runs the broker step right after the daily update (after-market, ~17:00 New York),
+  so new weekly decisions are acted on that evening instead of the next morning.
+* Trade-off: liquidity is thin outside regular hours, so expect wider spreads and more unfilled orders.
+
+**Gap guard** (`--guard-drop 8 --guard-keep 50`): every 30 minutes the autopilot compares your managed holdings
+at live prices with the last regular close.
+* If they are down 8% or more, it sells down to 50% of each position, in the first allowed window (any window
+  with `--sessions extended`; otherwise at the next regular open).
+* It fires at most once a day. Afterwards nothing is re-bought until the next weekly decision.
+* Check it by hand anytime: `.venv\Scripts\python -m qts broker guard`.
+* Trade-off: in our backtest diagnostics, selling after a sharp drop usually **hurt** returns, because rebounds
+  were frequent. Use the guard as disaster insurance with a wide threshold (8–10%), not as a trading signal.
+
+## How aggressive is it?
+
+The strategy is the aggressiveness setting. Paper-trade results are in the dashboard's *All accounts* tab.
+
+| Strategy | Style | Notes |
+|---|---|---|
+| `v5_meta_kelly_shift` | conservative | lower volatility, cuts exposure when the regime shifts |
+| `v5_deep_100` | balanced (current) | 100% stocks, deep model |
+| `v5_deep_ens_130` / `v5_deep_ens_220` | aggressive | 2x/3x index ETFs on top; needs `--policy kr_retail_leveraged_index` and Korea's leveraged-ETF prerequisites |
+
+To switch: `disarm`, then `arm` with `--strategy <name>` (and the policy if needed). Restart the autopilot with
+the same strategy as its broker strategy.
 
 ## Emergency controls
 

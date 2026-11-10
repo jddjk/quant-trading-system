@@ -43,6 +43,21 @@ def last_prices(tickers) -> dict[str, float]:
     return df.ffill().iloc[-1].to_dict()
 
 
+def last_regular_close(tickers, now=None) -> dict[str, float]:
+    """Last completed regular-session close (drops today's partial bar before 16:00 New York)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import yfinance as yf
+    now = now or datetime.now(ZoneInfo("America/New_York"))
+    df = yf.download(list(tickers), period="7d", auto_adjust=False, progress=False)["Close"]
+    if isinstance(df, pd.Series):
+        df = df.to_frame(list(tickers)[0])
+    df = df.ffill()
+    if len(df) and df.index[-1].date() >= now.date() and now.hour < 16:
+        df = df.iloc[:-1]
+    return df.iloc[-1].to_dict() if len(df) else {}
+
+
 def plan_orders(targets: dict[str, float], positions: dict[str, float], equity: float,
                 prices: dict[str, float], reason: str = "") -> tuple[list[Order], list[str]]:
     """Whole-share orders to move `positions` to `targets` (weights of equity). Returns (orders, warnings)."""

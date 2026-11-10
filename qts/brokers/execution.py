@@ -32,6 +32,8 @@ class ExecConfig:
     poll_s: int = 10
     min_fraction_usd: float = 10.0
     max_spread: float = 0.005
+    allow_fraction: bool = True           # False outside the regular session (Toss: fractional = regular hours only)
+    max_limit_spread: float = 0.02        # skip whole-share limit orders when the book is wider than this
 
 
 @dataclass
@@ -99,6 +101,10 @@ def smart_execute(br, ticker: str, qty: float, reference: float, cfg: ExecConfig
         f.arrival_mid = (bid + ask) / 2
     touch = (ask if side == "buy" else bid) or q.get("last") or reference
     whole = math.floor(abs(qty) + 1e-9)
+    if whole >= 1 and bid and ask and (ask - bid) / ((ask + bid) / 2) > cfg.max_limit_spread:
+        f.notes.append(f"skipped: spread {(ask - bid) / ((ask + bid) / 2):.1%} too wide")
+        whole = 0
+        qty = 0.0
     if whole >= 1:
         cap = reference * (1 + cfg.max_slippage) if side == "buy" else reference * (1 - cfg.max_slippage)
         oid, got_q, got_a = None, 0.0, 0.0
@@ -137,6 +143,9 @@ def smart_execute(br, ticker: str, qty: float, reference: float, cfg: ExecConfig
         f.filled_qty += got_q
         f.filled_amount += got_a
     frac = abs(qty) - whole
+    if frac > 1e-6 and not cfg.allow_fraction:
+        f.notes.append(f"fraction {frac:.4f} left for the regular session")
+        frac = 0.0
     if frac > 1e-6:
         q = br.quote(ticker)
         bid, ask = q.get("bid"), q.get("ask")

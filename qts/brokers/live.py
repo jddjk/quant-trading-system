@@ -33,7 +33,7 @@ from ..config import ROOT
 from .base import Broker, Order
 from .execution import ExecConfig, can_smart, smart_execute
 from .policy import POLICIES, InstrumentPolicy
-from .sync import last_prices, load_targets
+from .sync import last_prices, last_regular_close, load_targets
 
 STATE_DIR = ROOT / "broker_state"
 LOG_DIR = ROOT / "broker_log"
@@ -60,6 +60,9 @@ class Armed:
     reserve_pct: float = 0.02
     exclude: tuple = ()
     max_slippage: float = 0.015
+    sessions: str = "regular"          # "regular" or "extended" (also day / pre / after market, whole-share limits)
+    guard_drop: float = 0.0            # gap guard: sell down when managed holdings fall this much vs last close
+    guard_keep: float = 0.5            # fraction of holdings kept when the guard fires
 
 
 def _state_path(broker: str, strategy: str) -> Path:
@@ -204,8 +207,8 @@ def _preview_targets(strategy: str, last_processed: str | None):
         return None
     import pandas as pd
     df = pd.read_csv(p)
-    if df.empty or (last_processed and str(df["as_of_close"].iloc[0]) != str(last_processed)):
-        return None
+    if df.empty or (last_processed and str(df["as_of_close"].iloc[0]) < str(last_processed)):
+        return None                            # older than the latest processed close: stale
     w = {r.ticker: float(r.would_hold_weight) for r in df.itertuples() if r.would_hold_weight > 0}
     return (w, str(df["as_of_close"].iloc[0])) if w else None
 
@@ -251,7 +254,7 @@ def status(broker_name: str, strategy: str, broker: Broker | None = None):
 
 def arm(broker_name: str, strategy: str, budget: float | None, policy: str, until: str, confirm=input,
         mode: str = "sub", reserve_pct: float = 0.02, exclude: list | None = None, max_slippage: float = 0.015,
-        broker: Broker | None = None):
+        broker: Broker | None = None, sessions: str = "regular", guard_drop: float = 0.0, guard_keep: float = 0.5):
     if policy not in POLICIES:
         raise SystemExit(f"unknown policy {policy}; choose from {list(POLICIES)}")
     if mode not in ("sub", "full"):
@@ -272,12 +275,17 @@ def arm(broker_name: str, strategy: str, budget: float | None, policy: str, unti
         print(f"  budget   ${budget:,.2f} (sub-account; other holdings untouched)")
         phrase = f"{strategy} {int(budget)}"
     print(f"  {POLICIES[policy].summary()}\n  max slippage per order {max_slippage:.1%}\n  until    {until}")
+    print(f"  sessions {sessions}" + (" (also day/pre/after market: whole-share limit orders)" if sessions == "extended" else ""))
+    if guard_drop > 0:
+        print(f"  gap guard: if managed holdings fall {guard_drop:.1%} below the last close, sell down to "
+              f"{guard_keep:.0%} (any allowed session); no re-buying until the next weekly decision")
     if confirm(f"Type '{phrase}' to confirm: ").strip() != phrase:
         raise SystemExit("confirmation mismatch; not armed")
     if mode == "sub" and st["cash"] is None:
         st["cash"] = float(budget)
     st["armed"] = asdict(Armed(broker_name, strategy, float(budget or 0), policy, until, datetime.now().isoformat(),
-                               mode, float(reserve_pct), tuple(exclude), float(max_slippage)))
+                               mode, float(reserve_pct), tuple(exclude), float(max_slippage), sessions,
+                               float(guard_drop), float(guard_keep)))
     save_state(broker_name, strategy, st)
     log(dict(action="arm", **st["armed"]))
     print("armed.")
@@ -291,19 +299,40 @@ def disarm(broker_name: str, strategy: str):
     print("disarmed: no further live orders. Positions are kept.")
 
 
-def _session_ok(br: Broker) -> tuple[bool, str]:
+EXT_BUFFER = timedelta(minutes=5)
+
+
+def current_session(br: Broker, allow_extended: bool) -> tuple[str | None, str]:
+    """Return (session name, reason). Regular: 15 min after open .. 65 min before close.
+    Extended (opt-in): Toss day market / pre-market / after-market, 5 min inside each edge."""
+    if hasattr(br, "sessions"):
+        now = None
+        for name, a, b in br.sessions():
+            now = now or datetime.now(a.tzinfo)
+            if name == "regularMarket" and a + OPEN_BUFFER <= now <= b - CLOSE_BUFFER:
+                return "regular", "inside the regular session window"
+            if allow_extended and name != "regularMarket" and a + EXT_BUFFER <= now <= b - EXT_BUFFER:
+                return name, f"inside {name} (extended hours: whole-share limit orders only)"
+        return None, ("outside the allowed trading windows" +
+                      ("" if allow_extended else " (regular session only; arm with --sessions extended to also use "
+                                                 "day/pre/after market)"))
     sess = getattr(br, "regular_session", None)
     if sess is None:
-        return True, "session check not available for this broker"
+        return "regular", "session check not available for this broker"
     s = sess()
     if s is None:
-        return False, "US market closed today"
+        return None, "US market closed today"
     now = datetime.now(s[0].tzinfo)
     if now < s[0] + OPEN_BUFFER:
-        return False, f"too early: orders allowed from {(s[0] + OPEN_BUFFER):%H:%M} (broker time)"
+        return None, f"too early: orders allowed from {(s[0] + OPEN_BUFFER):%H:%M} (broker time)"
     if now > s[1] - CLOSE_BUFFER:
-        return False, f"too late: orders allowed until {(s[1] - CLOSE_BUFFER):%H:%M} (broker time)"
-    return True, "inside the regular session window"
+        return None, f"too late: orders allowed until {(s[1] - CLOSE_BUFFER):%H:%M} (broker time)"
+    return "regular", "inside the regular session window"
+
+
+def _session_ok(br: Broker, allow_extended: bool = False) -> tuple[bool, str]:
+    name, why = current_session(br, allow_extended)
+    return name is not None, why
 
 
 def _record(st, o: Order, filled_q: float, filled_amt: float, mode: str, extra: dict | None = None):
@@ -318,9 +347,10 @@ def _record(st, o: Order, filled_q: float, filled_amt: float, mode: str, extra: 
 
 
 def _execute(br: Broker, orders: list[Order], st: dict, broker_name: str, strategy: str, mode: str = "sub",
-             cfg: ExecConfig | None = None, sleeper=None):
+             cfg: ExecConfig | None = None, sleeper=None, session: str = "regular"):
     import time as _t
-    cfg = cfg or ExecConfig(max_slippage=(st.get("armed") or {}).get("max_slippage", 0.015))
+    cfg = cfg or ExecConfig(max_slippage=(st.get("armed") or {}).get("max_slippage", 0.015),
+                            allow_fraction=(session == "regular"))
     smart = can_smart(br)
     for o in orders:
         if smart:
@@ -369,6 +399,9 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
         kind, targets_raw, decided = "rebalance", dict(preview[0]), f"preview {preview[1]}"
         tg = dict(tg, targets=preview[0], decided=decided)
         new = True
+    elif tg["targets"]:                         # first start, no fresh preview: latest weekly decision
+        kind, targets_raw, decided = "rebalance", dict(tg["targets"]), tg["decided"]
+        new = True
     else:
         print(f"[{strategy}] no decision or preview to execute yet (run the paper step / preview first).")
         return {"orders": []}
@@ -394,8 +427,21 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
         if t in bad and w > 0:
             w = (managed.get(t, 0.0) * (px.get(t) or 0.0) / nav0) if (t in managed and nav0 > 0) else 0.0
         targets[t] = w
-    sells, buys, nav, notes = plan(targets, managed, cash, px, pol, getattr(br, "supports_fractional", False),
-                                   meta, warns, kind=kind)
+    allow_ext = (armed or {}).get("sessions", "regular") == "extended"
+    if now_ok:
+        ok_s, why_s = now_ok()
+        session = "regular" if ok_s else None
+    else:
+        session, why_s = current_session(br, allow_ext)
+    fractional = getattr(br, "supports_fractional", False) and session in ("regular", None)
+    guard = st.get("guard") or {}
+    if guard.get("active") and kind == "maintain":
+        kind = "guarded"                       # gap guard fired: no re-buying until the next weekly decision
+    sells, buys, nav, notes = plan(targets, managed, cash, px, pol, fractional, meta, warns,
+                                   kind="maintain" if kind == "guarded" else kind)
+    if kind == "guarded":
+        buys = []
+        notes.append("gap guard active: no buys until the next weekly decision")
     notes += [f"{t}: skipped ({why})" for t, why in bad.items()]
     first = mode == "full" and not st.get("adopted")
     cap_kind = ("initial_full" if first else "initial_sub" if (mode == "sub" and not managed) else kind)
@@ -433,16 +479,18 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
         if new:
             st["last_targets"], st["last_decision"] = tg["targets"], tg["decided"]
             st["adopted"] = st.get("adopted") or mode == "full"
+            st["guard"] = {}
             save_state(broker_name, strategy, st)
         return plan_rec
-    ok, why = (now_ok() if now_ok else _session_ok(br))
-    if not ok:
-        raise SystemExit(f"not sending: {why}")
+    if session is None:
+        raise SystemExit(f"not sending: {why_s}")
     if errs:
         raise SystemExit("safety limits violated; nothing sent")
     if mode == "sub" and st["cash"] is None:
         st["cash"] = cash
-    _execute(br, sells, st, broker_name, strategy, mode, sleeper=sleeper)
+    if new:
+        st["guard"] = {}                       # a new weekly decision ends any gap-guard period
+    _execute(br, sells, st, broker_name, strategy, mode, sleeper=sleeper, session=session)
     if mode == "full" and buys:                 # re-read cash after sells settle into buying power
         fresh = br.buying_power_usd() if hasattr(br, "buying_power_usd") else br.account()["cash"]
         need = sum(o.notional for o in buys)
@@ -452,8 +500,9 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
             buys = [Order(o.ticker, o.qty * f if fr else float(np.floor(o.qty * f)), o.est_price, o.reason) for o in buys]
             buys = [o for o in buys if o.notional >= MIN_ORDER_USD]
             print(f"  buys scaled by {f:.3f} to fresh cash ${fresh:,.2f}")
-    _execute(br, buys, st, broker_name, strategy, mode, sleeper=sleeper)
+    _execute(br, buys, st, broker_name, strategy, mode, sleeper=sleeper, session=session)
     plan_rec["sent"] = True
+    plan_rec["session"] = session
     (STATE_DIR / f"{broker_name}__{strategy}__last_plan.json").write_text(json.dumps(plan_rec, indent=1, default=str))
     if new:
         st["last_targets"], st["last_decision"] = tg["targets"], tg["decided"]
@@ -476,13 +525,126 @@ def liquidate(broker_name: str, strategy: str, confirm=input, broker: Broker | N
         print(f"  SELL {t} {q:.6f}")
     if confirm("Type 'SELL ALL' to confirm: ").strip() != "SELL ALL":
         raise SystemExit("not confirmed")
-    ok, why = (now_ok() if now_ok else _session_ok(br))
-    if not ok:
+    allow_ext = (st.get("armed") or {}).get("sessions", "regular") == "extended"
+    session, why = (("regular", "t") if now_ok and now_ok()[0] else (None, now_ok()[1])) if now_ok \
+        else current_session(br, allow_ext)
+    if session is None:
         raise SystemExit(f"not sending: {why}")
     px = getattr(br, "prices", lambda s: {})(list(managed))
     orders = [Order(t, -q, px.get(t, 0.0), "manual liquidation") for t, q in managed.items()]
-    _execute(br, orders, st, broker_name, strategy, mode, sleeper=sleeper)
+    if session != "regular":
+        orders = [Order(o.ticker, -float(np.floor(-o.qty)), o.est_price, o.reason) for o in orders]
+        orders = [o for o in orders if o.qty < 0]
+    _execute(br, orders, st, broker_name, strategy, mode, sleeper=sleeper, session=session)
     st["armed"] = None
     save_state(broker_name, strategy, st)
     log(dict(action="liquidated", strategy=strategy))
     print("liquidated and disarmed.")
+
+
+def guard(broker_name: str, strategy: str, broker: Broker | None = None, now_ok=None, sleeper=None) -> dict:
+    """Gap guard (opt-in): checks managed holdings at live prices against the last regular close and sells
+    down to `guard_keep` if they fell more than `guard_drop`. Fires at most once per day; afterwards no re-buying
+    until the next weekly decision."""
+    st = load_state(broker_name, strategy)
+    armed = st.get("armed") or {}
+    if not armed or float(armed.get("guard_drop", 0)) <= 0:
+        return {"fired": False, "why": "guard off"}
+    if (ROOT / "KILL_SWITCH").exists():
+        return {"fired": False, "why": "kill switch"}
+    today = str(date.today())
+    if (st.get("guard") or {}).get("date") == today:
+        return {"fired": False, "why": "already fired today"}
+    br = broker or make_broker(broker_name)
+    mode = _mode(st)
+    held, managed, cash, excl = _view(br, st, None, mode)
+    if not managed:
+        return {"fired": False, "why": "no holdings"}
+    ref = last_regular_close(sorted(managed))
+    px = br.prices(sorted(managed)) if hasattr(br, "prices") else ref
+    v_ref = sum(q * (ref.get(t) or 0) for t, q in managed.items())
+    v_now = sum(q * (px.get(t) or ref.get(t) or 0) for t, q in managed.items())
+    drop = 1 - v_now / v_ref if v_ref > 0 else 0.0
+    rec = {"fired": False, "drop": drop, "threshold": armed["guard_drop"]}
+    if drop < float(armed["guard_drop"]):
+        return rec
+    allow_ext = armed.get("sessions", "regular") == "extended"
+    if now_ok:
+        ok_s, why = now_ok()
+        session = "regular" if ok_s else None
+    else:
+        session, why = current_session(br, allow_ext)
+    if session is None:
+        log(dict(action="guard_wait", strategy=strategy, drop=drop, why=why))
+        return dict(rec, why=f"drop {drop:.1%} but no tradable session now ({why})")
+    keep = float(armed.get("guard_keep", 0.5))
+    rnd = (lambda q: q) if session == "regular" else (lambda q: float(np.floor(q)))
+    orders = [Order(t, -rnd(q * (1 - keep)), px.get(t) or ref.get(t), "gap guard") for t, q in managed.items()]
+    orders = [o for o in orders if o.qty < 0 and o.notional >= MIN_ORDER_USD]
+    print(f"[{strategy}] GAP GUARD: holdings {drop:.1%} below the last close; selling down to {keep:.0%} ({session})")
+    _execute(br, orders, st, broker_name, strategy, mode, sleeper=sleeper, session=session)
+    st["guard"] = {"active": True, "date": today, "drop": drop}
+    save_state(broker_name, strategy, st)
+    log(dict(action="guard_fired", strategy=strategy, drop=drop, session=session, orders=[o.__dict__ for o in orders]))
+    return dict(rec, fired=True, session=session)
+
+
+def snapshot(broker_name: str, strategy: str, broker: Broker | None = None) -> dict:
+    """Read-only view of the REAL account for the dashboard: US holdings with cost / P&L, cash, and what the
+    system intends for each (target weight, keep / trim / sell / buy / excluded)."""
+    br = broker or make_broker(broker_name)
+    st = load_state(broker_name, strategy)
+    armed = st.get("armed") or {}
+    mode = _mode(st)
+    excl = set(armed.get("exclude") or [])
+    items = [h for h in (br.holdings() if hasattr(br, "holdings") else
+                         [{"symbol": t, "quantity": q, "currency": "USD"} for t, q in br.positions().items()])
+             if h.get("currency") == "USD"]
+    cash = br.buying_power_usd() if hasattr(br, "buying_power_usd") else br.account()["cash"]
+    tg = load_targets(strategy)
+    targets, src = st.get("last_targets"), f"last executed decision {st.get('last_decision')}"
+    if not targets:
+        pv = _preview_targets(strategy, tg.get("last_processed"))
+        targets, src = (pv[0], f"daily preview {pv[1]}") if pv else (tg["targets"], f"weekly decision {tg['decided']}")
+    targets = targets or {}
+    reserve = float(armed.get("reserve_pct", 0.02)) if mode == "full" else 0.0
+    need = [h["symbol"] for h in items if not h.get("lastPrice")]
+    live_px = br.prices(need) if need and hasattr(br, "prices") else {}
+    rows = []
+    for h in items:
+        q, last = float(h["quantity"]), float(h.get("lastPrice") or live_px.get(h["symbol"]) or 0)
+        avg = float(h.get("averagePurchasePrice") or 0)
+        rows.append(dict(symbol=h["symbol"], name=h.get("name", ""), quantity=q, avg_price=avg, last_price=last,
+                         value=q * last, pnl=(last - avg) * q if avg else None,
+                         pnl_pct=(last / avg - 1) if avg else None))
+    nav = sum(r["value"] for r in rows) + cash
+    held = {r["symbol"] for r in rows}
+    for t in sorted(set(targets) - held - excl):
+        if targets[t] > 0:
+            rows.append(dict(symbol=t, name="", quantity=0.0, avg_price=None, last_price=None, value=0.0,
+                             pnl=None, pnl_pct=None))
+    for r in rows:
+        w = r["value"] / nav if nav else 0.0
+        tw = 0.0 if r["symbol"] in excl else float(targets.get(r["symbol"], 0.0)) * (1 - reserve)
+        r["weight"], r["target_weight"] = w, tw
+        if not armed:
+            r["plan"] = "not armed"
+        elif r["symbol"] in excl:
+            r["plan"] = "excluded (never traded)"
+        elif mode != "full" and r["symbol"] not in st.get("positions", {}):
+            r["plan"] = "yours (sub mode: not managed)"
+        elif tw == 0:
+            r["plan"] = "SELL (not a target)"
+        elif w < tw - 0.02:
+            r["plan"] = "buy more"
+        elif w > tw + 0.02:
+            r["plan"] = "trim"
+        else:
+            r["plan"] = "keep"
+    try:
+        allow_ext = armed.get("sessions", "regular") == "extended"
+        sess, why = current_session(br, allow_ext)
+    except Exception as e:
+        sess, why = None, f"session check failed: {e}"
+    return dict(rows=rows, cash=cash, nav=nav, mode=mode, armed=bool(armed), armed_cfg=armed, target_source=src,
+                session=sess, session_why=why, guard=st.get("guard") or {}, time=datetime.now().isoformat())

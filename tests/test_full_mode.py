@@ -180,3 +180,99 @@ def test_first_start_uses_preview_between_decisions(monkeypatch, iso):
     live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP)
     assert set(br.held) == {"AMD", "NVDA"}
     assert live.load_state("fake", "s")["last_targets"] == {"AMD": 0.5, "NVDA": 0.5}
+
+
+# ----------------------------------------------------------------------------- extended hours / gap guard
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+
+class SessFake(SmartFake):
+    """SmartFake with a Toss-style session calendar; `now_session` is the session we are inside."""
+    def __init__(self, now_session, **kw):
+        super().__init__(**kw)
+        self.now_session = now_session
+
+    def sessions(self):
+        now = datetime.now(timezone.utc)
+        out = []
+        for i, n in enumerate(("dayMarket", "preMarket", "regularMarket", "afterMarket")):
+            if n == self.now_session:
+                out.append((n, now - timedelta(hours=1), now + timedelta(hours=2)))
+            else:
+                out.append((n, now + timedelta(hours=10 + i), now + timedelta(hours=11 + i)))
+        return out
+
+
+def test_session_detection_regular_vs_extended():
+    assert live.current_session(SessFake("regularMarket"), False)[0] == "regular"
+    assert live.current_session(SessFake("afterMarket"), False)[0] is None
+    assert live.current_session(SessFake("afterMarket"), True)[0] == "afterMarket"
+    assert live.current_session(SessFake("dayMarket"), True)[0] == "dayMarket"
+
+
+def test_extended_session_trades_whole_shares_only(monkeypatch):
+    br = SessFake("afterMarket", held={}, cash=1_000.0, price=300.0)
+    live.arm("fake", "s", None, "kr_retail_basic", "2099-01-01", confirm=lambda _: "s FULL", mode="full",
+             broker=br, sessions="extended")
+    monkeypatch.setattr(live, "last_prices", lambda syms: {s: 300.0 for s in syms})
+    monkeypatch.setattr(live, "load_targets", targets({"AMD": 0.5, "NVDA": 0.5}))
+    live.sync("fake", "s", execute=True, broker=br, sleeper=NOSLEEP)
+    assert br.held and all(abs(q - round(q)) < 1e-9 for q in br.held.values())   # no fractional orders
+    assert br.cash >= 0
+
+
+def test_regular_only_arm_refuses_after_hours(monkeypatch):
+    br = SessFake("afterMarket", held={}, cash=1_000.0)
+    arm_full(br)
+    monkeypatch.setattr(live, "load_targets", targets({"AMD": 0.5, "NVDA": 0.5}))
+    with pytest.raises(SystemExit, match="not sending"):
+        live.sync("fake", "s", execute=True, broker=br, sleeper=NOSLEEP)
+    assert not br.orders
+
+
+def test_gap_guard_sells_down_and_blocks_rebuy(monkeypatch):
+    br = SessFake("preMarket", held={"AMD": 10, "NVDA": 10}, cash=0.0, price=88.0)   # -12% vs close 100
+    live.arm("fake", "s", None, "kr_retail_basic", "2099-01-01", confirm=lambda _: "s FULL", mode="full",
+             broker=br, sessions="extended", guard_drop=0.10, guard_keep=0.5)
+    monkeypatch.setattr(live, "last_regular_close", lambda syms: {s: 100.0 for s in syms})
+    r = live.guard("fake", "s", broker=br, sleeper=NOSLEEP)
+    assert r["fired"] and br.held["AMD"] == pytest.approx(5) and br.held["NVDA"] == pytest.approx(5)
+    assert live.guard("fake", "s", broker=br, sleeper=NOSLEEP)["fired"] is False      # once per day
+    st = live.load_state("fake", "s")
+    st["last_targets"], st["last_decision"] = {"AMD": 0.5, "NVDA": 0.5}, "2026-11-06"
+    live.save_state("fake", "s", st)
+    monkeypatch.setattr(live, "last_prices", lambda syms: {s: 88.0 for s in syms})
+    monkeypatch.setattr(live, "load_targets", lambda s: {"targets": None, "decided": None,
+                                                         "last_processed": "2026-11-10", "reason": ""})
+    br.now_session = "regularMarket"
+    live.sync("fake", "s", execute=True, broker=br, sleeper=NOSLEEP)
+    assert br.held["AMD"] == pytest.approx(5)                 # maintenance does not re-buy while guarded
+
+
+def test_gap_guard_quiet_when_no_drop(monkeypatch):
+    br = SessFake("preMarket", held={"AMD": 10}, cash=0.0, price=97.0)
+    live.arm("fake", "s", None, "kr_retail_basic", "2099-01-01", confirm=lambda _: "s FULL", mode="full",
+             broker=br, sessions="extended", guard_drop=0.10)
+    monkeypatch.setattr(live, "last_regular_close", lambda syms: {s: 100.0 for s in syms})
+    assert live.guard("fake", "s", broker=br, sleeper=NOSLEEP)["fired"] is False
+    assert br.held["AMD"] == 10
+
+
+def test_snapshot_marks_plan(monkeypatch):
+    br = SmartFake(held={"AMD": 10, "KO": 5, "KEEP": 1}, cash=500.0)
+    arm_full(br, exclude=["KEEP"])
+    monkeypatch.setattr(live, "load_targets", targets({"AMD": 0.5, "NVDA": 0.4}))
+    snap = live.snapshot("fake", "s", broker=br)
+    plan = {r["symbol"]: r["plan"] for r in snap["rows"]}
+    assert plan["KO"].startswith("SELL") and plan["KEEP"].startswith("excluded") and plan["NVDA"] == "buy more"
+    assert snap["nav"] == pytest.approx(500 + 1600)
+
+
+def test_stale_preview_ignored_newer_accepted(monkeypatch, iso):
+    import pandas as pd
+    d = iso / "previews" / "s"
+    d.mkdir(parents=True)
+    pd.DataFrame({"ticker": ["AMD"], "as_of_close": "2026-11-09", "would_hold_weight": [1.0]}).to_csv(
+        d / "latest.csv", index=False)
+    assert live._preview_targets("s", "2026-11-10") is None
+    assert live._preview_targets("s", "2026-11-06") == ({"AMD": 1.0}, "2026-11-09")

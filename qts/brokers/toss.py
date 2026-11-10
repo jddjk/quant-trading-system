@@ -163,6 +163,17 @@ class TossBroker(Broker):
             return None
         return datetime.fromisoformat(reg["startTime"]), datetime.fromisoformat(reg["endTime"])
 
+    def sessions(self) -> list[tuple[str, datetime, datetime]]:
+        """All US sessions (name, start, end) for the previous, current and next business day (Toss calendar)."""
+        res = self._req("GET", "/api/v1/market-calendar/US", account=False) or {}
+        out = []
+        for day in ("previousBusinessDay", "today", "nextBusinessDay"):
+            for name in ("dayMarket", "preMarket", "regularMarket", "afterMarket"):
+                sess = (res.get(day) or {}).get(name)
+                if sess:
+                    out.append((name, datetime.fromisoformat(sess["startTime"]), datetime.fromisoformat(sess["endTime"])))
+        return out
+
     def market_is_open(self) -> bool:
         s = self.regular_session()
         now = datetime.now(KST)

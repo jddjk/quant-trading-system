@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import platform
@@ -108,6 +109,30 @@ def broker_step(broker: str, strategy: str, log) -> bool:
     return p.returncode == 0
 
 
+def _armed(broker: str, strategy: str) -> dict:
+    from .config import ROOT
+    p = ROOT / "broker_state" / f"{broker}__{strategy}.json"
+    try:
+        return (json.loads(p.read_text()).get("armed") or {}) if p.exists() else {}
+    except Exception:
+        return {}
+
+
+def guard_step(broker: str, strategy: str, log) -> None:
+    args = ["broker", "guard", "--broker", broker, "--strategy", strategy]
+    cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+    p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+    out = [x.strip() for x in (p.stdout + p.stderr).splitlines() if x.strip()]
+    if any("FIRED" in x or "GAP GUARD" in x for x in out) or p.returncode != 0:
+        for line in out[-15:]:
+            log.info("  " + line)
+
+
+def next_guard(now: datetime, every_min: int = 30) -> datetime:
+    m = (now.minute // every_min + 1) * every_min
+    return now.replace(minute=0, second=0, microsecond=0) + timedelta(minutes=m)
+
+
 def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), clock=None, sleeper=time.sleep,
         broker: tuple | None = None, preview: list[str] | None = None):
     from .config import ROOT
@@ -134,16 +159,23 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         events = [(next_run(clock(), at), "paper")]
         if broker:
             events.append((next_run(clock(), broker[2]), "broker"))
+            if float(_armed(broker[0], broker[1]).get("guard_drop") or 0) > 0:
+                events.append((next_guard(clock()), "guard"))
         target, kind = min(events)
         if target.date() > until:
             break
-        log.info(f"next {kind} run: {target:%a %Y-%m-%d %H:%M} New York "
-                 f"({target.astimezone():%a %H:%M} local time)")
+        if kind != "guard":
+            log.info(f"next {kind} run: {target:%a %Y-%m-%d %H:%M} New York "
+                     f"({target.astimezone():%a %H:%M} local time)")
         while clock() < target:                         # wall-clock polling: survives sleep/hibernate
             sleeper(min(60.0, max(1.0, (target - clock()).total_seconds())))
         if kind == "paper":
             if daily_step(strategies, log) and pv:
                 preview_step(pv, log)
+                if broker and _armed(broker[0], broker[1]).get("sessions") == "extended":
+                    broker_step(broker[0], broker[1], log)    # after-market: act on the new close right away
+        elif kind == "guard":
+            guard_step(broker[0], broker[1], log)
         else:
             broker_step(broker[0], broker[1], log)
     final_report(ROOT, until, log)

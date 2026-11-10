@@ -91,8 +91,55 @@ else:
         ks.write_text("set from dashboard")
         st.rerun()
 
-tab_over, tab_hold, tab_cand, tab_orders, tab_all = st.tabs(
-    ["Overview", "Holdings & reasons", "Candidates", "Orders & trades", "All accounts"])
+tab_real, tab_over, tab_hold, tab_cand, tab_orders, tab_all = st.tabs(
+    ["My real account", "Simulation overview", "Holdings & reasons", "Candidates", "Orders & trades", "All accounts"])
+
+# ----------------------------------------------------------------------------- real account
+with tab_real:
+    import os
+    st.caption("Read-only view of your actual brokerage account (US stocks). The other tabs show the paper "
+               "simulation that started with $100,000; it is separate from your real money.")
+    bname = st.selectbox("Broker", ["toss", "alpaca"], index=0, key="real-broker")
+    creds = (os.environ.get("TOSS_CLIENT_ID") and os.environ.get("TOSS_CLIENT_SECRET")) if bname == "toss" \
+        else os.environ.get("ALPACA_API_KEY_ID")
+    if not creds:
+        st.info("No API key found in this window's environment. Set TOSS_CLIENT_ID / TOSS_CLIENT_SECRET "
+                "(docs/TOSS_SETUP.md, Step 2), then restart the dashboard.")
+    elif st.button("Load / refresh from broker", key="real-load") or st.session_state.get("real-snap"):
+        try:
+            if st.session_state.get("real-snap") is None or st.session_state.get("real-load"):
+                from qts.brokers.live import snapshot
+                st.session_state["real-snap"] = snapshot(bname, acct)
+            snap = st.session_state["real-snap"]
+            rows = pd.DataFrame(snap["rows"])
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("US account value", f"${snap['nav']:,.2f}")
+            c2.metric("USD cash (buying power)", f"${snap['cash']:,.2f}")
+            if len(rows) and rows["pnl"].notna().any():
+                c3.metric("Unrealised P&L", f"${rows['pnl'].sum():,.2f}")
+            c4.metric("Mode", f"{snap['mode']}{' (ARMED)' if snap['armed'] else ' (not armed)'}")
+            cfg = snap["armed_cfg"] or {}
+            st.write(f"**Trading window now:** {snap['session'] or 'closed'} ({snap['session_why']})")
+            if cfg:
+                gd = cfg.get("guard_drop") or 0
+                gtxt = f"{gd:.0%} drop -> keep {cfg.get('guard_keep', 0.5):.0%}" if gd else "off"
+                st.caption(f"sessions: {cfg.get('sessions', 'regular')} | gap guard: {gtxt} | reserve "
+                           f"{cfg.get('reserve_pct', 0.02):.0%} | excluded: {', '.join(cfg.get('exclude') or []) or 'none'}")
+            if snap["guard"].get("active"):
+                st.error(f"Gap guard fired on {snap['guard'].get('date')} (drop {snap['guard'].get('drop', 0):.1%}); "
+                         "no re-buying until the next weekly decision.")
+            st.caption(f"Targets from: {snap['target_source']} | loaded {snap['time'][:19]}")
+            if len(rows):
+                show = rows[["symbol", "name", "quantity", "avg_price", "last_price", "value", "pnl", "pnl_pct",
+                             "weight", "target_weight", "plan"]]
+                st.dataframe(show.style.format({"quantity": "{:.6g}", "avg_price": "{:,.2f}", "last_price": "{:,.2f}",
+                                                "value": "${:,.2f}", "pnl": "${:,.2f}", "pnl_pct": "{:+.1%}",
+                                                "weight": "{:.1%}", "target_weight": "{:.1%}"}, na_rep="-"),
+                             use_container_width=True, hide_index=True)
+                st.caption("plan = what the next run would do (approximate; `qts broker plan` shows the exact orders).")
+        except Exception as e:
+            st.error(f"Could not read the account: {e}")
+
 
 # ----------------------------------------------------------------------------- overview
 with tab_over:
@@ -126,7 +173,7 @@ with tab_over:
                      .style.format("{:.2%}"), use_container_width=True)
     else:
         st.write("none (the strategy rebalances weekly)")
-    st.subheader("Live broker sub-account")
+    st.subheader("Live broker state (details in the My real account tab)")
     if not broker_states:
         st.info("Not connected to a broker for this strategy. See docs/TOSS_SETUP.md.")
     for p in broker_states:
@@ -134,7 +181,9 @@ with tab_over:
         broker = p.name.split("__")[0]
         armed = bs.get("armed")
         if armed:
-            st.success(f"{broker}: ARMED until {armed['until']} | budget ${armed['budget_usd']:,.0f} | policy {armed['policy']}")
+            st.success(f"{broker}: ARMED until {armed['until']} | mode {armed.get('mode', 'sub')}"
+                       + (f" | budget ${armed['budget_usd']:,.0f}" if armed.get("mode", "sub") == "sub" else "")
+                       + f" | policy {armed['policy']} | sessions {armed.get('sessions', 'regular')}")
         else:
             st.warning(f"{broker}: not armed (no live orders)")
         pos = bs.get("positions", {})
