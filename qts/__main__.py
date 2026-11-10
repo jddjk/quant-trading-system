@@ -135,6 +135,12 @@ def main(argv=None):
     br.add_argument("--policy", default="kr_retail_basic", help="instrument policy (qts/brokers/policy.py)")
     br.add_argument("--until", default=None, help="arm: last date live orders are allowed (YYYY-MM-DD)")
     br.add_argument("--execute", action="store_true", help="sync: actually send orders (default: dry run)")
+    br.add_argument("--mode", default="sub", choices=["sub", "full"],
+                    help="arm: 'full' manages the whole US-stock side of the account (sells unwanted holdings); "
+                         "'sub' trades only a --budget sub-account")
+    br.add_argument("--reserve-pct", type=float, default=2.0, help="arm (full mode): %% of value kept in cash")
+    br.add_argument("--exclude", default="", help="arm (full mode): comma-separated tickers never traded")
+    br.add_argument("--max-slippage", type=float, default=1.5, help="arm: max %% from the live price per order")
     br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
     if a.cmd in ("autopilot", "broker", "gui", "preview"):   # local runs keep their own accounts, separate from the repository's
@@ -182,9 +188,11 @@ def main(argv=None):
         elif a.action == "plan":
             live.sync(a.broker, a.strategy, execute=False, budget=a.budget, policy=a.policy)
         elif a.action == "arm":
-            if not (a.budget and a.until):
-                raise SystemExit("arm needs --budget USD and --until YYYY-MM-DD")
-            live.arm(a.broker, a.strategy, a.budget, a.policy, a.until)
+            if not a.until or (a.mode == "sub" and not a.budget):
+                raise SystemExit("arm needs --until YYYY-MM-DD (and --budget USD in sub mode)")
+            live.arm(a.broker, a.strategy, a.budget, a.policy, a.until, mode=a.mode,
+                     reserve_pct=a.reserve_pct / 100, exclude=a.exclude.split(","),
+                     max_slippage=a.max_slippage / 100)
         elif a.action == "disarm":
             live.disarm(a.broker, a.strategy)
         elif a.action == "sync":

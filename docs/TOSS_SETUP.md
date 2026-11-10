@@ -1,114 +1,125 @@
-# Connecting a strategy to your Toss Securities (토스증권) account
+# Running v5_deep_100 on your Toss Securities (토스증권) account
 
-The adapter (`qts/brokers/toss.py`) is written against Toss Securities' official Open API spec
-(v1.2.28) and tested against a simulated server that returns the same response shapes. It has **not**
-yet placed an order on a real Toss account. Start with a small amount.
+This connects the `v5_deep_100` strategy to your real Toss Securities account. It is written against Toss's
+official Open API spec (v1.2.28) and tested against a simulated Toss server. It has **not** traded on a real
+Toss account before yours.
 
-**Toss has no test or paper mode: every order sent through the API is real.** That is why live orders
-need a one-time "arm" step, and why everything defaults to a dry run.
+**Every order is real.** Toss has no paper/test environment.
 
-## 0. Security first
+## How it manages the account (full mode)
 
-* Treat your client secret like a password. If it has ever been pasted into a chat, an e-mail or a file
-  in a repository, **revoke it and issue a new one** in the Toss Securities app.
-* The program reads keys only from environment variables on your computer. It never writes them to the
-  repository. (It caches the short-lived access token in `~/QTS/.secrets/`, readable only by you.)
+* **Scope:** the whole **US-stock side** of the account. Korean (KRW) holdings are never touched.
+* **Existing US holdings:** adopted. Anything the strategy doesn't want is **sold**, except tickers you exclude.
+* **Sizing:** every run uses the **live** account value (USD cash + US holdings), so deposits and withdrawals
+  are handled automatically.
+  * Between weekly decisions, extra cash is invested into the current targets.
+  * A cash shortfall is covered by trimming positions.
+  * Orders that didn't fill are retried the next day.
+* **Cash and margin:** 2% is kept as cash (adjustable). **Margin is never used.** Buys are capped at cash buying
+  power; `v5_deep_100` is designed for 100% exposure, and overseas margin (미수) is force-sold if not repaid.
+* **What it buys:** only what the instrument policy allows (individual common stocks / ADRs). Never inverse,
+  single-stock leveraged, ETN, warrants or warned stocks. The strategy's T-bill portion (SHY) is kept as cash.
+* **Execution:**
+  * Whole shares go as limit orders just above the ask (buys) or below the bid (sells).
+  * If an order doesn't fill within 2 minutes, it's re-priced up to three times.
+  * Prices never go more than 1.5% beyond the live price at the time of trading.
+  * Leftovers are cancelled and retried the next day; a fractional remainder is bought by dollar amount.
+  * Every fill's slippage is recorded.
+* **Timing:**
+  * Once a day at 10:30 New York time (00:30 Korea time; 23:30 during US summer time).
+  * Orders only go out between 15 minutes after the open and 65 minutes before the close.
+  * The first run starts from the latest daily preview, so you don't wait for the weekly rebalance.
 
-## 1. What the system will and won't do
+## Step 1. Issue a Toss Securities API key
 
-* It trades a **sub-account**: the dollar budget you choose. It sizes every position from the
-  sub-account's value and **never sells or buys anything it didn't buy itself**. Your existing holdings
-  are untouched, so **there is no need to sell what you own.**
-* It buys only what your **instrument policy** allows (`kr_retail_basic`, the default): individual common
-  stocks and ADRs from the strategy's universe. It never buys:
-  * inverse products, or leveraged products on individual stocks;
-  * ETNs, warrants or preferred shares;
-  * stocks under an exchange warning (investment warning/risk, liquidation, overheated);
-  * anything not on its allowlist.
+1. On a **PC browser**, log in to the Toss Securities web trading site (WTS).
+2. Go to **Settings → Open API** and apply / agree to the terms if asked.
+3. Issue a **client ID** and **client secret**. Copy them somewhere private, such as a password manager.
+   Never paste them into chats, e-mails or files in the repository.
+4. In the same menu, find **allowed IPs (허용 IP)** and register your computer's **public IP address**.
+   Find it by opening https://ifconfig.me in the browser on that computer.
+   * If your home internet's IP changes later, calls fail with `403`; the program says so, and you update the
+     IP in the same menu.
+   * Menu names may differ slightly from these instructions; check Toss's help pages if you can't find them.
+5. If you previously shared a key anywhere, **delete that old key** in the same menu.
 
-  It checks both its own allowlist and Toss's instrument data (`securityType`, `leverageFactor`,
-  `isCommonShare`, warnings). Selling is never blocked.
-* With `v5_deep_100` and `kr_retail_basic`, the strategy's T-bill portion (SHY, used when the 200-day
-  trend filter is on) is **kept as cash**. To allow plain ETFs such as SHY, use
-  `--policy kr_retail_basic_with_shy`. 2x/3x index ETFs are only possible with
-  `--policy kr_retail_leveraged_index` (leave this off while you use no leverage).
-* Orders:
-  * Buys are **dollar-amount market orders**, so fractional shares are possible and small budgets work.
-  * Sells are market orders by quantity, fractional allowed.
-  * Both are sent only between 15 minutes after the US open and 65 minutes before the close (Toss accepts
-    dollar-amount and fractional orders until 1 hour before the close).
-  * Each order carries a unique client order ID, so a resend never duplicates it.
-* It refuses to send anything if:
-  * the strategy's decision isn't from the latest close;
-  * Toss's price differs from the last close by more than 8% (for buys);
-  * a single buy exceeds 15% of the sub-account, or turnover exceeds 60% (105% for the first deployment);
-  * your USD buying power is too low;
-  * the `KILL_SWITCH` file exists;
-  * the armed period has ended.
+## Step 2. Save the key on your computer (Windows)
 
-## 2. One-time setup
+Open **Command Prompt** and run these two lines with your own values:
+```bash
+setx TOSS_CLIENT_ID "paste-your-client-id"
+```
+```bash
+setx TOSS_CLIENT_SECRET "paste-your-client-secret"
+```
+Close that window. Programs started after this will see the key.
+(Mac: add `export TOSS_CLIENT_ID="..."` and `export TOSS_CLIENT_SECRET="..."` to `~/.zshrc`, then open a new Terminal.)
 
-1. Do the setup in `docs/LOCAL_AUTOPILOT.md` (Python, the code, `pip install -r requirements.txt`).
-2. In the Toss Securities app, apply for the Open API and create a **new** client ID and secret.
-3. Put them in environment variables (replace the placeholders with your new values):
-   * Windows (Command Prompt, then open a new window):
-     ```bash
-     setx TOSS_CLIENT_ID "your-new-client-id"
-     ```
-     ```bash
-     setx TOSS_CLIENT_SECRET "your-new-client-secret"
-     ```
-   * Mac (Terminal), add to `~/.zshrc`, then open a new Terminal:
-     ```bash
-     export TOSS_CLIENT_ID="your-new-client-id"
-     export TOSS_CLIENT_SECRET="your-new-client-secret"
-     ```
-4. **Check the connection (read-only, sends no orders):**
-   ```bash
-   python -m qts broker status
-   ```
-   It shows your US holdings, your USD buying power, and which positions are yours versus system-managed.
-5. **Convert some KRW to USD in the Toss app.** The system only uses USD buying power.
+## Step 3. Update the program
 
-## 3. Run it: dry run first, then a small amount
+In GitHub Desktop click **Fetch origin → Pull origin**, then run `scripts\setup_windows.bat` once more. It's quick
+when nothing changed, and installs anything new.
 
-1. Start the autopilot with the broker step. It paper-trades daily and, at 10:30 New York time, prepares
-   the broker orders for the latest decision. **Nothing is sent until you arm it.**
-   ```bash
-   python -m qts autopilot --until 2027-05-07 --strategy v5_deep_100 --broker toss
-   ```
-2. Open the dashboard and watch for 1-2 weeks:
-   ```bash
-   python -m qts gui
-   ```
-   The *Orders & trades* tab shows each planned order, and *Candidates* shows why stocks were picked or not.
-   You can also produce a plan any time:
-   ```bash
-   python -m qts broker plan --budget 1000
-   ```
-3. When you're comfortable, **arm** it with a small budget (you type a confirmation once):
-   ```bash
-   python -m qts broker arm --budget 1000 --until 2027-05-07
-   ```
-   From then on, on each decision day (weekly), the 10:30 New York step sends the orders automatically.
+## Step 4. Check the connection (read-only)
 
-## 4. Controls
+Open Command Prompt in the project folder (`C:\dev\quant-trading-system`) and run:
+```bash
+.venv\Scripts\python -m qts broker status
+```
+You should see your US holdings and USD cash buying power. If you get `403`, recheck the allowed IP (Step 1.4).
+If you get `invalid_client`, recheck the key (Step 2).
+
+**Make sure there's USD cash.** The system only spends USD. Convert KRW to USD in the Toss app if needed.
+(Sales of your existing US holdings also become USD cash.)
+
+## Step 5. Arm full mode (one-time confirmation)
+
+```bash
+.venv\Scripts\python -m qts broker arm --mode full --until 2027-05-07
+```
+* It lists your current US holdings that may be sold, then asks you to type `v5_deep_100 FULL`.
+* To keep certain US holdings untouched, add for example `--exclude AAPL,TSLA`.
+* Optional: `--reserve-pct 5` keeps 5% in cash; `--max-slippage 1.0` is stricter on prices.
+
+## Step 6. Start the autopilot with the broker step
+
+Close any running autopilot window, then double-click `scripts\autopilot_windows.bat`:
+* end date: `2027-05-07`
+* broker question: type `toss`
+
+Leave it running. Each weekday it:
+* updates the model after the close (~06:45 Korea time);
+* refreshes the candidate preview;
+* trades the account at 10:30 New York time (00:30 Korea time).
+
+The first trades happen at the first 10:30 New York run after you arm.
+
+To trade right away during US market hours (from 15 minutes after the open, i.e. 23:45 / 22:45 Korea time):
+```bash
+.venv\Scripts\python -m qts broker sync --execute
+```
+
+## Step 7. Watch
+
+Double-click `scripts\dashboard_windows.bat`:
+* **Overview:** the live account section shows the mode, recent fills, and average slippage.
+* **Orders & trades:** each day's plan and whether it was sent.
+* **Candidates:** the daily preview of what the model wants and why.
+
+## Emergency controls
 
 | Want to... | Do |
 |---|---|
-| Stop all live orders immediately | Dashboard sidebar: *Turn kill switch ON*, or create a file `~/QTS/KILL_SWITCH` |
-| Stop trading but keep positions | `python -m qts broker disarm` (or the dashboard button) |
-| Sell everything the system bought | `python -m qts broker liquidate` (type `SELL ALL`; only during the safe trading window) |
-| See what happened | Dashboard, or `~/QTS/broker_log/<date>.jsonl` (every plan, order and response) |
+| Stop all orders immediately | Dashboard: *Turn kill switch ON* (or create the file `C:\Users\<you>\QTS\KILL_SWITCH`) |
+| Stop trading, keep positions | `.venv\Scripts\python -m qts broker disarm` |
+| Sell all managed US holdings | `.venv\Scripts\python -m qts broker liquidate` (type `SELL ALL`; during market hours) |
 
-## 5. Costs and taxes the backtest doesn't include (read this)
+## Costs, taxes and risks the backtest did not include
 
-* **Commission and FX.** The backtest assumed about 0.02% per trade. Toss charges a commission on US
-  trades, and converting KRW to USD has a spread. `v5_deep_100` turns its portfolio over about 26 times a
-  year, so **each 0.1% of commission costs roughly 2.6% a year.** Check the current rates in the app
-  (or the API's `GET /api/v1/commissions`) and lower your expectations accordingly.
-* **Tax.** Korean residents pay capital-gains tax on overseas stock profits above the annual allowance
-  (22% including local tax, above ₩2.5M per year at the time of writing). Dividends have 15% US
-  withholding.
-* **Model risk.** The backtest uses a hindsight-chosen universe, the deep model is one random seed, and
-  the paper record is only days old. Size the budget so that a 30-50% loss of it would not hurt you.
+* **Commission and FX spread.** The strategy turns over ~26x a year, so each 0.1% commission costs about
+  2.6%/yr. Check Toss's US commission rate.
+* **Tax.** Selling your current holdings realises gains. Overseas capital gains above ₩2.5M/year are taxed at 22%.
+* **Model risk.** The backtest used a hindsight-chosen universe; the deep model is one random seed; there is no
+  live record yet. Expect drawdowns of -25% or worse at some point.
+* **Operational risk.** If your computer sleeps or loses internet, that day is skipped (it catches up the next
+  run). The kill switch works only while you can reach the computer.

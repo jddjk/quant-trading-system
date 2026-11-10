@@ -146,7 +146,15 @@ with tab_over:
             st.metric("Sub-account value (approx.)", f"${(t['value $'].sum() + (bs.get('cash') or 0)):,.2f}",
                       f"cash ${bs.get('cash') or 0:,.2f}")
             st.dataframe(t.round(4), use_container_width=True)
-        st.caption(f"Last executed decision: {bs.get('last_decision')}")
+        st.caption(f"Mode: {(armed or {}).get('mode', 'sub')} | last executed decision: {bs.get('last_decision')}")
+        hist = pd.DataFrame(bs.get("history", []))
+        if len(hist):
+            st.markdown("**Recent live fills**")
+            if "slippage_bps" in hist:
+                sl = pd.to_numeric(hist["slippage_bps"], errors="coerce").dropna()
+                if len(sl):
+                    st.caption(f"Average slippage vs. arrival price: {sl.mean():+.1f} bp over {len(sl)} fills")
+            st.dataframe(hist.iloc[::-1].head(50), use_container_width=True, hide_index=True)
         if armed and st.button(f"Disarm {broker} (stop future live orders)", key=f"disarm-{broker}"):
             bs["armed"] = None
             p.write_text(json.dumps(bs, indent=1))

@@ -100,8 +100,10 @@ class TossBroker(Broker):
                 raise TossError(f"{method} {path} -> {r.status_code}: {r.text[:200]}")
             if r.status_code >= 400 or "error" in j:
                 e = j.get("error") or {}
+                hint = (" | 403: check that this computer's public IP is registered under Open API > allowed IPs "
+                        "in Toss Securities (WTS), and that the key is active") if r.status_code == 403 else ""
                 raise TossError(f"{method} {path} -> {r.status_code} {e.get('code')}: {e.get('message')} "
-                                f"(requestId {e.get('requestId')}) {e.get('data') or ''}")
+                                f"(requestId {e.get('requestId')}) {e.get('data') or ''}{hint}")
             return j.get("result")
         raise TossError(f"{method} {path}: rate limited")
 
@@ -165,6 +167,46 @@ class TossBroker(Broker):
         s = self.regular_session()
         now = datetime.now(KST)
         return bool(s and s[0] <= now <= s[1])
+
+    def quote(self, symbol: str) -> dict:
+        """Best bid / ask (order book) and last price."""
+        ob = self._req("GET", "/api/v1/orderbook", account=False, params={"symbol": symbol}) or {}
+        bid = float(ob["bids"][0]["price"]) if ob.get("bids") else None
+        ask = float(ob["asks"][0]["price"]) if ob.get("asks") else None
+        last = self.prices([symbol]).get(symbol)
+        return {"bid": bid, "ask": ask, "last": last}
+
+    @staticmethod
+    def us_price(p: float) -> str:
+        """US price grid per spec: < $1 -> 4 decimals, >= $1 -> 2 decimals (truncated)."""
+        q = Decimal("0.0001") if p < 1 else Decimal("0.01")
+        return str(Decimal(str(p)).quantize(q, rounding=ROUND_DOWN))
+
+    def place_limit(self, symbol: str, side: str, qty: int, price: float, client_id: str) -> str:
+        body = {"clientOrderId": client_id[:36], "symbol": symbol, "side": side.upper(), "orderType": "LIMIT",
+                "timeInForce": "DAY", "quantity": str(int(qty)), "price": self.us_price(price)}
+        return self._req("POST", "/api/v1/orders", body=body)["orderId"]
+
+    def place_amount_buy(self, symbol: str, amount: float, client_id: str) -> str:
+        amt = Decimal(str(amount)).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+        body = {"clientOrderId": client_id[:36], "symbol": symbol, "side": "BUY", "orderType": "MARKET",
+                "orderAmount": str(amt)}
+        return self._req("POST", "/api/v1/orders", body=body)["orderId"]
+
+    def place_market_sell(self, symbol: str, qty: float, client_id: str) -> str:
+        q = Decimal(str(qty)).quantize(Decimal("0.000001"), rounding=ROUND_DOWN)
+        body = {"clientOrderId": client_id[:36], "symbol": symbol, "side": "SELL", "orderType": "MARKET",
+                "quantity": str(q)}
+        return self._req("POST", "/api/v1/orders", body=body)["orderId"]
+
+    def modify_price(self, order_id: str, price: float) -> str:
+        """US orders: price-only modification (spec). Returns the (possibly new) order id."""
+        res = self._req("POST", f"/api/v1/orders/{order_id}/modify",
+                        body={"orderType": "LIMIT", "price": self.us_price(price)})
+        return (res or {}).get("orderId", order_id)
+
+    def cancel(self, order_id: str) -> None:
+        self._req("POST", f"/api/v1/orders/{order_id}/cancel", body={})
 
     # ------------------------------------------------------------------ orders
     @staticmethod
