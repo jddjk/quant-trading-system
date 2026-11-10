@@ -505,7 +505,11 @@ def _sync(broker_name, strategy, execute, budget, policy, broker, now_ok, sleepe
     br = broker or make_broker(broker_name)
     held, managed, cash, excl = _view(br, st, budget, mode)
     if mode == "sub" and cash <= 0 and not managed:
-        raise SystemExit("no budget: arm first (qts broker arm ... ) or pass --budget for a dry run")
+        others = [n for n, _ in armed_strategies(broker_name) if n != strategy]
+        raise SystemExit(f"{strategy} is not armed on {broker_name}"
+                         + (f" (armed: {', '.join(others)}; add --strategy {others[0]})" if others else
+                            " and nothing else is. Arm first: in the dashboard (My real account -> Controls -> Arm), "
+                            "or: python -m qts broker arm --mode full --strategy v7_adaptive_fee --until 2027-05-07"))
     if new:
         st["news_overrides"] = {}               # a new weekly decision replaces news-driven changes
     for t, o in (st.get("news_overrides") or {}).items():

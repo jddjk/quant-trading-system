@@ -138,7 +138,8 @@ def main(argv=None):
     br = sub.add_parser("broker", help="execute a strategy in a real broker account (docs/TOSS_SETUP.md)")
     br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold", "news-watch", "news-stream", "settings"])
     br.add_argument("--broker", default="toss", choices=["toss", "alpaca"])
-    br.add_argument("--strategy", default="v5_deep_100")
+    br.add_argument("--strategy", default=None,
+                    help="default: the strategy currently armed on this broker (else v5_deep_100)")
     br.add_argument("--budget", type=float, default=None, help="USD the system may manage (arm / dry-run plan)")
     br.add_argument("--policy", default="kr_retail_basic", help="instrument policy (qts/brokers/policy.py)")
     br.add_argument("--until", default=None, help="arm: last date live orders are allowed (YYYY-MM-DD)")
@@ -228,6 +229,16 @@ def main(argv=None):
         _regime()
     elif a.cmd == "broker":
         from .brokers import live
+        if a.strategy is None:                   # follow the armed strategy (e.g. after switching in the dashboard)
+            armed_now = live.armed_strategies(a.broker)
+            if a.action == "arm":
+                a.strategy = "v5_deep_100"
+            elif armed_now:
+                a.strategy = armed_now[0][0]
+                if a.action in ("status", "plan", "sync", "guard", "liquidate", "disarm"):
+                    print(f"(armed strategy: {a.strategy})")
+            else:
+                a.strategy = "v5_deep_100"
         if a.action == "status":
             live.status(a.broker, a.strategy)
         elif a.action == "plan":
