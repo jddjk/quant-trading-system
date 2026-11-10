@@ -276,3 +276,44 @@ def test_stale_preview_ignored_newer_accepted(monkeypatch, iso):
         d / "latest.csv", index=False)
     assert live._preview_targets("s", "2026-11-10") is None
     assert live._preview_targets("s", "2026-11-06") == ({"AMD": 1.0}, "2026-11-09")
+
+
+# ----------------------------------------------------------------------------- repeated / concurrent runs
+def test_repeated_sync_does_not_churn(monkeypatch):
+    br = SmartFake(held={}, cash=10_000.0)
+    arm_full(br)
+    monkeypatch.setattr(live, "load_targets", targets({"AMD": 0.5, "NVDA": 0.5}))
+    live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP)       # weekly decision
+    n = len(br.orders)
+    for _ in range(3):                                                                 # same decision again
+        live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP)
+    assert len(br.orders) == n                                     # 1st repeat = maintenance (nothing to do), then skipped
+    br.cash += 3_000                                                                   # deposit the same day
+    r = live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP)
+    assert r.get("skipped") and len(br.orders) == n                # once-a-day rule ...
+    live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP, force=True)
+    assert len(br.orders) > n                                       # ... unless forced
+
+
+def test_tiny_maintenance_orders_skipped(monkeypatch):
+    br = SmartFake(held={}, cash=10_000.0)
+    arm_full(br)
+    monkeypatch.setattr(live, "load_targets", targets({"AMD": 0.5, "NVDA": 0.5}))
+    live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP)
+    br.cash += 400                                                  # 4% surplus -> invested, $196 per name: sent
+    br.held["AMD"] -= 0.1                                           # $10 drift: far below 0.25% of NAV
+    p = live.sync("fake", "s", execute=False, broker=br, now_ok=ok)
+    assert all(abs(o["qty"] * o["est_price"]) >= 0.0025 * 10_000 for o in p["orders"])
+
+
+def test_concurrent_run_is_refused(monkeypatch, iso):
+    br = SmartFake(held={}, cash=10_000.0)
+    arm_full(br)
+    monkeypatch.setattr(live, "load_targets", targets({"AMD": 0.5, "NVDA": 0.5}))
+    with live._Lock("fake"):
+        with pytest.raises(SystemExit, match="another QTS run"):
+            live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP)
+    assert not br.orders
+    live.sync("fake", "s", execute=False, broker=br, now_ok=ok)    # dry runs never need the lock
+    live.sync("fake", "s", execute=True, broker=br, now_ok=ok, sleeper=NOSLEEP)
+    assert br.orders and not (iso / "state" / "fake.lock").exists()

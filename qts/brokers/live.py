@@ -38,6 +38,7 @@ from .sync import last_prices, last_regular_close, load_targets
 STATE_DIR = ROOT / "broker_state"
 LOG_DIR = ROOT / "broker_log"
 MIN_ORDER_USD = 5.0
+MAINT_MIN_FRAC = 0.0025      # maintenance orders below 0.25% of the account are skipped
 MAX_ORDER_FRAC = float(os.environ.get("QTS_MAX_ORDER_FRAC", 0.15))
 MAX_TURNOVER = float(os.environ.get("QTS_MAX_TURNOVER", 0.60))
 PRICE_TOLERANCE = 0.08
@@ -148,6 +149,7 @@ def plan(targets: dict[str, float], managed: dict[str, float], cash: float, pric
                 if q > 0:
                     buys.append(Order(t, q, p, "buy"))
     else:
+        min_m = max(MIN_ORDER_USD, MAINT_MIN_FRAC * nav)          # no tiny maintenance orders (commission, churn)
         if surplus < -max(0.01 * nav, 50.0):                     # cash deficit: trim, overweights first
             need = -surplus
             over = {t: -d for t, (d, p, h) in diffs.items() if d < 0}
@@ -156,12 +158,12 @@ def plan(targets: dict[str, float], managed: dict[str, float], cash: float, pric
             for t, v in pool.items():
                 d, p, h = diffs[t]
                 q = rnd(min(h, need * v / tot / p)) if tot > 0 else 0
-                if q * p >= MIN_ORDER_USD:
+                if q * p >= min_m:
                     sells.append(Order(t, -q, p, "raise cash"))
             notes.append(f"cash deficit ${need:,.2f}: trimming positions")
         invest_all = surplus > max(surplus_threshold * nav, 50.0)
         for t, (diff, p, have) in diffs.items():
-            if diff >= MIN_ORDER_USD and (invest_all or diff >= band * nav):
+            if diff >= min_m and (invest_all or diff >= band * nav):
                 q = rnd(diff / p)
                 if q > 0:
                     buys.append(Order(t, q, p, "invest cash" if invest_all else "top up"))
@@ -416,8 +418,46 @@ def _execute(br: Broker, orders: list[Order], st: dict, broker_name: str, strate
         print(f"  {o.side.upper():4s} {o.ticker:6s} qty {filled_q:.6f} ~${filled_amt:,.2f}")
 
 
+LOCK_STALE_H = 3.0
+
+
+class _Lock:
+    """One trading run per broker account at a time (autopilot vs. a manual command started together)."""
+    def __init__(self, broker_name: str):
+        self.p = STATE_DIR / f"{broker_name}.lock"
+
+    def __enter__(self):
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        if self.p.exists():
+            age_h = (datetime.now().timestamp() - self.p.stat().st_mtime) / 3600
+            if age_h < LOCK_STALE_H:
+                raise SystemExit(f"another QTS run is trading this account right now (started {age_h * 60:.0f} min ago:"
+                                 f" {self.p.read_text().strip()}). Nothing sent; try again later.")
+            self.p.unlink()                                       # left behind by a crash
+        fd = os.open(self.p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.write(fd, f"pid {os.getpid()} at {datetime.now():%Y-%m-%d %H:%M}".encode())
+        os.close(fd)
+        return self
+
+    def __exit__(self, *exc):
+        try:
+            self.p.unlink()
+        except FileNotFoundError:
+            pass
+
+
 def sync(broker_name: str, strategy: str, execute: bool = False, budget: float | None = None,
-         policy: str = "kr_retail_basic", broker: Broker | None = None, now_ok=None, sleeper=None) -> dict:
+         policy: str = "kr_retail_basic", broker: Broker | None = None, now_ok=None, sleeper=None,
+         force: bool = False) -> dict:
+    """Plan (dry run) or execute. Safe to call repeatedly: a weekly decision is executed once, maintenance
+    trades at most once a day (unless force), and two runs never trade the same account at the same time."""
+    if not execute:
+        return _sync(broker_name, strategy, False, budget, policy, broker, now_ok, sleeper, force)
+    with _Lock(broker_name):
+        return _sync(broker_name, strategy, True, budget, policy, broker, now_ok, sleeper, force)
+
+
+def _sync(broker_name, strategy, execute, budget, policy, broker, now_ok, sleeper, force) -> dict:
     st = load_state(broker_name, strategy)
     armed = st.get("armed")
     mode = _mode(st)
@@ -430,6 +470,10 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
         kind, targets_raw, decided = "rebalance", dict(tg["targets"]), tg["decided"]
     elif st.get("last_targets"):
         kind, targets_raw, decided = "maintain", dict(st["last_targets"]), st.get("last_decision")
+        if execute and not force and st.get("last_maintain") == str(date.today()):
+            print(f"[{strategy}] no new weekly decision, and today's maintenance already ran: nothing to do. "
+                  f"(Use --force after a deposit/withdrawal to act again today; `qts broker plan` only shows.)")
+            return {"orders": [], "skipped": "maintenance already ran today"}
     elif preview:                               # first start between weekly decisions: use today's preview
         kind, targets_raw, decided = "rebalance", dict(preview[0]), f"preview {preview[1]}"
         tg = dict(tg, targets=preview[0], decided=decided)
@@ -515,7 +559,9 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
             st["last_targets"], st["last_decision"] = tg["targets"], tg["decided"]
             st["adopted"] = st.get("adopted") or mode == "full"
             st["guard"] = {}
-            save_state(broker_name, strategy, st)
+        if kind in ("maintain", "guarded"):
+            st["last_maintain"] = str(date.today())
+        save_state(broker_name, strategy, st)
         return plan_rec
     if session is None:
         raise SystemExit(f"not sending: {why_s}")
@@ -541,6 +587,8 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
     (STATE_DIR / f"{broker_name}__{strategy}__last_plan.json").write_text(json.dumps(plan_rec, indent=1, default=str))
     if new:
         st["last_targets"], st["last_decision"] = tg["targets"], tg["decided"]
+    if kind in ("maintain", "guarded"):
+        st["last_maintain"] = str(date.today())
     st["adopted"] = st.get("adopted") or mode == "full"
     save_state(broker_name, strategy, st)
     log(dict(action="synced", strategy=strategy, decided=decided, kind=kind))
@@ -548,6 +596,11 @@ def sync(broker_name: str, strategy: str, execute: bool = False, budget: float |
 
 
 def liquidate(broker_name: str, strategy: str, confirm=input, broker: Broker | None = None, now_ok=None, sleeper=None):
+    with _Lock(broker_name):
+        return _liquidate(broker_name, strategy, confirm, broker, now_ok, sleeper)
+
+
+def _liquidate(broker_name, strategy, confirm, broker, now_ok, sleeper):
     st = load_state(broker_name, strategy)
     mode = _mode(st)
     br = broker or make_broker(broker_name)
@@ -612,6 +665,18 @@ def guard(broker_name: str, strategy: str, broker: Broker | None = None, now_ok=
     if session is None:
         log(dict(action="guard_wait", strategy=strategy, drop=drop, why=why))
         return dict(rec, why=f"drop {drop:.1%} but no tradable session now ({why})")
+    try:
+        lock = _Lock(broker_name).__enter__()
+    except SystemExit as e:
+        return dict(rec, why=str(e))
+    try:
+        return _guard_sell(br, st, armed, managed, px, ref, drop, session, broker_name, strategy, mode, sleeper, rec)
+    finally:
+        lock.__exit__()
+
+
+def _guard_sell(br, st, armed, managed, px, ref, drop, session, broker_name, strategy, mode, sleeper, rec):
+    today = str(date.today())
     keep = float(armed.get("guard_keep", 0.5))
     rnd = (lambda q: q) if session == "regular" else (lambda q: float(np.floor(q)))
     orders = [Order(t, -rnd(q * (1 - keep)), px.get(t) or ref.get(t), "gap guard") for t, q in managed.items()]

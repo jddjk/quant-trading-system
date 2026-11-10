@@ -143,6 +143,8 @@ def main(argv=None):
     br.add_argument("--policy", default="kr_retail_basic", help="instrument policy (qts/brokers/policy.py)")
     br.add_argument("--until", default=None, help="arm: last date live orders are allowed (YYYY-MM-DD)")
     br.add_argument("--execute", action="store_true", help="sync: actually send orders (default: dry run)")
+    br.add_argument("--force", action="store_true",
+                    help="sync: run maintenance again today (e.g. right after a deposit); normally once a day")
     br.add_argument("--mode", default="sub", choices=["sub", "full"],
                     help="arm: 'full' manages the whole US-stock side of the account (sells unwanted holdings); "
                          "'sub' trades only a --budget sub-account")
@@ -237,7 +239,7 @@ def main(argv=None):
         elif a.action == "disarm":
             live.disarm(a.broker, a.strategy)
         elif a.action == "sync":
-            live.sync(a.broker, a.strategy, execute=a.execute, budget=a.budget, policy=a.policy)
+            live.sync(a.broker, a.strategy, execute=a.execute, budget=a.budget, policy=a.policy, force=a.force)
         elif a.action == "liquidate":
             live.liquidate(a.broker, a.strategy)
         elif a.action == "hold":

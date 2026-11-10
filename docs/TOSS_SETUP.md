@@ -186,6 +186,22 @@ score each headline as good or bad news, and nudge the expected return. A name w
 * The news effect is small on purpose, and it is **not backtested**: no free archive of past news exists. Judge it
   by the paper account `v6_adaptive_100` over the coming months.
 
+## Should I run `broker sync --execute` myself?
+
+Usually no; the autopilot does it every weekday. Running it again is safe, but rarely useful:
+* A weekly decision is executed **once**. Repeating the command doesn't trade it again.
+* Between decisions, maintenance runs **at most once a day**. A second run the same day prints "nothing to do"
+  and sends nothing.
+* Maintenance never sends orders below 0.25% of the account, and only tops up a position that is more than 2% of
+  the account below target. Small price drifts don't cause trades.
+* Two runs can't trade at the same time (autopilot and your command): the second one stops before sending.
+
+When to run it yourself:
+* **To look** (any time, sends nothing): `.venv\Scripts\python -m qts broker plan`, or the dashboard.
+* **After a deposit or withdrawal**, to act today instead of tomorrow:
+  `.venv\Scripts\python -m qts broker sync --execute --force`.
+* **The autopilot missed a day** (PC off): `.venv\Scripts\python -m qts broker sync --execute`.
+
 ## Emergency controls
 
 | Want to... | Do |
