@@ -9,3 +9,4 @@ broker_log/
 KILL_SWITCH
 _raw.pkl
 .venv/
+previews/

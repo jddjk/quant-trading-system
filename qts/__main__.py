@@ -111,6 +111,10 @@ def main(argv=None):
     p.add_argument("--strategy", action="append", default=[], help="repeatable; default: paper/ACTIVE")
     p.add_argument("--cache-hours", type=float, default=0.0, help="reuse cached data younger than this")
     sub.add_parser("regime", help="print today's regime diagnostics")
+    pv = sub.add_parser("preview", help="daily candidate ranking from the latest close (read-only)")
+    pv.add_argument("--strategy", action="append", default=[], help="repeatable; default v5_deep_100")
+    pv.add_argument("--top", type=int, default=25)
+    pv.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     g = sub.add_parser("gui", help="open the dashboard in your browser (http://localhost:8501)")
     g.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     g.add_argument("--port", type=int, default=8501)
@@ -133,7 +137,7 @@ def main(argv=None):
     br.add_argument("--execute", action="store_true", help="sync: actually send orders (default: dry run)")
     br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
-    if a.cmd in ("autopilot", "broker", "gui"):   # local runs keep their own accounts, separate from the repository's
+    if a.cmd in ("autopilot", "broker", "gui", "preview"):   # local runs keep their own accounts, separate from the repository's
         import os
         from pathlib import Path
         os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))
@@ -150,6 +154,9 @@ def main(argv=None):
             _live(a.watch)
         else:
             _paper(a.strategy, a.cache_hours)
+    elif a.cmd == "preview":
+        from .paper.preview import preview
+        preview(a.strategy or ["v5_deep_100"], top=a.top)
     elif a.cmd == "gui":
         import subprocess
         from pathlib import Path

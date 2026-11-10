@@ -88,6 +88,14 @@ def final_report(root: Path, until: date, log):
     log.info(f"final report written: {out}")
 
 
+def preview_step(strategies: list[str], log) -> None:
+    """After each daily update: refresh the candidate preview (read-only) for the dashboard."""
+    args = ["preview"] + sum((["--strategy", s] for s in strategies), [])
+    cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+    p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+    log.info("candidate preview " + ("updated" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-300:]}"))
+
+
 def broker_step(broker: str, strategy: str, log) -> bool:
     """Execute today's pending decision in the real account (only does anything when armed & a decision exists)."""
     args = ["broker", "sync", "--broker", broker, "--strategy", strategy, "--execute"]
@@ -101,7 +109,7 @@ def broker_step(broker: str, strategy: str, log) -> bool:
 
 
 def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), clock=None, sleeper=time.sleep,
-        broker: tuple | None = None):
+        broker: tuple | None = None, preview: list[str] | None = None):
     from .config import ROOT
     clock = clock or (lambda: datetime.now(NY))
     (ROOT / "logs").mkdir(parents=True, exist_ok=True)
@@ -119,7 +127,9 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         log.info(f"Broker step: {broker[1]} -> {broker[0]} every weekday at {broker[2][0]:02d}:{broker[2][1]:02d} "
                  f"New York (sends orders only while armed: `qts broker arm`)")
     keep_awake(log)
-    daily_step(strategies, log)                         # initialise / catch up now
+    pv = preview if preview is not None else ([broker[1]] if broker else ["v5_deep_100"])
+    if daily_step(strategies, log) and pv:              # initialise / catch up now
+        preview_step(pv, log)
     while True:
         events = [(next_run(clock(), at), "paper")]
         if broker:
@@ -132,7 +142,8 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         while clock() < target:                         # wall-clock polling: survives sleep/hibernate
             sleeper(min(60.0, max(1.0, (target - clock()).total_seconds())))
         if kind == "paper":
-            daily_step(strategies, log)
+            if daily_step(strategies, log) and pv:
+                preview_step(pv, log)
         else:
             broker_step(broker[0], broker[1], log)
     final_report(ROOT, until, log)

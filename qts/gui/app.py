@@ -185,7 +185,22 @@ with tab_hold:
 
 # ----------------------------------------------------------------------------- candidates
 with tab_cand:
-    if cands is None:
+    pv_path = ROOT / "previews" / acct / "latest.csv"
+    src = "Latest decision (what the account traded)"
+    if pv_path.exists():
+        src = st.radio("Show", ["Daily preview (latest close, for the next session)", src], horizontal=True)
+    if src.startswith("Daily preview"):
+        pv = csv(pv_path)
+        st.caption(f"As of the {pv['as_of_close'].iloc[0]} close. Read-only preview: the account trades only on "
+                   f"its weekly rebalance days. 'would hold' = weight it would target if it rebalanced now.")
+        show = pv[["rank", "ticker", "currently_held", "p_top", "p_bottom", "mu", "cvar", "would_hold_weight",
+                   "signals"]].rename(columns={"p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)",
+                                               "mu": "E[20d excess]", "cvar": "CVaR 20%",
+                                               "would_hold_weight": "would hold", "signals": "why"})
+        st.dataframe(show.style.format({"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}",
+                                        "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "would hold": "{:.1%}"}),
+                     use_container_width=True, height=700, hide_index=True)
+    elif cands is None:
         st.info("The full candidate list appears after the next decision made with this version.")
     else:
         pol_name = st.selectbox("Instrument policy for the status column", list(POLICIES), index=0)
