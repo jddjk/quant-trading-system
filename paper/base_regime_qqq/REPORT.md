@@ -2,10 +2,10 @@
 
 Baseline: QQQ for the equity sleeve, same regime bands (regime engine only).
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-06 |
-**Trading days:** 1 | **Fingerprint:** `fdbb15da9ea0529d`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-09 |
+**Trading days:** 2 | **Fingerprint:** `fdbb15da9ea0529d`
 
-**NAV: $100,000.00 (+0.00%)** | Cash $100,000.00
+**NAV: $101,173.93 (+1.17%)** | Cash $14,991.42
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -21,17 +21,21 @@ _Needs at least 3 trading days._
 
 ## Regime: **TRANSITION**
 
-* Triggers: VIX > 25; VIX term inversion; BOCPD changepoint + falling market
-* VIX 25.6, VIX/VIX3M 1.04, SPY vs 200d +1.1%,
-  BOCPD short-run prob 0.98, shift (Mahalanobis^2) 10.1
+* Triggers: BOCPD changepoint + falling market
+* VIX 19.9, VIX/VIX3M 0.96, SPY vs 200d +3.4%,
+  BOCPD short-run prob 0.97, shift (Mahalanobis^2) 11.5
 * Model trained through: n/a (no model)
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| (cash only) | | | |
+| QQQ | 75.456 | $679.35 | 50.7% |
+| IEF | 152.157 | $91.80 | 13.8% |
+| TLT | 127.644 | $81.96 | 10.3% |
+| SHY | 85.753 | $81.59 | 6.9% |
+| LQD | 33.394 | $104.67 | 3.5% |
 
 ## Orders queued for next open
 
-QQQ 50.0%, IEF 14.0%, TLT 10.5%, SHY 7.0%, LQD 3.5%
+none

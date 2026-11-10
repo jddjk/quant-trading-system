@@ -2,10 +2,10 @@
 
 RISK TIER 1: 70% ML stock book + 30% in 2x leveraged theme ETFs (up to 5 themes, trend-filtered). Max gross exposure ~130% without a margin account.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-06 |
-**Trading days:** 1 | **Fingerprint:** `78dfbffa67412fba`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-09 |
+**Trading days:** 2 | **Fingerprint:** `78dfbffa67412fba`
 
-**NAV: $100,000.00 (+0.00%)** | Cash $100,000.00
+**NAV: $101,968.75 (+1.97%)** | Cash $-25.23
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -21,17 +21,36 @@ _Needs at least 3 trading days._
 
 ## Regime: **TRANSITION**
 
-* Triggers: VIX > 25; VIX term inversion; BOCPD changepoint + falling market
-* VIX 25.6, VIX/VIX3M 1.04, SPY vs 200d +1.1%,
-  BOCPD short-run prob 0.98, shift (Mahalanobis^2) 10.1
+* Triggers: BOCPD changepoint + falling market
+* VIX 19.9, VIX/VIX3M 0.96, SPY vs 200d +3.4%,
+  BOCPD short-run prob 0.97, shift (Mahalanobis^2) 11.5
 * Model trained through: 2026-10-01
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| (cash only) | | | |
+| SHY | 171.506 | $81.59 | 13.7% |
+| SNOW | 20.654 | $291.14 | 5.9% |
+| QBTS | 523.791 | $11.47 | 5.9% |
+| PANW | 17.899 | $330.89 | 5.8% |
+| ZS | 29.692 | $199.04 | 5.8% |
+| COP | 42.535 | $134.47 | 5.6% |
+| ADBE | 22.978 | $237.32 | 5.3% |
+| ON | 78.088 | $69.11 | 5.3% |
+| DRN | 483.515 | $10.53 | 5.0% |
+| CL | 51.414 | $97.94 | 4.9% |
+| DDOG | 28.013 | $179.62 | 4.9% |
+| LULU | 44.667 | $112.53 | 4.9% |
+| MRK | 33.700 | $148.76 | 4.9% |
+| REGN | 5.421 | $919.96 | 4.9% |
+| FAS | 27.623 | $175.62 | 4.8% |
+| CURE | 23.406 | $176.05 | 4.0% |
+| LMT | 5.929 | $588.19 | 3.4% |
+| LABU | 9.625 | $245.11 | 2.3% |
+| META | 2.113 | $641.37 | 1.3% |
+| MU | 1.663 | $733.15 | 1.2% |
 
 ## Orders queued for next open
 
-SHY 14.0%, ZS 5.9%, SNOW 5.7%, PANW 5.7%, COP 5.7%, QBTS 5.6%, ADBE 5.5%, DRN 5.0%, REGN 5.0%, DDOG 5.0%, CL 5.0%, ON 5.0%, MRK 5.0%, LULU 5.0%, FAS 4.8%, CURE 4.0%, LMT 3.4%, LABU 2.2%, META 1.3%, MU 1.2%
+none

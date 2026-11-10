@@ -3,28 +3,24 @@
   "start_date": "2026-11-06",
   "fingerprint": "e462bfa3e5ff0d9e",
   "strategy": "v4_risk3_300",
-  "last_processed": "2026-11-06"
+  "last_processed": "2026-11-09"
  },
  "engine": {
   "portfolio": {
-   "cash": 100000.0,
-   "shares": {},
+   "cash": -50.04778517315572,
+   "shares": {
+    "LABU": 48.12361071666572,
+    "CURE": 117.03043954887706,
+    "FAS": 138.11528166675075,
+    "SHY": 245.00797100250506,
+    "DRN": 2417.575298957992
+   },
    "dry_powder": 0.0
   },
-  "pending": {
-   "targets": {
-    "CURE": 0.19994651311222764,
-    "LABU": 0.11028728632853471,
-    "FAS": 0.23954714789476764,
-    "DRN": 0.25021905266447003,
-    "SHY": 0.19999999999999996
-   },
-   "decided": "2026-11-06",
-   "reason": "regime escalated to transition"
-  },
+  "pending": null,
   "last_rebal_pos": 4237,
   "last_level": 1,
-  "prev_nav": 100000.0
+  "prev_nav": 102051.811507927
  },
  "strategy": {
   "calibrator": {
