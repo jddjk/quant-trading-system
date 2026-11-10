@@ -91,8 +91,65 @@ else:
         ks.write_text("set from dashboard")
         st.rerun()
 
-tab_real, tab_over, tab_hold, tab_cand, tab_orders, tab_all = st.tabs(
-    ["My real account", "Simulation overview", "Holdings & reasons", "Candidates", "Orders & trades", "All accounts"])
+tab_real, tab_look, tab_over, tab_hold, tab_cand, tab_orders, tab_all = st.tabs(
+    ["My real account", "Ticker lookup & what-if", "Simulation overview", "Holdings & reasons", "Candidates",
+     "Orders & trades", "All accounts"])
+
+# ----------------------------------------------------------------------------- lookup / what-if
+with tab_look:
+    from qts.paper.lookup import lookup, ranking, what_if
+    st.caption(f"Strategy: **{acct}** (change it in the sidebar). The model ranks stocks against each other for the "
+               "next 20 trading days and rebalances weekly; it has no target prices.")
+    st.subheader("Look up a ticker")
+    tk = st.text_input("Ticker", "", key="look-t", placeholder="e.g. NVDA").strip().upper()
+    if tk:
+        r = lookup(tk, acct)
+        if not r["found"]:
+            st.warning(f"{tk}: {r['why']}")
+        else:
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Rank", f"{r['rank']} / {r['of']}")
+            c2.metric("P(top 20%)", f"{r['p_top']:.0%}", f"P(bottom 20%) {r['p_bottom']:.0%}", delta_color="off")
+            c3.metric("Expected 20-day vs average stock", f"{r['mu']:+.2%}")
+            if r["low"] is not None:
+                c4.metric("Likely range (~80%)", f"{r['low']:+.1%} .. {r['high']:+.1%}")
+            st.write(f"**{r['verdict']}** - {r['lean']}. Theme: {r['theme'] or '-'}. Bad-case loss (CVaR 20%): "
+                     f"{r['cvar']:.1%}.")
+            if r["signals"]:
+                st.write(f"Why: {r['signals']}")
+            extra = []
+            if "flow" in r:
+                extra.append(f"sector flow {float(r['flow']):+.2f}")
+            if "news" in r:
+                extra.append(f"news {float(r['news']):+.2f} from {int(r.get('news_n', 0))} articles"
+                             + (f" - \"{r['news_headline']}\"" if r.get("news_headline") else ""))
+            if extra:
+                st.write("; ".join(extra))
+            st.caption(f"Source: {r['source']}. 'vs average stock' means relative to the other stocks in the list, "
+                       "not an absolute price forecast.")
+    st.subheader("What if the account had more (or less) money?")
+    st.caption("The model's weights don't depend on account size, so more money means the same stocks in the same "
+               "proportions, just more shares (and less rounding).")
+    cap = st.number_input("Account size (USD)", 100.0, 1e8, 50_000.0, 1000.0, key="wi-cap")
+    frac = st.checkbox("Fractional shares (Toss: regular session only)", True, key="wi-frac")
+    snap_rows = (st.session_state.get("real-snap") or {}).get("rows") or []
+    cmp_real = st.checkbox("Compare with my real holdings (load 'My real account' first)", False, key="wi-cmp",
+                           disabled=not snap_rows)
+    if st.button("Calculate", key="wi-go"):
+        try:
+            df_r, _ = ranking(acct)
+            names = tuple(sorted(set(df_r.index[df_r["weight"].fillna(0) > 0]) |
+                                 {x["symbol"] for x in snap_rows})) if df_r is not None else ()
+            px = last_prices(names).to_dict() if names else {}
+            held = {x["symbol"]: x["quantity"] for x in snap_rows} if cmp_real else None
+            tbl, meta = what_if(cap, acct, px, fractional=frac, held=held)
+            st.write(f"{meta['names']} stocks, ${meta['invested']:,.0f} invested, ${meta['cash']:,.0f} cash "
+                     f"(from the {meta['source']}).")
+            st.dataframe(tbl.style.format({"weight": "{:.1%}", "price": "{:,.2f}", "shares": "{:.4g}",
+                                           "value": "${:,.0f}", "now": "{:.4g}", "trade": "{:+.4g}"}, na_rep="-"),
+                         use_container_width=True, hide_index=True)
+        except Exception as e:
+            st.error(str(e))
 
 # ----------------------------------------------------------------------------- real account
 with tab_real:

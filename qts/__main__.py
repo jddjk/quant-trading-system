@@ -115,6 +115,11 @@ def main(argv=None):
     pv.add_argument("--strategy", action="append", default=[], help="repeatable; default v5_deep_100")
     pv.add_argument("--top", type=int, default=25)
     pv.add_argument("--home", default=None, help="data folder (default ~/QTS)")
+    lk = sub.add_parser("lookup", help="a ticker's rank and up/down odds; or --capital USD for a what-if portfolio")
+    lk.add_argument("tickers", nargs="*")
+    lk.add_argument("--strategy", default="v5_deep_100")
+    lk.add_argument("--capital", type=float, default=None, help="show the portfolio the model would hold with this USD")
+    lk.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     nw = sub.add_parser("news", help="news sentiment for tickers (read-only check of the news sources)")
     nw.add_argument("tickers", nargs="+")
     nw.add_argument("--days", type=int, default=7)
@@ -151,7 +156,7 @@ def main(argv=None):
     br.add_argument("--guard-keep", type=float, default=50.0, help="arm: %% of holdings kept when the guard fires")
     br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
-    if a.cmd in ("autopilot", "broker", "gui", "preview"):   # local runs keep their own accounts, separate from the repository's
+    if a.cmd in ("autopilot", "broker", "gui", "preview", "lookup"):   # local runs keep their own accounts, separate from the repository's
         import os
         from pathlib import Path
         os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))
@@ -171,6 +176,27 @@ def main(argv=None):
     elif a.cmd == "preview":
         from .paper.preview import preview
         preview(a.strategy or ["v5_deep_100"], top=a.top)
+    elif a.cmd == "lookup":
+        from .paper.lookup import lookup, what_if
+        for t in a.tickers:
+            r = lookup(t, a.strategy)
+            if not r["found"]:
+                print(f"{r['ticker']}: {r['why']}")
+                continue
+            print(f"\n{r['ticker']} ({r['theme']}) rank {r['rank']}/{r['of']} [{r['source']}]")
+            print(f"  P(top 20%) {r['p_top']:.0%}  P(bottom 20%) {r['p_bottom']:.0%}  -> {r['lean']}")
+            rng = f", likely range {r['low']:+.1%} .. {r['high']:+.1%}" if r["low"] is not None else ""
+            print(f"  expected 20-day return vs the average stock {r['mu']:+.2%}{rng}")
+            print(f"  {r['verdict']}")
+            if r["signals"]:
+                print(f"  why: {r['signals']}")
+            if "news" in r:
+                print(f"  news {float(r['news']):+.2f} ({int(r.get('news_n', 0))} articles) {r.get('news_headline', '')}")
+        if a.capital:
+            tbl, m = what_if(a.capital, a.strategy)
+            print(f"\nWith ${a.capital:,.0f}: {m['names']} stocks, ${m['invested']:,.0f} invested, "
+                  f"${m['cash']:,.0f} cash ({m['source']})")
+            print(tbl.to_string(index=False, float_format=lambda x: f"{x:,.4g}"))
     elif a.cmd == "news":
         from .news import news_scores
         for t, v in news_scores([x.upper() for x in a.tickers], days=a.days, cache=False).items():
