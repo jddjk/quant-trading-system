@@ -148,6 +148,43 @@ def news_step(broker: str, strategy: str, log) -> None:
             log.info("  " + line)
 
 
+class StreamSupervisor:
+    """Keeps `qts broker news-stream` running while the news watch + stream are enabled and Alpaca keys exist."""
+    def __init__(self, broker: str, log, popen=subprocess.Popen):
+        self.broker, self.log, self.popen, self.proc, self.fails = broker, log, popen, None, 0
+
+    def wanted(self) -> bool:
+        from .fees import settings as _s
+        s = _s()
+        return bool(s.get("news_watch") and s.get("news_stream") and os.environ.get("APCA_API_KEY_ID")
+                    and os.environ.get("APCA_API_SECRET_KEY"))
+
+    def tick(self):
+        if not self.wanted():
+            if self.proc and self.proc.poll() is None:
+                self.proc.terminate()
+                self.log.info("news stream stopped (turned off)")
+            self.proc = None
+            return
+        if self.proc is not None and self.proc.poll() is None:
+            return
+        if self.proc is not None:
+            self.fails += 1
+            self.log.info(f"news stream exited (code {self.proc.returncode}); restarting")
+        if self.fails > 20:
+            return
+        from .config import ROOT
+        cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+        out = open(ROOT / "logs" / "newsstream.out", "a")
+        self.proc = self.popen(_cmd(["broker", "news-stream", "--broker", self.broker]), stdout=out,
+                               stderr=subprocess.STDOUT, env=os.environ.copy(), cwd=cwd)
+        self.log.info("news stream started (real-time headlines -> news watch)")
+
+    def stop(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+
+
 def next_guard(now: datetime, every_min: int = 30) -> datetime:
     m = (now.minute // every_min + 1) * every_min
     return now.replace(minute=0, second=0, microsecond=0) + timedelta(minutes=m)
@@ -190,6 +227,9 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         return ss, (preview if preview is not None else [b[1]]), b
 
     strategies, pv, broker_now = cur()
+    sup = StreamSupervisor(broker[0], log) if broker else None
+    if sup:
+        sup.tick()
     if daily_step(strategies, log) and pv:              # initialise / catch up now
         preview_step(pv, log)
     while True:
@@ -211,6 +251,8 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
                      f"({target.astimezone():%a %H:%M} local time)")
         while clock() < target:                         # wall-clock polling: survives sleep/hibernate
             sleeper(min(60.0, max(1.0, (target - clock()).total_seconds())))
+            if sup:
+                sup.tick()                              # keep the real-time news stream alive
         if kind == "paper":
             if daily_step(strategies, log) and pv:
                 preview_step(pv, log)
@@ -222,5 +264,7 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
             news_step(broker_now[0], broker_now[1], log)
         else:
             broker_step(broker_now[0], broker_now[1], log)
+    if sup:
+        sup.stop()
     final_report(ROOT, until, log)
     log.info("autopilot finished.")

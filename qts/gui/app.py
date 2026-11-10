@@ -261,11 +261,32 @@ with tab_real:
                            key="set-watch", help="Checks holdings and top candidates every 15 minutes while the "
                                                  "autopilot runs; trades only in allowed sessions and only when "
                                                  "the news moves the expected return by more than the fees.")
+        has_apca = bool(os.environ.get("APCA_API_KEY_ID") and os.environ.get("APCA_API_SECRET_KEY"))
+        nstream = st.toggle("Real-time news stream (Alpaca / Benzinga, seconds)", bool(cs.get("news_stream", True)),
+                            key="set-stream", disabled=not has_apca,
+                            help="Needs a free Alpaca account key (APCA_API_KEY_ID / APCA_API_SECRET_KEY). Without "
+                                 "it, the news watch checks every 15 minutes.")
+        if not has_apca:
+            st.caption("Real-time stream: no Alpaca key found in this window's environment (docs/TOSS_SETUP.md).")
         comm = st.number_input("Commission per trade (%)", 0.0, 1.0, float(cs["commission_rate"]) * 100, 0.01,
                                key="set-comm", help="`qts broker status` reads your actual Toss rate and fills it in.")
         if st.button("Save settings", key="set-save"):
-            save_settings(news_weight=nw, news_watch=nwatch, commission_rate=comm / 100)
-            st.success("saved")
+            save_settings(news_weight=nw, news_watch=nwatch, news_stream=nstream, commission_rate=comm / 100)
+            st.success("saved (the autopilot picks it up within a minute)")
+        sp, lp = ROOT / "logs" / "newsstream_status.json", ROOT / "logs" / "newsstream.jsonl"
+        if sp.exists():
+            ss = json.loads(sp.read_text())
+            st.write(f"**Stream:** {ss.get('state')} " + " | ".join(f"{k} {v}" for k, v in ss.items() if k != "state"))
+        if lp.exists():
+            recent = [json.loads(x) for x in lp.read_text().splitlines()[-300:] if x.strip()]
+            lags = pd.Series([r["lag_s"] for r in recent if r.get("lag_s") is not None])
+            if len(lags):
+                st.caption(f"Headline delay (publication -> your PC), last {len(lags)}: median {lags.median():.1f}s, "
+                           f"90% within {lags.quantile(0.9):.1f}s")
+            rel = [r for r in recent if r.get("relevant")][-15:]
+            if rel:
+                st.dataframe(pd.DataFrame(rel)[["at", "lag_s", "relevant", "title"]].iloc[::-1],
+                             use_container_width=True, hide_index=True)
 
     with st.expander("Arm / switch strategy" if armed_list else "Arm a strategy", expanded=not armed_list):
         import contextlib

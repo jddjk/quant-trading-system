@@ -224,9 +224,38 @@ The system never trades towards a target price.
   These changes stay until the next weekly decision, so daily maintenance doesn't undo them. Orders go out only
   in allowed sessions (with `--sessions extended` also day / pre / after market); news that arrives while
   trading is closed is acted on at the next window.
-* **Speed:** Yahoo and Finnhub publish headlines minutes after release, and the watch checks every 15 minutes, so
-  expect a reaction within about 15-30 minutes. Professional news traders react in milliseconds, so the first
-  price move is usually gone; the watch is about not holding through clearly bad news, not about being first.
+* **Speed:** without the real-time stream, the watch checks every 15 minutes (reaction ~15-30 min). With the
+  stream (below), a few seconds. Professional news traders react in microseconds from inside the exchange, so
+  the very first price move is usually gone either way.
+
+### Real-time news stream (seconds)
+
+Alpaca (a US broker) offers a free market-data account whose news feed (Benzinga) is **pushed** to your PC within
+seconds of publication. QTS only reads news from it; nothing is traded at Alpaca.
+
+1. Sign up at alpaca.markets (free). In the dashboard, use the **Paper** account; it has the same data keys.
+2. Generate an API key (**API Keys → Generate**). Copy the key ID and secret somewhere private.
+3. Command Prompt:
+   ```bash
+   setx APCA_API_KEY_ID "your-key-id"
+   ```
+   ```bash
+   setx APCA_API_SECRET_KEY "your-secret"
+   ```
+4. Update: GitHub Desktop **Pull origin**, then run `scripts\setup_windows.bat` (installs the stream library).
+5. Close and reopen the autopilot and the dashboard windows (so they see the new keys).
+6. Dashboard → My real account → *News & fee settings*: turn on **News watch** and **Real-time news stream**,
+   pick the news weight, *Save settings*.
+7. Optional, to also act in the day / pre / after market: re-arm with *Trading hours: also day / pre / after
+   market* (whole-share limit orders there).
+
+The autopilot then keeps the stream connected (and reconnects it). The same panel shows the stream's state, the
+measured delay of each headline, and the recent headlines about your holdings and candidates. Test it by hand:
+`.venv\Scripts\python -m qts broker news-stream` (Ctrl+C to stop).
+
+End-to-end delay: news publication -> your PC ~1-3 s; scoring < 0.1 s; order to Toss ~0.2-2 s. Orders still
+wait for a trading window (regular session always; day / pre / after market only if armed for them), and the
+fee gate still applies.
 * **News weight:** dashboard → My real account → *News & fee settings* (or
   `qts broker settings --news-weight 2 --news-watch on`). 0 ignores news; 1 is the default; 2 doubles the
   ranking effect, the amount sold on bad news (up to 100%) and bought on good news (up to 6%).

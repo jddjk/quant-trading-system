@@ -39,8 +39,29 @@ def _key(title: str) -> str:
     return re.sub(r"\W+", "", title.lower())[:80]
 
 
+_REF: dict = {}
+
+
+def _ref_close(names) -> dict:
+    """Last regular close, cached per day (the stream path must not wait for a download each headline)."""
+    today = str(date.today())
+    miss = [t for t in names if (today, t) not in _REF]
+    if miss:
+        for t, v in L.last_regular_close(miss).items():
+            _REF[(today, t)] = v
+    return {t: _REF.get((today, t)) for t in names}
+
+
 def watch(broker_name: str, strategy: str, broker=None, now_ok=None, sleeper=None, sources=None,
-          prices=None, ref_close=None) -> dict:
+          prices=None, ref_close=None, only=None, wait_lock_s: float = 0.0) -> dict:
+    """only: restrict to these tickers (the real-time stream passes the tickers a headline names)."""
+    if not settings().get("news_watch"):
+        return {"acted": [], "why": "news watch off"}
+    with L._Lock(broker_name, wait_s=wait_lock_s):
+        return _watch(broker_name, strategy, broker, now_ok, sleeper, sources, prices, ref_close, only)
+
+
+def _watch(broker_name, strategy, broker, now_ok, sleeper, sources, prices, ref_close, only) -> dict:
     cfg = settings()
     if not cfg.get("news_watch"):
         return {"acted": [], "why": "news watch off"}
@@ -59,6 +80,10 @@ def watch(broker_name: str, strategy: str, broker=None, now_ok=None, sleeper=Non
     held, managed, cash, excl = L._view(br, st, None, mode)
     top = [t for t in rk.sort_values("rank").index if t not in excl and t != "SHY"][:15]
     names = sorted((set(managed) | set(top)) - excl)
+    if only is not None:
+        names = [t for t in names if t in set(only)]
+    if not names:
+        return {"acted": [], "why": "not a holding or top candidate"}
     w_news = float(cfg.get("news_weight", 1.0))
     fee = float(cfg.get("commission_rate", 0.0025))
     gate = 2 * fee + 0.005
@@ -74,7 +99,7 @@ def watch(broker_name: str, strategy: str, broker=None, now_ok=None, sleeper=Non
             events[t] = dict(score=float(np.mean(s)), n=len(arts), keys=[_key(a["title"]) for a in arts],
                              headline=max(zip(arts, s), key=lambda x: abs(x[1]))[0]["title"][:160])
     px = prices or (br.prices(names) if hasattr(br, "prices") else {})
-    ref = ref_close or L.last_regular_close(names)
+    ref = ref_close or _ref_close(names)
     nav = cash + sum(q * (px.get(t) or 0) for t, q in managed.items())
     tg = dict(st.get("last_targets") or {})
     ov = st.setdefault("news_overrides", {})
@@ -118,7 +143,7 @@ def watch(broker_name: str, strategy: str, broker=None, now_ok=None, sleeper=Non
         ok, why = now_ok()
         session = "regular" if ok else None
     else:
-        session, why = L.current_session(br, allow_ext)
+        session, why = L.current_session(br, allow_ext, edges_ok=True)
     if session is None:
         for t, ev in events.items():                                # not tradable now: re-evaluate next window
             seen[t] = [k for k in seen[t] if k not in set(ev["keys"])]
@@ -133,11 +158,10 @@ def watch(broker_name: str, strategy: str, broker=None, now_ok=None, sleeper=Non
             orders.append(Order(t, q, p, "news: " + why_t[:120]))
             ov[t] = {"target": round(new_w, 5), "since": str(date.today()), "why": why_t[:160],
                      "decision": st.get("last_decision")}
-    with L._Lock(broker_name):
-        L._execute(br, [o for o in orders if o.qty < 0], st, broker_name, strategy, mode, sleeper=sleeper,
-                   session=session)
-        L._execute(br, [o for o in orders if o.qty > 0], st, broker_name, strategy, mode, sleeper=sleeper,
-                   session=session)
+    L._execute(br, [o for o in orders if o.qty < 0], st, broker_name, strategy, mode, sleeper=sleeper,
+               session=session)
+    L._execute(br, [o for o in orders if o.qty > 0], st, broker_name, strategy, mode, sleeper=sleeper,
+               session=session)
     L.save_state(broker_name, strategy, st)
     L.log(dict(action="news_watch", strategy=strategy, session=session, orders=[o.__dict__ for o in orders]))
     return {"acted": [o.__dict__ for o in orders], "session": session}

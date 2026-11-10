@@ -348,7 +348,7 @@ def disarm(broker_name: str, strategy: str):
 EXT_BUFFER = timedelta(minutes=5)
 
 
-def current_session(br: Broker, allow_extended: bool) -> tuple[str | None, str]:
+def current_session(br: Broker, allow_extended: bool, edges_ok: bool = False) -> tuple[str | None, str]:
     """Return (session name, reason). Regular: 15 min after open .. 65 min before close.
     Extended (opt-in): Toss day market / pre-market / after-market, 5 min inside each edge."""
     if hasattr(br, "sessions"):
@@ -357,6 +357,8 @@ def current_session(br: Broker, allow_extended: bool) -> tuple[str | None, str]:
             now = now or datetime.now(a.tzinfo)
             if name == "regularMarket" and a + OPEN_BUFFER <= now <= b - CLOSE_BUFFER:
                 return "regular", "inside the regular session window"
+            if edges_ok and name == "regularMarket" and a <= now <= b - EXT_BUFFER:
+                return "regularEdge", "regular session edge (whole-share limit orders only)"
             if allow_extended and name != "regularMarket" and a + EXT_BUFFER <= now <= b - EXT_BUFFER:
                 return name, f"inside {name} (extended hours: whole-share limit orders only)"
         return None, ("outside the allowed trading windows" +
@@ -434,11 +436,16 @@ LOCK_STALE_H = 3.0
 
 class _Lock:
     """One trading run per broker account at a time (autopilot vs. a manual command started together)."""
-    def __init__(self, broker_name: str):
+    def __init__(self, broker_name: str, wait_s: float = 0.0):
         self.p = STATE_DIR / f"{broker_name}.lock"
+        self.wait_s = wait_s
 
     def __enter__(self):
+        import time as _t
         STATE_DIR.mkdir(parents=True, exist_ok=True)
+        deadline = _t.time() + self.wait_s
+        while self.p.exists() and _t.time() < deadline:      # e.g. the news stream waiting for a daily sync
+            _t.sleep(2)
         if self.p.exists():
             age_h = (datetime.now().timestamp() - self.p.stat().st_mtime) / 3600
             if age_h < LOCK_STALE_H:

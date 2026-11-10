@@ -13,3 +13,4 @@ jax>=0.4.30
 flax>=0.10
 optax>=0.2
 streamlit>=1.30
+websockets>=12

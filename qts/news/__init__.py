@@ -1,6 +1,8 @@
 """Company news -> sentiment score per ticker, for live decisions and the candidate ranking.
 
 Sources (used in this order, all optional; at least Yahoo works without any key):
+  * Alpaca news (Benzinga)  - set APCA_API_KEY_ID / APCA_API_SECRET_KEY (free account); also streamed in real
+                              time by qts/newsstream.py
   * Finnhub company news   - set FINNHUB_API_KEY (free key at finnhub.io; 60 calls/min)
   * Yahoo Finance news     - via yfinance, no key (about the latest 10-20 headlines per ticker)
 Scoring:
@@ -137,7 +139,23 @@ def _finnhub(ticker: str, days: int) -> list[dict]:
             for a in r.json() or [] if a.get("datetime")]
 
 
-SOURCES = [("finnhub", _finnhub), ("yahoo", lambda t, d: _yahoo(t))]
+def _alpaca(ticker: str, days: int) -> list[dict]:
+    """Alpaca market-data news (Benzinga), same feed as the real-time stream; used as the polling backup."""
+    import requests
+    k, s = os.environ.get("APCA_API_KEY_ID"), os.environ.get("APCA_API_SECRET_KEY")
+    if not k or not s:
+        return []
+    start = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    r = requests.get("https://data.alpaca.markets/v1beta1/news", timeout=20,
+                     headers={"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": s},
+                     params={"symbols": ticker.replace("-", "."), "start": start, "limit": 50, "sort": "desc"})
+    r.raise_for_status()
+    return [dict(title=a.get("headline", ""), summary=a.get("summary", ""), source=a.get("source", "benzinga"),
+                 time=a["created_at"].replace("Z", "+00:00"), url=a.get("url", ""))
+            for a in (r.json() or {}).get("news", []) if a.get("created_at")]
+
+
+SOURCES = [("alpaca", _alpaca), ("finnhub", _finnhub), ("yahoo", lambda t, d: _yahoo(t))]
 
 
 def fetch(ticker: str, days: int = 7, sources=None) -> list[dict]:

@@ -136,7 +136,7 @@ def main(argv=None):
     ap_.add_argument("--broker-strategy", default="v5_deep_100")
     ap_.add_argument("--broker-at", default="10:30", help="New York time of the broker step (default 10:30)")
     br = sub.add_parser("broker", help="execute a strategy in a real broker account (docs/TOSS_SETUP.md)")
-    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold", "news-watch", "settings"])
+    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold", "news-watch", "news-stream", "settings"])
     br.add_argument("--broker", default="toss", choices=["toss", "alpaca"])
     br.add_argument("--strategy", default="v5_deep_100")
     br.add_argument("--budget", type=float, default=None, help="USD the system may manage (arm / dry-run plan)")
@@ -259,6 +259,12 @@ def main(argv=None):
                 print(f"news pending for {', '.join(r['pending'])}: {r.get('why')}")
             elif not r.get("acted"):
                 print(f"news watch: no action ({r.get('why') or 'no material new news'})")
+        elif a.action == "news-stream":
+            from .newsstream import run as stream
+            def cur():
+                st_ = live.armed_strategies(a.broker)
+                return st_[0][0] if st_ else a.strategy
+            stream(a.broker, cur)
         elif a.action == "settings":
             from .fees import save_settings
             s_ = save_settings(news_weight=a.news_weight,

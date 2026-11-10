@@ -6,6 +6,7 @@ settings.json (in the data folder) holds:
                     Toss (/api/v1/commissions) and stores it here.
   news_weight     : multiplier on the news effect (0 = ignore news, 1 = default, 2 = twice as strong).
   news_watch      : react to fresh news between weekly decisions (true/false), see qts/newswatch.py.
+  news_stream     : also use Alpaca's real-time news push (needs APCA_API_KEY_ID / APCA_API_SECRET_KEY).
 The simulations (paper accounts, backtests) fill orders with spread + market-impact costs but, being modelled on a
 zero-commission broker, no commission. `after_fees()` deducts the commission from a simulated record.
 """
@@ -17,7 +18,7 @@ import pandas as pd
 
 from .config import ROOT
 
-DEFAULTS = dict(commission_rate=0.0025, news_weight=1.0, news_watch=False, news_watch_every_min=15,
+DEFAULTS = dict(commission_rate=0.0025, news_weight=1.0, news_watch=False, news_stream=True, news_watch_every_min=15,
                 news_min_score=0.5, news_cut=0.5, news_buy_weight=0.03)
 
 
