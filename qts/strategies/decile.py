@@ -338,6 +338,7 @@ class DecileStrategy(Strategy):
         sc = score(P, dm.zbar, sig_h, ctx.align.loc[date], band, shift_flag)
         if self.p.smoothing:
             sc = self._smooth(sc)
+        sc = self.adjust_scores(date, sc, info)
         stock_cols = list(ctx.md.stocks.close.columns)
         cost_rate = pd.Series(linear_cost_rate(nav, ctx.adv.loc[date].reindex(sc.index).values,
                                                ctx.vol20.loc[date].reindex(sc.index).values), index=sc.index)
@@ -359,6 +360,10 @@ class DecileStrategy(Strategy):
         info["wdro_eps"] = eps
         info["ranking"] = self._ranking(sc, P, Xt, w_eq, budget)       # explanation only; no effect on trading
         return w_eq
+
+    def adjust_scores(self, date, sc: pd.DataFrame, info: dict) -> pd.DataFrame:
+        """Hook for overlays (sector flow, news) applied to the scores before optimisation. Default: none."""
+        return sc
 
     FEATURE_LABELS = {
         "mom12_1": "12-1 month momentum", "ret126": "6-month return", "ret63": "3-month return",
@@ -388,6 +393,9 @@ class DecileStrategy(Strategy):
             top = x.reindex(x.abs().sort_values(ascending=False).index).head(3)
             return "; ".join(f"{self.FEATURE_LABELS[k]} {'high' if v > 0 else 'low'} ({v:+.2f})" for k, v in top.items())
         r["signals"] = [standouts(t) for t in r.index]
+        for c in ("flow", "news", "news_n", "news_headline"):     # overlay explanations, when a strategy adds them
+            if c in sc:
+                r[c] = sc[c].reindex(r.index)
         return r.sort_values("rank").round(5)
 
     def decide(self, date, nav, investable, w_now, reason):

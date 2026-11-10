@@ -1,7 +1,7 @@
 """QTS dashboard (Streamlit).  Start with:  python -m qts gui   (opens http://localhost:8501)
 
-Read-only views of the paper accounts and the live broker sub-account, plus two safety controls
-(kill switch, disarm). Live orders are never placed from the dashboard.
+Views of the paper accounts and the real broker account, plus controls: kill switch, arm / disarm, strategy
+choice and the hold list. Orders themselves are only sent by the autopilot / `qts broker sync`.
 """
 from __future__ import annotations
 
@@ -109,7 +109,9 @@ with tab_real:
         try:
             if st.session_state.get("real-snap") is None or st.session_state.get("real-load"):
                 from qts.brokers.live import snapshot
-                st.session_state["real-snap"] = snapshot(bname, acct)
+                from qts.brokers.live import armed_strategies
+                arm_now = armed_strategies(bname)
+                st.session_state["real-snap"] = snapshot(bname, arm_now[0][0] if arm_now else acct)
             snap = st.session_state["real-snap"]
             rows = pd.DataFrame(snap["rows"])
             c1, c2, c3, c4 = st.columns(4)
@@ -139,6 +141,101 @@ with tab_real:
                 st.caption("plan = what the next run would do (approximate; `qts broker plan` shows the exact orders).")
         except Exception as e:
             st.error(f"Could not read the account: {e}")
+
+
+    # ------------------------------------------------------------------ controls
+    st.markdown("---")
+    st.subheader("Controls")
+    from qts.brokers import live as L
+    from qts.strategies import registry as R
+    LEVERAGED = {"v6_adaptive_lev150", "v5_deep_ens_130", "v5_deep_ens_220"}
+    CHOICES = ["v6_adaptive_100", "v6_adaptive_lev150", "v5_deep_100", "v5_meta_kelly_shift", "v5_deep_ens_130",
+               "v5_deep_ens_220"]
+    armed_list = L.armed_strategies(bname)
+    snap = st.session_state.get("real-snap") or {}
+    held_syms = sorted(r["symbol"] for r in snap.get("rows", []) if r.get("quantity", 0) > 0)
+    if armed_list:
+        a_name, a_cfg = armed_list[0]
+        st.success(f"ARMED: **{a_name}** on {bname} | mode {a_cfg.get('mode')} | until {a_cfg.get('until')} | "
+                   f"sessions {a_cfg.get('sessions', 'regular')} | policy {a_cfg.get('policy')}")
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("**Hold list** (never bought or sold by the system)")
+            cur = list(a_cfg.get("exclude") or [])
+            opts = sorted(set(held_syms) | set(cur))
+            pick = st.multiselect("Hold these", opts, default=cur, key="hold-pick",
+                                  help="Load the account above to pick from your holdings.")
+            extra = st.text_input("Other tickers (comma-separated)", "", key="hold-extra")
+            new = sorted(set(pick) | {t.strip().upper() for t in extra.split(",") if t.strip()})
+            removed = sorted(set(cur) - set(new))
+            if removed:
+                st.warning(f"Removing {', '.join(removed)} from the hold list lets the system SELL them if the "
+                           "strategy doesn't want them.")
+            ok_rm = st.checkbox("I understand", key="hold-ok") if removed else True
+            if st.button("Save hold list", key="hold-save", disabled=not ok_rm):
+                L.set_exclude(bname, a_name, new)
+                st.session_state["real-snap"] = None
+                st.success(f"hold list: {', '.join(new) or 'none'}")
+                st.rerun()
+        with c2:
+            st.markdown("**Stop trading**")
+            st.caption("Disarm: no more orders; your positions stay as they are.")
+            if st.button(f"Disarm {a_name}", key="disarm-real", type="primary"):
+                L.disarm(bname, a_name)
+                st.session_state["real-snap"] = None
+                st.rerun()
+    else:
+        st.warning(f"Nothing is armed on {bname}: no orders will be sent.")
+
+    with st.expander("Arm / switch strategy" if armed_list else "Arm a strategy", expanded=not armed_list):
+        import contextlib
+        import io
+        from datetime import date, timedelta
+        strat = st.selectbox("Strategy", CHOICES, key="arm-strat",
+                             format_func=lambda n: n + ("  (leveraged ETFs)" if n in LEVERAGED else ""))
+        try:
+            st.caption(R.get(strat).description)
+        except Exception:
+            pass
+        pol = "kr_retail_leveraged_index" if strat in LEVERAGED else "kr_retail_basic"
+        if strat in LEVERAGED:
+            st.info("Buys 2x/3x index ETFs: Korean rules require the leveraged-ETF course and deposit on your account "
+                    "first. Policy: kr_retail_leveraged_index.")
+        c1, c2, c3 = st.columns(3)
+        mode = c1.selectbox("Scope", ["full", "sub"], key="arm-mode",
+                            format_func=lambda m: "whole US account" if m == "full" else "budget only")
+        budget = c1.number_input("Budget USD (budget only)", 0.0, value=1000.0, step=100.0, key="arm-budget") \
+            if mode == "sub" else None
+        until = c1.date_input("Trade until", date.today() + timedelta(days=180), key="arm-until")
+        sessions = c2.selectbox("Trading hours", ["regular", "extended"], key="arm-sess",
+                                format_func=lambda x: "regular session only" if x == "regular"
+                                else "also day / pre / after market")
+        reserve = c2.number_input("Cash reserve %", 0.0, 50.0, 2.0, 0.5, key="arm-res")
+        slip = c2.number_input("Max slippage %", 0.2, 5.0, 1.5, 0.1, key="arm-slip")
+        gd = c3.number_input("Gap guard: drop % (0 = off)", 0.0, 50.0, 0.0, 1.0, key="arm-gd")
+        gk = c3.number_input("Gap guard: keep %", 0.0, 100.0, 50.0, 5.0, key="arm-gk")
+        cur_ex = list((armed_list[0][1].get("exclude") or [])) if armed_list else []
+        hold = st.multiselect("Hold list", sorted(set(held_syms) | set(cur_ex)), default=cur_ex, key="arm-hold")
+        phrase = f"{strat} FULL" if mode == "full" else f"{strat} {int(budget or 0)}"
+        if armed_list and armed_list[0][0] != strat:
+            st.warning(f"This disarms {armed_list[0][0]} and hands the account to {strat}. At the next run it "
+                       "rebalances to the new strategy's targets (sells what it doesn't want).")
+        typed = st.text_input(f"Type  {phrase}  to confirm (real orders)", key="arm-typed")
+        if st.button("Arm", key="arm-go", disabled=typed.strip() != phrase):
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    L.arm(bname, strat, budget, pol, str(until), confirm=lambda _: typed.strip(), mode=mode,
+                          reserve_pct=reserve / 100, exclude=hold, max_slippage=slip / 100, sessions=sessions,
+                          guard_drop=gd / 100, guard_keep=gk / 100, replace_other=True)
+                st.success("Armed. The autopilot (started with broker toss) follows the armed strategy from its "
+                           "next step; no restart needed.")
+                st.session_state["real-snap"] = None
+            except SystemExit as e:
+                st.error(str(e))
+            except Exception as e:
+                st.error(f"arm failed: {e}")
+            st.code(buf.getvalue() or "", language=None)
 
 
 # ----------------------------------------------------------------------------- overview
@@ -250,13 +347,21 @@ with tab_cand:
         pv = csv(pv_path)
         st.caption(f"As of the {pv['as_of_close'].iloc[0]} close. Read-only preview: the account trades only on "
                    f"its weekly rebalance days. 'would hold' = weight it would target if it rebalanced now.")
-        show = pv[["rank", "ticker", "currently_held", "p_top", "p_bottom", "mu", "cvar", "would_hold_weight",
-                   "signals"]].rename(columns={"p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)",
+        ov = [c for c in ("flow", "news", "news_n", "news_headline") if c in pv]
+        show = pv[["rank", "ticker", "currently_held", "p_top", "p_bottom", "mu", "cvar", "would_hold_weight"] + ov +
+                  ["signals"]].rename(columns={"p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)",
                                                "mu": "E[20d excess]", "cvar": "CVaR 20%",
-                                               "would_hold_weight": "would hold", "signals": "why"})
+                                               "would_hold_weight": "would hold", "signals": "why",
+                                               "flow": "sector flow", "news": "news", "news_n": "articles",
+                                               "news_headline": "strongest headline"})
         st.dataframe(show.style.format({"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}",
-                                        "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "would hold": "{:.1%}"}),
+                                        "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "would hold": "{:.1%}",
+                                        "sector flow": "{:+.2f}", "news": "{:+.2f}"}, na_rep="-"),
                      use_container_width=True, height=700, hide_index=True)
+        if ov:
+            st.caption("sector flow: money concentrating in the stock's group with outperformance (+) or heavy selling "
+                       "(-), -1..+1. news: headline sentiment of the last 7 days, -1..+1 (live only, not backtested). "
+                       "Both are already included in E[20d excess] and the ranking.")
     elif cands is None:
         st.info("The full candidate list appears after the next decision made with this version.")
     else:
@@ -274,8 +379,10 @@ with tab_cand:
             return "held (no change)" if r.ticker in held else "not selected by optimizer (risk / turnover / caps)"
         c["status"] = c.apply(status, axis=1)
         c["theme"] = c["ticker"].map(lambda t: TICKER_THEME.get(t, ""))
+        ov = [x for x in ("flow", "news", "news_n", "news_headline") if x in c]
         show = c[["rank", "ticker", "theme", "status", "p_top", "p_bottom", "mu", "cvar", "G", "alpha",
-                  "target_weight", "signals"]].rename(columns={
+                  "target_weight"] + ov + ["signals"]].rename(columns={"flow": "sector flow", "news_n": "articles",
+                                                                       "news_headline": "strongest headline",
             "p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)", "mu": "E[20d excess]", "cvar": "CVaR 20%",
             "G": "upside/downside", "alpha": "score", "target_weight": "target weight", "signals": "why"})
         st.caption(f"Decision of {c['decision_date'].iloc[0]}: {len(c)} candidates ranked by the model's score")

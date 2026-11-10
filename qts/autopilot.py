@@ -109,6 +109,16 @@ def broker_step(broker: str, strategy: str, log) -> bool:
     return p.returncode == 0
 
 
+def armed_strategy(broker: str, default: str) -> str:
+    """The strategy currently armed on `broker` (so switching strategy in the dashboard needs no restart)."""
+    try:
+        from .brokers.live import armed_strategies
+        a = armed_strategies(broker)
+        return a[0][0] if a else default
+    except Exception:
+        return default
+
+
 def _armed(broker: str, strategy: str) -> dict:
     from .config import ROOT
     p = ROOT / "broker_state" / f"{broker}__{strategy}.json"
@@ -152,14 +162,32 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         log.info(f"Broker step: {broker[1]} -> {broker[0]} every weekday at {broker[2][0]:02d}:{broker[2][1]:02d} "
                  f"New York (sends orders only while armed: `qts broker arm`)")
     keep_awake(log)
-    pv = preview if preview is not None else ([broker[1]] if broker else ["v5_deep_100"])
+
+    base = list(strategies)
+
+    def cur():
+        """(paper strategies, preview strategies, broker tuple) re-read every loop: follows the armed strategy."""
+        if not broker:
+            return base, (preview if preview is not None else ["v5_deep_100"]), None
+        b = (broker[0], armed_strategy(broker[0], broker[1]), broker[2])
+        ss = list(base)
+        if ss and b[1] not in ss:
+            ss.append(b[1])
+        elif not ss:
+            from .paper.runner import active_strategies
+            act = active_strategies()
+            ss = [] if b[1] in act else act + [b[1]]
+        return ss, (preview if preview is not None else [b[1]]), b
+
+    strategies, pv, broker_now = cur()
     if daily_step(strategies, log) and pv:              # initialise / catch up now
         preview_step(pv, log)
     while True:
+        strategies, pv, broker_now = cur()
         events = [(next_run(clock(), at), "paper")]
         if broker:
             events.append((next_run(clock(), broker[2]), "broker"))
-            if float(_armed(broker[0], broker[1]).get("guard_drop") or 0) > 0:
+            if float(_armed(broker_now[0], broker_now[1]).get("guard_drop") or 0) > 0:
                 events.append((next_guard(clock()), "guard"))
         target, kind = min(events)
         if target.date() > until:
@@ -172,11 +200,11 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         if kind == "paper":
             if daily_step(strategies, log) and pv:
                 preview_step(pv, log)
-                if broker and _armed(broker[0], broker[1]).get("sessions") == "extended":
-                    broker_step(broker[0], broker[1], log)    # after-market: act on the new close right away
+                if broker and _armed(broker_now[0], broker_now[1]).get("sessions") == "extended":
+                    broker_step(broker_now[0], broker_now[1], log)    # after-market: act on the new close now
         elif kind == "guard":
-            guard_step(broker[0], broker[1], log)
+            guard_step(broker_now[0], broker_now[1], log)
         else:
-            broker_step(broker[0], broker[1], log)
+            broker_step(broker_now[0], broker_now[1], log)
     final_report(ROOT, until, log)
     log.info("autopilot finished.")

@@ -58,8 +58,20 @@ def preview(names: list[str], max_age_h: float = 1.0, top: int = 25, ctx: Contex
         r.to_csv(pdir / "latest.csv")
         out[name] = r
         print(f"\n[{name}] candidates as of the {d.date()} close (for the next session):")
+        if info.get("market_state"):
+            print(f"  market state: {info['market_state'].upper()} -> exposure {info.get('exposure', 1):.0%}  "
+                  f"({info.get('why', '')[:120]})")
+        if info.get("sector_flow"):
+            fl = info["sector_flow"]
+            print("  money flowing into: " + ", ".join(f"{k} {v:+.2f}" for k, v in list(fl.items())[:3]) +
+                  " | out of: " + ", ".join(f"{k} {v:+.2f}" for k, v in list(fl.items())[-2:]))
+        if info.get("news_veto"):
+            print(f"  news veto (no new buys): {', '.join(info['news_veto'])}")
+        if info.get("news_error"):
+            print(f"  news unavailable: {info['news_error']}")
         print(f"{'rank':>4s} {'ticker':6s} {'P(top20%)':>9s} {'E[20d exc]':>10s} {'weight':>7s}  signals")
         for t, x in r.head(top).iterrows():
+            nw = f" news {x['news']:+.2f}" if "news" in r and pd.notna(x.get("news")) else ""
             print(f"{int(x['rank']):4d} {t:6s} {x['p_top']:9.0%} {x['mu']:+10.2%} {x['would_hold_weight']:7.1%}  "
-                  f"{str(x['signals'])[:70]}")
+                  f"{nw} {str(x['signals'])[:70]}")
     return out

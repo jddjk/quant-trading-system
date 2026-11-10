@@ -254,13 +254,18 @@ def status(broker_name: str, strategy: str, broker: Broker | None = None):
 
 def arm(broker_name: str, strategy: str, budget: float | None, policy: str, until: str, confirm=input,
         mode: str = "sub", reserve_pct: float = 0.02, exclude: list | None = None, max_slippage: float = 0.015,
-        broker: Broker | None = None, sessions: str = "regular", guard_drop: float = 0.0, guard_keep: float = 0.5):
+        broker: Broker | None = None, sessions: str = "regular", guard_drop: float = 0.0, guard_keep: float = 0.5,
+        replace_other: bool = False):
     if policy not in POLICIES:
         raise SystemExit(f"unknown policy {policy}; choose from {list(POLICIES)}")
     if mode not in ("sub", "full"):
         raise SystemExit("mode must be 'sub' or 'full'")
     if mode == "sub" and not budget:
         raise SystemExit("sub mode needs --budget USD")
+    others = [n for n, a in armed_strategies(broker_name) if n != strategy and (mode == "full" or a.get("mode") == "full")]
+    if others and not replace_other:
+        raise SystemExit(f"{', '.join(others)} is already armed on {broker_name}; two strategies would fight over the "
+                         f"same account. Disarm it first (qts broker disarm --strategy {others[0]}).")
     st = load_state(broker_name, strategy)
     exclude = sorted({t.strip().upper() for t in (exclude or []) if t.strip()})
     print(f"About to ARM live trading:\n  broker   {broker_name} (REAL orders)\n  strategy {strategy}\n  mode     {mode}")
@@ -283,12 +288,42 @@ def arm(broker_name: str, strategy: str, budget: float | None, policy: str, unti
         raise SystemExit("confirmation mismatch; not armed")
     if mode == "sub" and st["cash"] is None:
         st["cash"] = float(budget)
+    for o in others:
+        disarm(broker_name, o)
     st["armed"] = asdict(Armed(broker_name, strategy, float(budget or 0), policy, until, datetime.now().isoformat(),
                                mode, float(reserve_pct), tuple(exclude), float(max_slippage), sessions,
                                float(guard_drop), float(guard_keep)))
     save_state(broker_name, strategy, st)
     log(dict(action="arm", **st["armed"]))
     print("armed.")
+
+
+def armed_strategies(broker_name: str) -> list[tuple[str, dict]]:
+    """[(strategy, armed settings)] currently armed on a broker."""
+    out = []
+    for p in sorted(STATE_DIR.glob(f"{broker_name}__*.json")) if STATE_DIR.exists() else []:
+        if p.name.endswith("__last_plan.json"):
+            continue
+        try:
+            a = json.loads(p.read_text()).get("armed")
+        except Exception:
+            continue
+        if a:
+            out.append((p.stem.split("__", 1)[1], a))
+    return out
+
+
+def set_exclude(broker_name: str, strategy: str, tickers: list[str]) -> list[str]:
+    """Change the hold list (never traded) of an armed strategy without re-arming."""
+    st = load_state(broker_name, strategy)
+    if not st.get("armed"):
+        raise SystemExit("not armed")
+    new = sorted({t.strip().upper() for t in tickers if t and t.strip()})
+    old = list(st["armed"].get("exclude") or [])
+    st["armed"]["exclude"] = new
+    save_state(broker_name, strategy, st)
+    log(dict(action="exclude", broker=broker_name, strategy=strategy, old=old, new=new))
+    return new
 
 
 def disarm(broker_name: str, strategy: str):

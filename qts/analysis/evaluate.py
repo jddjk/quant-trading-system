@@ -164,6 +164,25 @@ def deep_candidates():
     ]
 
 
+def v6_candidates(kind="deep"):
+    from ..strategies.decile import DecileParams
+    from ..strategies.adaptive import AdaptiveParams, AdaptiveStrategy
+    from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
+    base = lambda: VolTargetParams(selection=DecileParams(use_regime=False, beta_cap=False, model_kind=kind),
+                                   vol_target=False, lev_max=1.0, shock_cap=0.30, trend_filter=False)
+    ad = lambda **kw: AdaptiveParams(base=base(), **kw)
+    v5 = VolTargetParams(selection=DecileParams(use_regime=False, beta_cap=False, model_kind=kind), vol_target=False,
+                         lev_max=1.0, shock_cap=1.0, trend_filter=True)
+    return [
+        ("v5_deep_100 (reference)", VolTargetStrategy("ref", v5)),
+        ("A0 flow tilt only (always 100%)", AdaptiveStrategy("A0", ad(side_exposure=1.0, bear_exposure=1.0,
+                                                                     bull_risk=1.0, bear_risk=1.0, bull_theta=1.0))),
+        ("A1 market states only (no flow)", AdaptiveStrategy("A1", ad(flow_k=0.0))),
+        ("v6_adaptive_100", AdaptiveStrategy("v6_adaptive_100", ad(bull_gross=1.0))),
+        ("v6_adaptive_lev150", AdaptiveStrategy("v6_adaptive_lev150", ad(bull_gross=1.5))),
+    ]
+
+
 def grid_candidates(sel="raw"):
     from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
     from ..strategies.decile import DecileParams
@@ -179,7 +198,7 @@ def grid_candidates(sel="raw"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "v5", "deep", "grid_raw", "grid_ipca", "registry"])
+    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "v5", "deep", "v6", "v6_lgbm", "grid_raw", "grid_ipca", "registry"])
     ap.add_argument("--names", default="")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -187,6 +206,8 @@ if __name__ == "__main__":
         cands = v3_candidates()
     elif a.set == "final":
         cands = final_candidates()
+    elif a.set.startswith("v6"):
+        cands = v6_candidates("lgbm" if a.set == "v6_lgbm" else "deep")
     elif a.set == "deep":
         cands = deep_candidates()
     elif a.set == "v5":

@@ -115,6 +115,9 @@ def main(argv=None):
     pv.add_argument("--strategy", action="append", default=[], help="repeatable; default v5_deep_100")
     pv.add_argument("--top", type=int, default=25)
     pv.add_argument("--home", default=None, help="data folder (default ~/QTS)")
+    nw = sub.add_parser("news", help="news sentiment for tickers (read-only check of the news sources)")
+    nw.add_argument("tickers", nargs="+")
+    nw.add_argument("--days", type=int, default=7)
     g = sub.add_parser("gui", help="open the dashboard in your browser (http://localhost:8501)")
     g.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     g.add_argument("--port", type=int, default=8501)
@@ -128,7 +131,7 @@ def main(argv=None):
     ap_.add_argument("--broker-strategy", default="v5_deep_100")
     ap_.add_argument("--broker-at", default="10:30", help="New York time of the broker step (default 10:30)")
     br = sub.add_parser("broker", help="execute a strategy in a real broker account (docs/TOSS_SETUP.md)")
-    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard"])
+    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold"])
     br.add_argument("--broker", default="toss", choices=["toss", "alpaca"])
     br.add_argument("--strategy", default="v5_deep_100")
     br.add_argument("--budget", type=float, default=None, help="USD the system may manage (arm / dry-run plan)")
@@ -139,7 +142,7 @@ def main(argv=None):
                     help="arm: 'full' manages the whole US-stock side of the account (sells unwanted holdings); "
                          "'sub' trades only a --budget sub-account")
     br.add_argument("--reserve-pct", type=float, default=2.0, help="arm (full mode): %% of value kept in cash")
-    br.add_argument("--exclude", default="", help="arm (full mode): comma-separated tickers never traded")
+    br.add_argument("--exclude", default="", help="arm / hold: comma-separated tickers never traded (hold list)")
     br.add_argument("--max-slippage", type=float, default=1.5, help="arm: max %% from the live price per order")
     br.add_argument("--sessions", default="regular", choices=["regular", "extended"],
                     help="arm: 'extended' also trades in Toss day / pre / after market (whole-share limit orders only)")
@@ -168,6 +171,12 @@ def main(argv=None):
     elif a.cmd == "preview":
         from .paper.preview import preview
         preview(a.strategy or ["v5_deep_100"], top=a.top)
+    elif a.cmd == "news":
+        from .news import news_scores
+        for t, v in news_scores([x.upper() for x in a.tickers], days=a.days, cache=False).items():
+            print(f"\n{t}: score {v['score']:+.2f} from {v['n']} articles")
+            for it in v.get("items", []):
+                print(f"  {it['s']:+.2f}  {it['time'][:16]}  {it['source'][:14]:14s} {it['title'][:90]}")
     elif a.cmd == "gui":
         import subprocess
         from pathlib import Path
@@ -205,6 +214,10 @@ def main(argv=None):
             live.sync(a.broker, a.strategy, execute=a.execute, budget=a.budget, policy=a.policy)
         elif a.action == "liquidate":
             live.liquidate(a.broker, a.strategy)
+        elif a.action == "hold":
+            st = live.armed_strategies(a.broker)
+            name = st[0][0] if st else a.strategy
+            print(f"[{name}] hold list: {', '.join(live.set_exclude(a.broker, name, a.exclude.split(','))) or 'none'}")
         elif a.action == "guard":
             r = live.guard(a.broker, a.strategy)
             print(f"[{a.strategy}] gap guard: " + ("FIRED" if r.get("fired") else "no action") +

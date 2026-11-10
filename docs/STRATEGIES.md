@@ -22,6 +22,8 @@
 | `v3_alpha_trend` | v1 selection, 100% invested, halve into SHY when SPY & QQQ < 200d MA | Fixes the exposure drag found in DIAGNOSTICS |
 | `v3_alpha_trend_lev130` | same at 1.3x on margin | Higher return target with leverage |
 | `v4_risk1_130` / `v4_risk2_220` / `v4_risk3_300` | ML core + trend-filtered, theme-diversified leveraged-ETF sleeve | Three risk levels without margin |
+| `v5_meta_kelly_shift`, `v5_deep_*` | see reports/V5_AND_DEEP.md | Plan v5 + deep model |
+| `v6_adaptive_100` / `v6_adaptive_lev150` | deep selection; exposure by market state (bull / sideways / bear); sector money-flow tilt; live-only news tilt and veto (qts/strategies/adaptive.py, qts/news) | "Aggressive in bull markets, careful in bear markets"; see reports/V6_ADAPTIVE.md |
 
 ## Option A: a variant without code (JSON)
 

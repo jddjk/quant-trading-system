@@ -145,6 +145,21 @@ register(lambda: LeveragedThemeStrategy(
     "v5_deep_ens_220")
 
 
+
+def _v6(name, desc, **kw):
+    from .adaptive import AdaptiveParams, AdaptiveStrategy
+    return lambda: AdaptiveStrategy(name, AdaptiveParams(**kw), desc)
+
+
+register(_v6("v6_adaptive_100",
+             "Deep model + market-state exposure: bull 100% concentrated, sideways 90%, bear 45% (rest T-bills/cash); "
+             "sector money-flow tilt; live news-sentiment tilt. No leverage (Korean retail basic policy).",
+             bull_gross=1.0), "v6_adaptive_100")
+register(_v6("v6_adaptive_lev150",
+             "As v6_adaptive_100, but in a confirmed bull market 25% goes to TQQQ (3x Nasdaq-100) for ~150% exposure. "
+             "Needs --policy kr_retail_leveraged_index (Korean leveraged-ETF course + deposit).",
+             bull_gross=1.5), "v6_adaptive_lev150")
+
 # ------------------------------------------------------------------ user extensions
 def _build_from_spec(spec: dict) -> Callable[[], Strategy]:
     cls, pcls = BASES[spec["base"]]

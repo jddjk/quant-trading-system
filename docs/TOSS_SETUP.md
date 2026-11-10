@@ -143,18 +143,48 @@ at live prices with the last regular close.
 * Trade-off: in our backtest diagnostics, selling after a sharp drop usually **hurt** returns, because rebounds
   were frequent. Use the guard as disaster insurance with a wide threshold (8–10%), not as a trading signal.
 
-## How aggressive is it?
+## How aggressive is it? (choosing a strategy)
 
-The strategy is the aggressiveness setting. Paper-trade results are in the dashboard's *All accounts* tab.
+The strategy is the aggressiveness setting. Backtests: `reports/V6_ADAPTIVE.md` and `reports/V5_AND_DEEP.md`.
 
 | Strategy | Style | Notes |
 |---|---|---|
 | `v5_meta_kelly_shift` | conservative | lower volatility, cuts exposure when the regime shifts |
-| `v5_deep_100` | balanced (current) | 100% stocks, deep model |
-| `v5_deep_ens_130` / `v5_deep_ens_220` | aggressive | 2x/3x index ETFs on top; needs `--policy kr_retail_leveraged_index` and Korea's leveraged-ETF prerequisites |
+| `v5_deep_100` | balanced | always ~100% in stocks |
+| `v6_adaptive_100` | adaptive | bull 100% concentrated, sideways 90%, bear 45%; sector-flow and news tilts; no leverage |
+| `v6_adaptive_lev150` | adaptive + aggressive | as above, plus 25% TQQQ in confirmed bull markets (~150%) |
+| `v5_deep_ens_130` / `v5_deep_ens_220` | aggressive | 2x/3x theme ETFs all the time |
 
-To switch: `disarm`, then `arm` with `--strategy <name>` (and the policy if needed). Restart the autopilot with
-the same strategy as its broker strategy.
+Strategies marked with leverage buy 2x/3x index ETFs: Korean rules require the leveraged-ETF course and deposit on
+your Toss account first, and they use the policy `kr_retail_leveraged_index` (the dashboard sets it for you).
+
+## Controls in the dashboard (no commands needed)
+
+Open the dashboard, tab **My real account**, section **Controls**:
+* **Hold list:** pick holdings the system must never buy or sell (same as `--exclude`), then *Save hold list*.
+  Removing a ticker asks for confirmation, because the system may then sell it.
+* **Disarm:** stops all orders; positions stay as they are.
+* **Arm / switch strategy:** choose the strategy, scope (whole US account or a budget), end date, trading hours,
+  cash reserve, gap guard and hold list; type the confirmation phrase shown (e.g. `v6_adaptive_100 FULL`) and
+  click *Arm*. Arming a new strategy disarms the old one.
+  The running autopilot follows the armed strategy from its next step; no restart needed. The first run after a
+  switch rebalances to the new strategy's targets.
+
+Command-line equivalents: `qts broker hold --exclude KO,IREN`, `qts broker disarm`, `qts broker arm ...`.
+
+## News (optional keys)
+
+`v6_*` strategies read recent company news for the top candidates and current holdings at each daily decision,
+score each headline as good or bad news, and nudge the expected return. A name with clearly bad news
+(score -0.5 or lower, 2+ articles) is not newly bought that week.
+* Works without any key (Yahoo Finance headlines).
+* More coverage: get a free key at finnhub.io and run `setx FINNHUB_API_KEY "your-key"`.
+* Better scoring (optional, large download): `.venv\Scripts\pip install transformers torch`, then
+  `setx QTS_NEWS_MODEL finbert`.
+* Check it: `.venv\Scripts\python -m qts news NVDA AAPL` lists the headlines and their scores.
+* Turn it off: `setx QTS_NEWS 0`.
+* The news effect is small on purpose, and it is **not backtested**: no free archive of past news exists. Judge it
+  by the paper account `v6_adaptive_100` over the coming months.
 
 ## Emergency controls
 

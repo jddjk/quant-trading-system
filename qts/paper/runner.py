@@ -32,7 +32,8 @@ from ..strategies import registry
 ACTIVE_FILE = PAPER_DIR / "ACTIVE"
 DEFAULT_ACTIVE = ["v1_decile_lgbm", "v2_residual_robust", "base_momentum_12_1", "base_regime_qqq",
                   "v3_alpha_trend", "v3_alpha_trend_lev130", "v4_risk1_130", "v4_risk2_220", "v4_risk3_300",
-                  "v5_meta_kelly_shift", "v5_deep_ens_100", "v5_deep_100", "v5_deep_ens_130", "v5_deep_ens_220"]
+                  "v5_meta_kelly_shift", "v5_deep_ens_100", "v5_deep_100", "v5_deep_ens_130", "v5_deep_ens_220",
+                  "v6_adaptive_100", "v6_adaptive_lev150"]
 
 
 @dataclass

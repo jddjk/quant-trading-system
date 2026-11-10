@@ -42,6 +42,9 @@ account against real market data every US trading day, and publish their own tra
 | `v5_deep_100` / `v5_deep_ens_100` | **Deep model** (RevIN + transformer + market-gated FiLM + cross-stock attention), fully invested |
 | `v5_deep_ens_130` / `v5_deep_ens_220` | Deep ensemble with 2x / 3x theme-ETF leverage (highest return tier: 220%) |
 
+| `v6_adaptive_100` | Deep model + **market-state exposure** (bull 100% concentrated / sideways 90% / bear 45%), sector money-flow tilt, live news-sentiment tilt. No leverage |
+| `v6_adaptive_lev150` | Same, plus a TQQQ slice in confirmed bull markets (~150% exposure, no margin) |
+
 **Why v3:** [reports/DIAGNOSTICS.md](reports/DIAGNOSTICS.md) shows that v1/v2's regime de-risking cost about
 8%/yr vs QQQ (detected stress *after* drops and missed rebounds). It also shows that much of any
 "beats QQQ" backtest comes from the hand-picked universe. Read section 4 there before trusting high CAGRs.
