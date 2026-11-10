@@ -132,7 +132,9 @@ class AdaptiveStrategy(VolTargetStrategy):
         sc["flow"] = f.round(3)
         adj = self.ap.flow_k * sc["sigma_h"] * f
         info["sector_flow"] = fl.round(3).sort_values(ascending=False).to_dict()
-        if self.ap.news_k > 0 and self.news_live and self._is_live(date):
+        from ..fees import settings as _settings
+        news_w = float(_settings().get("news_weight", 1.0))
+        if self.ap.news_k > 0 and news_w > 0 and self.news_live and self._is_live(date):
             try:
                 from ..news import news_scores
                 cands = list(sc.sort_values("alpha", ascending=False).index[:CFG.n_candidates])
@@ -142,7 +144,8 @@ class AdaptiveStrategy(VolTargetStrategy):
                 n = pd.Series({t: v["n"] for t, v in ns.items()}).reindex(sc.index).fillna(0).astype(int)
                 sc["news"], sc["news_n"] = s.round(3), n
                 sc["news_headline"] = pd.Series({t: v.get("headline", "") for t, v in ns.items()}).reindex(sc.index)
-                adj = adj + self.ap.news_k * sc["sigma_h"] * s
+                adj = adj + self.ap.news_k * news_w * sc["sigma_h"] * s
+                info["news_weight"] = news_w
                 veto = (s <= self.ap.news_veto) & (n >= 2) & ~sc.index.isin(held)
                 if veto.any():
                     adj = adj.where(~veto, adj - 10 * sc["sigma_h"])

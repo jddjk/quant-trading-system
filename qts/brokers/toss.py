@@ -135,6 +135,13 @@ class TossBroker(Broker):
         cash = self.buying_power_usd()
         return dict(equity=mv + cash, cash=cash, buying_power=cash, status="ok", blocked=False, us_positions=len(us))
 
+    def commission_rate(self, market: str = "US") -> float | None:
+        """The account's actual trading commission rate for a market (e.g. 0.0025 = 0.25%)."""
+        for c in self._req("GET", "/api/v1/commissions") or []:
+            if c.get("marketCountry") == market:
+                return float(c["commissionRate"])
+        return None
+
     # ------------------------------------------------------------------ market info
     def prices(self, symbols: list[str]) -> dict[str, float]:
         out = {}

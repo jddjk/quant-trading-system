@@ -15,10 +15,12 @@ from ..universe import TICKER_THEME
 
 
 # --------------------------------------------------------------------------- running
-def run_variant(ctx: Context, strategy, start: str, end: str | None = None, verbose=False) -> dict:
+def run_variant(ctx: Context, strategy, start: str, end: str | None = None, verbose=False,
+                commission: float = 0.0) -> dict:
     dates = ctx.dates[(ctx.dates >= start) & ((ctx.dates <= end) if end else True)]
     strategy.bind(ctx, "walkforward", first_test_pos=ctx.pos[dates[0]])
     eng = Engine(ctx, strategy, mode="adjusted")
+    eng.commission_rate = commission
     eng.record_weights = True
     for d in dates:
         eng.step(d)

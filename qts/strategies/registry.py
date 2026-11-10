@@ -117,6 +117,8 @@ def _v5_meta():
     sleeves = [("core", VolTargetStrategy("core", v3p)),
                ("letf2x", LeveragedThemeStrategy("letf2x", LevParams(core_weight=0.0, sleeve_weight=1.0, leverage=2.0))),
                ("s3", LeadLagOUStrategy()), ("s2", SqueezeBreakoutStrategy())]
+    for _, sl in sleeves:
+        sl.created_api = 3                      # parameter schema of the day it was created (fingerprint stability)
     return MetaKellyStrategy(
         "v5_meta_kelly_shift", sleeves, MetaParams(caps=(1.0, 0.3, 0.5, 0.5)),
         "Plan-v5 meta-allocator, made realistic: quarter-Kelly (mu/sigma^2) capital across 4 daily sleeves "
@@ -124,7 +126,7 @@ def _v5_meta():
         "Goal: higher Sharpe and shallower drawdowns, not maximum return.")
 
 
-register(_v5_meta, "v5_meta_kelly_shift")
+register(_v5_meta, "v5_meta_kelly_shift", created_api=3)
 _DSEL = lambda kind: DecileParams(use_regime=False, beta_cap=False, model_kind=kind)
 _DV3 = lambda kind: VolTargetParams(selection=_DSEL(kind), vol_target=False, lev_max=1.0, shock_cap=1.0,
                                     trend_filter=True)
@@ -132,17 +134,17 @@ register(lambda: VolTargetStrategy(
     "v5_deep_ens_100", _DV3("deep_ens"),
     "Deep model (RevIN + temporal transformer + market-gated FiLM + cross-stock attention, incremental "
     "fine-tuning) blended online with LightGBM by recent realised IC; fully invested + 200-day trend insurance."),
-    "v5_deep_ens_100")
+    "v5_deep_ens_100", created_api=3)
 register(lambda: VolTargetStrategy(
     "v5_deep_100", _DV3("deep"),
-    "Deep model only (no LightGBM blend); fully invested + 200-day trend insurance."), "v5_deep_100")
+    "Deep model only (no LightGBM blend); fully invested + 200-day trend insurance."), "v5_deep_100", created_api=3)
 register(lambda: LeveragedThemeStrategy(
     "v5_deep_ens_130", LevParams(selection=_DSEL("deep_ens"), core_weight=0.7, sleeve_weight=0.3, leverage=2.0),
-    "Deep ensemble stock book 70% + 2x theme ETFs 30% (~130% exposure)."), "v5_deep_ens_130")
+    "Deep ensemble stock book 70% + 2x theme ETFs 30% (~130% exposure)."), "v5_deep_ens_130", created_api=3)
 register(lambda: LeveragedThemeStrategy(
     "v5_deep_ens_220", LevParams(selection=_DSEL("deep_ens"), core_weight=0.4, sleeve_weight=0.6, leverage=3.0),
     "HIGHEST-RETURN TIER: deep ensemble stock book 40% + 3x theme ETFs 60% (~220%). Expect -50% drawdowns."),
-    "v5_deep_ens_220")
+    "v5_deep_ens_220", created_api=3)
 
 
 
@@ -154,11 +156,31 @@ def _v6(name, desc, **kw):
 register(_v6("v6_adaptive_100",
              "Deep model + market-state exposure: bull 100% concentrated, sideways 90%, bear 45% (rest T-bills/cash); "
              "sector money-flow tilt; live news-sentiment tilt. No leverage (Korean retail basic policy).",
-             bull_gross=1.0), "v6_adaptive_100")
+             bull_gross=1.0), "v6_adaptive_100", created_api=3)
 register(_v6("v6_adaptive_lev150",
              "As v6_adaptive_100, but in a confirmed bull market 25% goes to TQQQ (3x Nasdaq-100) for ~150% exposure. "
              "Needs --policy kr_retail_leveraged_index (Korean leveraged-ETF course + deposit).",
-             bull_gross=1.5), "v6_adaptive_lev150")
+             bull_gross=1.5), "v6_adaptive_lev150", created_api=3)
+
+
+def _v7(name, desc, bull_gross=1.0, structure="adaptive"):
+    from .adaptive import AdaptiveParams, AdaptiveStrategy
+    sel = DecileParams(use_regime=False, beta_cap=False, model_kind="deep", fee_bps=25.0)
+    if structure == "deep":
+        return lambda: VolTargetStrategy(name, VolTargetParams(selection=sel, vol_target=False, lev_max=1.0,
+                                                               shock_cap=1.0, trend_filter=True), desc)
+    base = VolTargetParams(selection=sel, vol_target=False, lev_max=1.0, shock_cap=0.30, trend_filter=False)
+    return lambda: AdaptiveStrategy(name, AdaptiveParams(base=base, bull_gross=bull_gross, flow_k=0.0), desc)
+
+
+register(_v7("v7_deep_fee", "v5_deep_100 with Toss's 0.25% commission in the optimizer (trades less).",
+             structure="deep"), "v7_deep_fee")
+register(_v7("v7_adaptive_fee",
+             "Deep model + market-state exposure (bull 100% / sideways 90% / bear 45%), 0.25% commission in the "
+             "optimizer, live news tilt. Sector flow shown but not traded (it raised drawdowns in v6 tests)."),
+         "v7_adaptive_fee")
+register(_v7("v7_adaptive_fee_lev150", "v7_adaptive_fee + 25% TQQQ in confirmed bull markets (~150%).",
+             bull_gross=1.5), "v7_adaptive_fee_lev150")
 
 # ------------------------------------------------------------------ user extensions
 def _build_from_spec(spec: dict) -> Callable[[], Strategy]:

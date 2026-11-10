@@ -37,3 +37,14 @@ def test_unknown_param_rejected(tmp_path):
     (tmp_path / "strategies" / "bad.json").write_text('{"name": "bad1", "base": "decile", "params": {"nope": 1}}')
     with pytest.raises(ValueError):
         registry.load_user_strategies(tmp_path)
+
+
+def test_fingerprints_frozen():
+    """A strategy's fingerprint must never change (paper accounts are pinned to it). New strategies: add them to
+    tests/fingerprints.json; never edit an existing entry."""
+    import json
+    from pathlib import Path
+    from qts.strategies import registry
+    pinned = json.loads((Path(__file__).parent / "fingerprints.json").read_text())
+    for name, fp in pinned.items():
+        assert registry.get(name).fingerprint() == fp, f"{name} fingerprint changed"

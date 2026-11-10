@@ -138,6 +138,16 @@ def guard_step(broker: str, strategy: str, log) -> None:
             log.info("  " + line)
 
 
+def news_step(broker: str, strategy: str, log) -> None:
+    args = ["broker", "news-watch", "--broker", broker, "--strategy", strategy]
+    cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+    p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+    out = [x.strip() for x in (p.stdout + p.stderr).splitlines() if x.strip()]
+    if any("news:" in x or "pending" in x or "Traceback" in x for x in out) or p.returncode != 0:
+        for line in out[-15:]:
+            log.info("  " + line)
+
+
 def next_guard(now: datetime, every_min: int = 30) -> datetime:
     m = (now.minute // every_min + 1) * every_min
     return now.replace(minute=0, second=0, microsecond=0) + timedelta(minutes=m)
@@ -189,10 +199,14 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
             events.append((next_run(clock(), broker[2]), "broker"))
             if float(_armed(broker_now[0], broker_now[1]).get("guard_drop") or 0) > 0:
                 events.append((next_guard(clock()), "guard"))
+            from .fees import settings as _settings
+            ns = _settings()
+            if ns.get("news_watch") and _armed(broker_now[0], broker_now[1]):
+                events.append((next_guard(clock(), int(ns.get("news_watch_every_min", 15))), "news"))
         target, kind = min(events)
         if target.date() > until:
             break
-        if kind != "guard":
+        if kind not in ("guard", "news"):
             log.info(f"next {kind} run: {target:%a %Y-%m-%d %H:%M} New York "
                      f"({target.astimezone():%a %H:%M} local time)")
         while clock() < target:                         # wall-clock polling: survives sleep/hibernate
@@ -204,6 +218,8 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
                     broker_step(broker_now[0], broker_now[1], log)    # after-market: act on the new close now
         elif kind == "guard":
             guard_step(broker_now[0], broker_now[1], log)
+        elif kind == "news":
+            news_step(broker_now[0], broker_now[1], log)
         else:
             broker_step(broker_now[0], broker_now[1], log)
     final_report(ROOT, until, log)

@@ -174,8 +174,11 @@ with tab_real:
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("US account value", f"${snap['nav']:,.2f}")
             c2.metric("USD cash (buying power)", f"${snap['cash']:,.2f}")
-            if len(rows) and rows["pnl"].notna().any():
-                c3.metric("Unrealised P&L", f"${rows['pnl'].sum():,.2f}")
+            if len(rows) and "pnl_after_fees" in rows and rows["pnl_after_fees"].notna().any():
+                c3.metric("Unrealised P&L after fees & tax", f"${rows['pnl_after_fees'].sum():,.2f}",
+                          f"before costs ${rows['pnl'].sum():,.2f}", delta_color="off")
+            elif len(rows) and rows["pnl"].notna().any():
+                c3.metric("Unrealised P&L (before fees)", f"${rows['pnl'].sum():,.2f}")
             c4.metric("Mode", f"{snap['mode']}{' (ARMED)' if snap['armed'] else ' (not armed)'}")
             cfg = snap["armed_cfg"] or {}
             st.write(f"**Trading window now:** {snap['session'] or 'closed'} ({snap['session_why']})")
@@ -187,12 +190,15 @@ with tab_real:
             if snap["guard"].get("active"):
                 st.error(f"Gap guard fired on {snap['guard'].get('date')} (drop {snap['guard'].get('drop', 0):.1%}); "
                          "no re-buying until the next weekly decision.")
-            st.caption(f"Targets from: {snap['target_source']} | loaded {snap['time'][:19]}")
+            st.caption(f"Targets from: {snap['target_source']} | loaded {snap['time'][:19]} | fees & taxes paid on "
+                       f"system orders so far: ${snap.get('fees_paid', 0):,.2f}")
             if len(rows):
-                show = rows[["symbol", "name", "quantity", "avg_price", "last_price", "value", "pnl", "pnl_pct",
-                             "weight", "target_weight", "plan"]]
+                show = rows[["symbol", "name", "quantity", "avg_price", "last_price", "value", "pnl", "pnl_pct"] +
+                            [c for c in ("pnl_after_fees", "pnl_after_fees_pct") if c in rows] +
+                            ["weight", "target_weight", "plan"]]
                 st.dataframe(show.style.format({"quantity": "{:.6g}", "avg_price": "{:,.2f}", "last_price": "{:,.2f}",
                                                 "value": "${:,.2f}", "pnl": "${:,.2f}", "pnl_pct": "{:+.1%}",
+                                                "pnl_after_fees": "${:,.2f}", "pnl_after_fees_pct": "{:+.1%}",
                                                 "weight": "{:.1%}", "target_weight": "{:.1%}"}, na_rep="-"),
                              use_container_width=True, hide_index=True)
                 st.caption("plan = what the next run would do (approximate; `qts broker plan` shows the exact orders).")
@@ -243,6 +249,23 @@ with tab_real:
                 st.rerun()
     else:
         st.warning(f"Nothing is armed on {bname}: no orders will be sent.")
+
+    with st.expander("News & fee settings"):
+        from qts.fees import save_settings, settings as _settings
+        cs = _settings()
+        nw = st.slider("News weight (0 = ignore news, 1 = default, 3 = strong)", 0.0, 3.0,
+                       float(cs["news_weight"]), 0.25, key="set-nw",
+                       help="Scales how much news moves the expected return in rankings, and how much the news "
+                            "watch sells (50% x weight) or buys (3% x weight, max 6%).")
+        nwatch = st.toggle("News watch: react to fresh news between weekly decisions", bool(cs["news_watch"]),
+                           key="set-watch", help="Checks holdings and top candidates every 15 minutes while the "
+                                                 "autopilot runs; trades only in allowed sessions and only when "
+                                                 "the news moves the expected return by more than the fees.")
+        comm = st.number_input("Commission per trade (%)", 0.0, 1.0, float(cs["commission_rate"]) * 100, 0.01,
+                               key="set-comm", help="`qts broker status` reads your actual Toss rate and fills it in.")
+        if st.button("Save settings", key="set-save"):
+            save_settings(news_weight=nw, news_watch=nwatch, commission_rate=comm / 100)
+            st.success("saved")
 
     with st.expander("Arm / switch strategy" if armed_list else "Arm a strategy", expanded=not armed_list):
         import contextlib
@@ -301,13 +324,23 @@ with tab_over:
     nav = float(ledger["nav"].iloc[-1]) if ledger is not None and len(ledger) else 100_000.0
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Simulated account value", f"${nav:,.0f}", pct(nav / 100_000 - 1) + " since start")
+    from qts.fees import after_fees, settings as _settings
+    fee_rate = _settings()["commission_rate"]
+    nav_fee = None
+    if ledger is not None and len(ledger):
+        nav_fee = after_fees(ledger.set_index("date")["nav"], trades, fee_rate)
+        c4.metric(f"After {fee_rate:.2%} commission", f"${nav_fee.iloc[-1]:,.0f}",
+                  pct(nav_fee.iloc[-1] / 100_000 - 1) + " since start")
     if ledger is not None and len(ledger) > 1:
         c2.metric("Last day", pct(ledger["nav"].iloc[-1] / ledger["nav"].iloc[-2] - 1))
     c3.metric("Positions", len(eng["portfolio"]["shares"]))
-    c4.metric("Started", state["meta"].get("start_date", ""))
+    st.caption(f"Started {state['meta'].get('start_date', '')}. The simulation charges spreads and market impact; the "
+               "broker commission is deducted separately (rate from `qts broker status`, or 0.25% by default).")
     if ledger is not None and len(ledger):
         b = bench(str(ledger["date"].iloc[0].date()))
         chart = pd.DataFrame({acct: ledger.set_index("date")["nav"] / 100_000})
+        if nav_fee is not None:
+            chart[f"{acct} after commission"] = nav_fee / 100_000
         if len(b):
             chart = chart.join(b, how="left").ffill()
         st.subheader("Growth of $1 vs SPY / QQQ")

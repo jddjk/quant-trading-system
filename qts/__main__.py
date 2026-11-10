@@ -136,7 +136,7 @@ def main(argv=None):
     ap_.add_argument("--broker-strategy", default="v5_deep_100")
     ap_.add_argument("--broker-at", default="10:30", help="New York time of the broker step (default 10:30)")
     br = sub.add_parser("broker", help="execute a strategy in a real broker account (docs/TOSS_SETUP.md)")
-    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold"])
+    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold", "news-watch", "settings"])
     br.add_argument("--broker", default="toss", choices=["toss", "alpaca"])
     br.add_argument("--strategy", default="v5_deep_100")
     br.add_argument("--budget", type=float, default=None, help="USD the system may manage (arm / dry-run plan)")
@@ -156,6 +156,9 @@ def main(argv=None):
     br.add_argument("--guard-drop", type=float, default=0.0,
                     help="arm: gap guard, %% drop of managed holdings vs last close that triggers selling (0 = off)")
     br.add_argument("--guard-keep", type=float, default=50.0, help="arm: %% of holdings kept when the guard fires")
+    br.add_argument("--news-weight", type=float, default=None, help="settings: 0 = ignore news, 1 = default, 2 = double")
+    br.add_argument("--news-watch", default=None, choices=["on", "off"], help="settings: react to fresh news intraday")
+    br.add_argument("--commission", type=float, default=None, help="settings: commission %% per trade (e.g. 0.25)")
     br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
     if a.cmd in ("autopilot", "broker", "gui", "preview", "lookup"):   # local runs keep their own accounts, separate from the repository's
@@ -246,6 +249,22 @@ def main(argv=None):
             st = live.armed_strategies(a.broker)
             name = st[0][0] if st else a.strategy
             print(f"[{name}] hold list: {', '.join(live.set_exclude(a.broker, name, a.exclude.split(','))) or 'none'}")
+        elif a.action == "news-watch":
+            from .newswatch import watch
+            st_ = live.armed_strategies(a.broker)
+            r = watch(a.broker, st_[0][0] if st_ else a.strategy)
+            for o in r.get("acted", []):
+                print(f"news: {'BUY' if o['qty'] > 0 else 'SELL'} {o['ticker']} {abs(o['qty']):.4g} [{o['reason']}]")
+            if r.get("pending"):
+                print(f"news pending for {', '.join(r['pending'])}: {r.get('why')}")
+            elif not r.get("acted"):
+                print(f"news watch: no action ({r.get('why') or 'no material new news'})")
+        elif a.action == "settings":
+            from .fees import save_settings
+            s_ = save_settings(news_weight=a.news_weight,
+                               news_watch=None if a.news_watch is None else a.news_watch == "on",
+                               commission_rate=None if a.commission is None else a.commission / 100)
+            print("settings: " + ", ".join(f"{k}={v}" for k, v in s_.items()))
         elif a.action == "guard":
             r = live.guard(a.broker, a.strategy)
             print(f"[{a.strategy}] gap guard: " + ("FIRED" if r.get("fired") else "no action") +

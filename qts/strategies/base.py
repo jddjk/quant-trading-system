@@ -23,7 +23,7 @@ from ..config import CFG
 from ..regime.engine import bond_choice
 
 STRATEGY_API = 1          # serialized into fingerprints; never change
-CURRENT_API_LEVEL = 3     # parameter-schema generation; strategies record the level they were created at
+CURRENT_API_LEVEL = 4     # parameter-schema generation; strategies record the level they were created at
 
 
 def _fingerprint_view(obj, level: int):

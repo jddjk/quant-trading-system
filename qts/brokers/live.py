@@ -243,6 +243,15 @@ def status(broker_name: str, strategy: str, broker: Broker | None = None):
     excl = set((st.get("armed") or {}).get("exclude") or [])
     print(f"[{br.name}{' LIVE' if br.live else ' paper'}] US equity ${acct['equity']:,.2f}, USD cash buying power "
           f"${acct['cash']:,.2f}, US positions {len(pos)}  | mode: {mode}")
+    if hasattr(br, "commission_rate"):
+        try:
+            rate = br.commission_rate("US")
+            if rate is not None:
+                from ..fees import save_settings
+                save_settings(commission_rate=rate)
+                print(f"  US commission rate on this account: {rate:.3%} per trade (saved for fee-adjusted figures)")
+        except Exception as e:
+            print(f"  (commission rate not available: {e})")
     for t, q in sorted(pos.items()):
         if mode == "full":
             tag = "   (excluded: never traded)" if t in excl else "   (managed)"
@@ -378,7 +387,8 @@ def _record(st, o: Order, filled_q: float, filled_amt: float, mode: str, extra: 
         st["positions"][o.ticker] = max(0.0, st["positions"].get(o.ticker, 0.0) + sgn * filled_q)
         if st["positions"][o.ticker] <= 1e-9:
             st["positions"].pop(o.ticker)
-        st["cash"] = (st["cash"] or 0.0) - sgn * filled_amt
+        st["cash"] = (st["cash"] or 0.0) - sgn * filled_amt - (extra or {}).get("commission", 0.0) \
+            - (extra or {}).get("tax", 0.0)                               # fees always reduce cash
     st["history"].append(dict(date=str(date.today()), ticker=o.ticker, side=o.side, qty=filled_q,
                               amount=filled_amt, reason=o.reason, **(extra or {})))
 
@@ -399,11 +409,12 @@ def _execute(br: Broker, orders: list[Order], st: dict, broker_name: str, strate
                 continue
             log(dict(action="executed", order=o.__dict__, fill=f.to_dict()))
             _record(st, o, f.filled_qty, f.filled_amount, mode,
-                    dict(status=f.status, avg_price=f.avg_price, slippage_bps=f.slippage_bps, notes=f.notes))
+                    dict(status=f.status, avg_price=f.avg_price, slippage_bps=f.slippage_bps, notes=f.notes,
+                         commission=round(f.commission, 4), tax=round(f.tax, 4)))
             save_state(broker_name, strategy, st)
             slip = f"{f.slippage_bps:+.1f}bp" if f.slippage_bps is not None else "n/a"
             print(f"  {o.side.upper():4s} {o.ticker:6s} {f.filled_qty:.6f}/{abs(o.qty):.6f} ~${f.filled_amount:,.2f} "
-                  f"slippage {slip} [{f.status}] {'; '.join(f.notes)}")
+                  f"fee ${f.commission + f.tax:,.2f} slippage {slip} [{f.status}] {'; '.join(f.notes)}")
             continue
         try:
             r = br.submit(o)
@@ -488,6 +499,10 @@ def _sync(broker_name, strategy, execute, budget, policy, broker, now_ok, sleepe
     held, managed, cash, excl = _view(br, st, budget, mode)
     if mode == "sub" and cash <= 0 and not managed:
         raise SystemExit("no budget: arm first (qts broker arm ... ) or pass --budget for a dry run")
+    if new:
+        st["news_overrides"] = {}               # a new weekly decision replaces news-driven changes
+    for t, o in (st.get("news_overrides") or {}).items():
+        targets_raw[t] = float(o["target"]) / (1 - reserve) if reserve < 1 else 0.0   # keep news trades
     targets_raw = {t: w * (1 - reserve) for t, w in targets_raw.items() if t not in excl}
     syms = sorted(set(targets_raw) | set(managed))
     ref = last_prices(syms)
@@ -714,9 +729,13 @@ def snapshot(broker_name: str, strategy: str, broker: Broker | None = None) -> d
     for h in items:
         q, last = float(h["quantity"]), float(h.get("lastPrice") or live_px.get(h["symbol"]) or 0)
         avg = float(h.get("averagePurchasePrice") or 0)
+        pl = h.get("profitLoss") if isinstance(h.get("profitLoss"), dict) else {}
+        pnl_ac = float(pl["amountAfterCost"]) if pl.get("amountAfterCost") not in (None, "") else None
+        rate_ac = float(pl["rateAfterCost"]) if pl.get("rateAfterCost") not in (None, "") else None
         rows.append(dict(symbol=h["symbol"], name=h.get("name", ""), quantity=q, avg_price=avg, last_price=last,
                          value=q * last, pnl=(last - avg) * q if avg else None,
-                         pnl_pct=(last / avg - 1) if avg else None))
+                         pnl_pct=(last / avg - 1) if avg else None,
+                         pnl_after_fees=pnl_ac, pnl_after_fees_pct=rate_ac))
     nav = sum(r["value"] for r in rows) + cash
     held = {r["symbol"] for r in rows}
     for t in sorted(set(targets) - held - excl):
@@ -746,5 +765,6 @@ def snapshot(broker_name: str, strategy: str, broker: Broker | None = None) -> d
         sess, why = current_session(br, allow_ext)
     except Exception as e:
         sess, why = None, f"session check failed: {e}"
-    return dict(rows=rows, cash=cash, nav=nav, mode=mode, armed=bool(armed), armed_cfg=armed, target_source=src,
+    fees_paid = sum(float(x.get("commission") or 0) + float(x.get("tax") or 0) for x in st.get("history", []))
+    return dict(rows=rows, cash=cash, nav=nav, mode=mode, armed=bool(armed), fees_paid=fees_paid, armed_cfg=armed, target_source=src,
                 session=sess, session_why=why, guard=st.get("guard") or {}, time=datetime.now().isoformat())

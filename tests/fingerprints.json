@@ -1,0 +1,21 @@
+{
+ "v1_decile_lgbm": "584ceae036a97307",
+ "v2_residual_robust": "35542ce1a76eaca3",
+ "base_momentum_12_1": "a845d27e9e52c6af",
+ "base_regime_qqq": "fdbb15da9ea0529d",
+ "v3_alpha_trend": "6de7ade27af21b3a",
+ "v3_alpha_trend_lev130": "c42cad6e152aca10",
+ "v4_risk1_130": "78dfbffa67412fba",
+ "v4_risk2_220": "aeab560fb4dd2950",
+ "v4_risk3_300": "e462bfa3e5ff0d9e",
+ "v5_meta_kelly_shift": "e6d8c3dcbb437fed",
+ "v5_deep_ens_100": "f842955f10cf6dbd",
+ "v5_deep_100": "1f6f4b9d626eece2",
+ "v5_deep_ens_130": "4158baa4526040b0",
+ "v5_deep_ens_220": "173012092387b825",
+ "v6_adaptive_100": "de787c7b804d5afb",
+ "v6_adaptive_lev150": "521b3c3d1368e3bc",
+ "v7_deep_fee": "ef3fbebb01361ace",
+ "v7_adaptive_fee": "91d80b3ae562faae",
+ "v7_adaptive_fee_lev150": "f36217bcb92562a1"
+}

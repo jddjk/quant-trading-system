@@ -172,19 +172,66 @@ Open the dashboard, tab **My real account**, section **Controls**:
 
 Command-line equivalents: `qts broker hold --exclude KO,IREN`, `qts broker disarm`, `qts broker arm ...`.
 
-## News (optional keys)
+## When does it trade? (no manual commands)
 
-`v6_*` strategies read recent company news for the top candidates and current holdings at each daily decision,
-score each headline as good or bad news, and nudge the expected return. A name with clearly bad news
-(score -0.5 or lower, 2+ articles) is not newly bought that week.
-* Works without any key (Yahoo Finance headlines).
-* More coverage: get a free key at finnhub.io and run `setx FINNHUB_API_KEY "your-key"`.
-* Better scoring (optional, large download): `.venv\Scripts\pip install transformers torch`, then
-  `setx QTS_NEWS_MODEL finbert`.
-* Check it: `.venv\Scripts\python -m qts news NVDA AAPL` lists the headlines and their scores.
-* Turn it off: `setx QTS_NEWS 0`.
-* The news effect is small on purpose, and it is **not backtested**: no free archive of past news exists. Judge it
-  by the paper account `v6_adaptive_100` over the coming months.
+| When (New York time) | What | Orders? |
+|---|---|---|
+| Every weekday 16:45 (after the close) | Model update; on rebalance days (every 5th trading day, or earlier on a trigger) a new weekly decision; daily preview | No |
+| Same evening, after-market (only with `--sessions extended`) | Executes a new weekly decision right away | Yes |
+| Next weekday 10:30 | Executes a new weekly decision, otherwise daily maintenance | Yes |
+| Every 30 min (only with a gap guard) | Sells down if holdings fall past the threshold | Only on a large drop |
+| Every 15 min (only with news watch on) | Reacts to fresh material news (see below) | Only if the news outweighs the fees |
+
+Off-schedule decisions (the 5-day clock then restarts) happen when:
+* the market regime engine escalates (calm -> transition -> shock);
+* the strategy loses more than 6% in one day;
+* the strategy's own trigger fires: crash filter on/off, the 200-day trend insurance (`v5_deep_100`: exposure
+  more than 15% away from its target), or a market-state change (`v6`/`v7`).
+Daily maintenance only: sells names no longer wanted; invests a deposit (cash above 3% of the account); trims
+on a cash shortfall; retries unfilled orders; tops up a position more than 2% of the account below target.
+It runs at most once a day and skips orders under 0.25% of the account.
+The system never trades towards a target price.
+
+## Fees
+
+* **Real account:** the dashboard shows Toss's own P&L **after fees and taxes** for each holding, and the fees
+  paid on the system's orders (Toss reports commission and tax for every fill).
+* **Commission rate:** `qts broker status` reads your account's actual US rate from Toss and saves it. Toss's
+  standard rate is 0.25% per trade, lower during promotions.
+* **Simulations:** paper accounts and backtests charge spreads and market impact, but **no commission**.
+  The dashboard and the leaderboard therefore also show the result **after commission**, deducted from every
+  simulated trade.
+* **Why it matters:** the strategies trade the equivalent of the whole account about 25 times a year. At 0.25%
+  per trade that costs roughly 6 percentage points of return a year. `v7_*` strategies include the commission
+  in their decisions, so they trade less (see `reports/V6_ADAPTIVE.md`).
+
+## News
+
+* **Which strategies:** `v6_*` and `v7_*` use news in their rankings. `v5_*` don't. The news watch below works
+  with any armed strategy, including `v5_deep_100`.
+* **Sources:** Yahoo Finance headlines (no key needed). For wider and faster coverage, add a free Finnhub key:
+  `setx FINNHUB_API_KEY "your-key"`.
+* **In the ranking:** the news of the last 7 days is read once a day, at the daily update after the close. It
+  shifts each stock's expected return. A name with clearly bad news is not newly bought that week.
+* **News watch (optional, intraday):** every 15 minutes, for your holdings and the top 15 candidates, it reads
+  only articles it has not seen before and combines them with the model's forecast. It trades only when the news
+  changes the expected return by more than the round-trip fees plus 0.5%:
+  * bad news on a holding, and the expected return turns negative: sells half of it;
+  * good news on a top-15 candidate you don't hold: buys up to 3% of the account, from spare cash only;
+  * a holding jumps more than 3 daily standard deviations with no good news: trims it back to target (takes the
+    unexplained jump as profit, since such jumps often fade);
+  * good news on a holding: keeps it.
+  These changes stay until the next weekly decision, so daily maintenance doesn't undo them. Orders go out only
+  in allowed sessions (with `--sessions extended` also day / pre / after market); news that arrives while
+  trading is closed is acted on at the next window.
+* **Speed:** Yahoo and Finnhub publish headlines minutes after release, and the watch checks every 15 minutes, so
+  expect a reaction within about 15-30 minutes. Professional news traders react in milliseconds, so the first
+  price move is usually gone; the watch is about not holding through clearly bad news, not about being first.
+* **News weight:** dashboard → My real account → *News & fee settings* (or
+  `qts broker settings --news-weight 2 --news-watch on`). 0 ignores news; 1 is the default; 2 doubles the
+  ranking effect, the amount sold on bad news (up to 100%) and bought on good news (up to 6%).
+* **Not backtested:** there is no free archive of past news. Judge it on the live record.
+* Check the feed any time: `.venv\Scripts\python -m qts news NVDA AAPL`.
 
 ## Should I run `broker sync --execute` myself?
 

@@ -43,6 +43,8 @@ class DecileParams:
     universe: str = field(default="all", metadata={"since": 2})     # "all" | "pre2015" (hindsight-bias check)
     features: str = field(default="base", metadata={"since": 3})    # "base" | "base+v5" (reversal, lead-lag, Levy)
     model_kind: str = field(default="lgbm", metadata={"since": 3})  # "lgbm" | "deep" | "deep_ens" (online-IC blend)
+    # ---- added in API 4 ----
+    fee_bps: float = field(default=0.0, metadata={"since": 4})      # broker commission per trade, seen by the optimizer
 
 
 class TrainedModel:
@@ -342,6 +344,8 @@ class DecileStrategy(Strategy):
         stock_cols = list(ctx.md.stocks.close.columns)
         cost_rate = pd.Series(linear_cost_rate(nav, ctx.adv.loc[date].reindex(sc.index).values,
                                                ctx.vol20.loc[date].reindex(sc.index).values), index=sc.index)
+        if self.p.fee_bps:
+            cost_rate = cost_rate + self.p.fee_bps * 1e-4
         eps = 0.0
         if self.p.wdro_eps > 0:
             shift = (r.maha / CHI2_99_DOF6) if np.isfinite(r.maha) else 0.0

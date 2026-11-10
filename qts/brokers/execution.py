@@ -45,6 +45,8 @@ class Fill:
     filled_amount: float = 0.0
     reference: float = 0.0
     arrival_mid: float | None = None
+    commission: float = 0.0
+    tax: float = 0.0
     status: str = "pending"
     notes: list = field(default_factory=list)
 
@@ -88,6 +90,11 @@ def _filled(d) -> tuple[float, float]:
     q = float(ex.get("filledQuantity") or 0)
     a = float(ex.get("filledAmount") or 0) or q * float(ex.get("averageFilledPrice") or 0)
     return q, a
+
+
+def _fees(d) -> tuple[float, float]:
+    ex = d.get("execution") or {}
+    return float(ex.get("commission") or 0), float(ex.get("tax") or 0)
 
 
 def smart_execute(br, ticker: str, qty: float, reference: float, cfg: ExecConfig = ExecConfig(),
@@ -142,6 +149,12 @@ def smart_execute(br, ticker: str, qty: float, reference: float, cfg: ExecConfig
             f.notes.append(f"unfilled {whole - got_q:g} shares (retried next run)")
         f.filled_qty += got_q
         f.filled_amount += got_a
+        if oid is not None:
+            try:
+                c, t = _fees(br.order(oid) or {})
+                f.commission, f.tax = f.commission + c, f.tax + t
+            except Exception:
+                pass
     frac = abs(qty) - whole
     if frac > 1e-6 and not cfg.allow_fraction:
         f.notes.append(f"fraction {frac:.4f} left for the regular session")
@@ -165,6 +178,8 @@ def smart_execute(br, ticker: str, qty: float, reference: float, cfg: ExecConfig
                 fq, fa = _filled(d)
                 f.filled_qty += fq
                 f.filled_amount += fa
+                c, t = _fees(d)
+                f.commission, f.tax = f.commission + c, f.tax + t
             except Exception as e:
                 f.notes.append(f"fraction: {e}")
     f.status = "filled" if f.filled_qty >= f.requested - 1e-6 else ("partial" if f.filled_qty > 0 else "unfilled")

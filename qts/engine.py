@@ -94,6 +94,7 @@ class Engine:
         self.trades: list[dict] = []
         self.decisions: list[dict] = []
         self.record_weights = False               # research: keep daily weights for attribution
+        self.commission_rate = 0.0                # research: broker commission per trade on top of CFG costs
         self.weights_log: list[tuple] = []
 
     @property
@@ -170,7 +171,7 @@ class Engine:
             orders.append((dsh, t, p))
         for dsh, t, p in sorted(orders):
             sd = vol.get(t, 0.01) if t not in bonds else 0.005
-            c = trade_cost(dsh * p, adv.get(t, np.nan), sd, is_bond=t in bonds)
+            c = trade_cost(dsh * p, adv.get(t, np.nan), sd, is_bond=t in bonds) + abs(dsh * p) * self.commission_rate
             self.port.cash -= dsh * p + c
             self.port.shares[t] = self.port.shares.get(t, 0.0) + dsh
             if abs(self.port.shares[t]) < 1e-9:

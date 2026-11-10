@@ -33,7 +33,8 @@ ACTIVE_FILE = PAPER_DIR / "ACTIVE"
 DEFAULT_ACTIVE = ["v1_decile_lgbm", "v2_residual_robust", "base_momentum_12_1", "base_regime_qqq",
                   "v3_alpha_trend", "v3_alpha_trend_lev130", "v4_risk1_130", "v4_risk2_220", "v4_risk3_300",
                   "v5_meta_kelly_shift", "v5_deep_ens_100", "v5_deep_100", "v5_deep_ens_130", "v5_deep_ens_220",
-                  "v6_adaptive_100", "v6_adaptive_lev150"]
+                  "v6_adaptive_100", "v6_adaptive_lev150", "v7_deep_fee", "v7_adaptive_fee",
+                  "v7_adaptive_fee_lev150"]
 
 
 @dataclass
@@ -245,7 +246,10 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
     acct.report.write_text(text)
     print(f"[{name}] report written: NAV ${nav:,.2f} ({ret*100:+.2f}%)")
     s = stats.loc["Strategy"].to_dict() if len(stats) else {}
-    return dict(name=name, start=meta["start_date"], end=str(end.date()), nav=nav, ret=ret,
+    from ..fees import after_fees
+    tr = pd.read_csv(acct.trades) if acct.trades.exists() else None
+    nav_fee = float(after_fees(led["nav"], tr, 0.0025).iloc[-1]) if len(led) else nav
+    return dict(name=name, ret_fee=nav_fee / CFG.nav0 - 1, start=meta["start_date"], end=str(end.date()), nav=nav, ret=ret,
                 sharpe=s.get("sharpe"), mdd=s.get("max_drawdown"), days=len(led), description=strat.description,
                 spy=(bm["SPY"].iloc[-1] - 1) if len(bm) else None)
 
@@ -256,9 +260,12 @@ def write_leaderboard(summaries: list[dict], errors, md, paper_dir: Path):
     lines = ["# Paper-trading leaderboard", "",
              "Every strategy trades its own simulated $100,000 account with identical data, costs and execution.",
              "Accounts started on different dates are not directly comparable; compare each to SPY over its own period.", "",
-             "| Strategy | Since | Days | Return | SPY same period | Sharpe | Max DD | NAV |", "|---|---|---|---|---|---|---|---|"]
+             "'After 0.25% fee' deducts Toss's standard US commission from every simulated trade.", "",
+             "| Strategy | Since | Days | Return | After 0.25% fee | SPY same period | Sharpe | Max DD | NAV |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         lines.append(f"| [{r['name']}]({r['name']}/REPORT.md) | {r['start']} | {r['days']} | {f(r['ret'], 1)} | "
+                     f"{f(r.get('ret_fee'), 1)} | "
                      f"{f(r['spy'], 1)} | {f(r['sharpe'])} | {f(r['mdd'], 1)} | ${r['nav']:,.0f} |")
     if errors:
         lines += ["", "## Errors in last run", ""] + [f"* `{n}`: {e}" for n, e in errors]

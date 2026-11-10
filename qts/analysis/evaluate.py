@@ -34,14 +34,14 @@ def period_stats(nav: pd.Series, rf: pd.Series) -> dict:
     return out
 
 
-def evaluate(cands: list[tuple[str, object]], start="2016-01-04", out=None, attrib=True):
+def evaluate(cands: list[tuple[str, object]], start="2016-01-04", out=None, attrib=True, commission: float = 0.0):
     out = Path(out or REPORTS_DIR / "eval")
     out.mkdir(parents=True, exist_ok=True)
     ctx = get_context(48)
     res, rows = {}, {}
     for label, strat in cands:
         t0 = time.time()
-        r = run_variant(ctx, strat, start)
+        r = run_variant(ctx, strat, start, commission=commission)
         res[label] = r
         print(f"{label:40s} {time.time()-t0:5.0f}s NAV {r['ledger'].nav.iloc[-1]:,.0f}", flush=True)
     idx = next(iter(res.values()))["ledger"].index
@@ -183,6 +183,15 @@ def v6_candidates(kind="deep"):
     ]
 
 
+def v7_candidates():
+    from ..strategies import registry as R
+    return [("v5_deep_100 (fee-blind)", R.get("v5_deep_100")),
+            ("v6_adaptive_100 (fee-blind)", R.get("v6_adaptive_100")),
+            ("v7_deep_fee", R.get("v7_deep_fee")),
+            ("v7_adaptive_fee", R.get("v7_adaptive_fee")),
+            ("v7_adaptive_fee_lev150", R.get("v7_adaptive_fee_lev150"))]
+
+
 def grid_candidates(sel="raw"):
     from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
     from ..strategies.decile import DecileParams
@@ -198,14 +207,17 @@ def grid_candidates(sel="raw"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "v5", "deep", "v6", "v6_lgbm", "grid_raw", "grid_ipca", "registry"])
+    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "v5", "deep", "v6", "v6_lgbm", "v7", "grid_raw", "grid_ipca", "registry"])
     ap.add_argument("--names", default="")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--commission", type=float, default=0.0, help="broker commission per trade, e.g. 0.0025")
     a = ap.parse_args()
     if a.set == "v3":
         cands = v3_candidates()
     elif a.set == "final":
         cands = final_candidates()
+    elif a.set == "v7":
+        cands = v7_candidates()
     elif a.set.startswith("v6"):
         cands = v6_candidates("lgbm" if a.set == "v6_lgbm" else "deep")
     elif a.set == "deep":
@@ -219,4 +231,4 @@ if __name__ == "__main__":
         cands = grid_candidates(a.set.split("_")[1])
     else:
         cands = [(n, registry.get(n)) for n in a.names.split(",")]
-    evaluate(cands, out=a.out, attrib=a.set != "grid_raw" and a.set != "grid_ipca")
+    evaluate(cands, out=a.out, attrib=a.set != "grid_raw" and a.set != "grid_ipca", commission=a.commission)
