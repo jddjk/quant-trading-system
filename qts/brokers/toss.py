@@ -42,7 +42,11 @@ class TossBroker(Broker):
         self.cid = os.environ.get("TOSS_CLIENT_ID")
         self.secret = os.environ.get("TOSS_CLIENT_SECRET")
         if not self.cid or not self.secret:
-            raise TossError("Set TOSS_CLIENT_ID and TOSS_CLIENT_SECRET (see docs/TOSS_SETUP.md)")
+            raise TossError(
+                "Toss API key not found in this window. Set it once (PowerShell or Command Prompt), then OPEN A NEW "
+                "window:\n  setx TOSS_CLIENT_ID \"your-client-id\"\n  setx TOSS_CLIENT_SECRET \"your-client-secret\"\n"
+                "For the current PowerShell window only: $env:TOSS_CLIENT_ID = \"...\" (no space after 'env:'). "
+                "See docs/TOSS_SETUP.md, Step 2.")
         self.s = session or requests.Session()
         self.token_path = token_path or (ROOT / ".secrets" / "toss_token.json")
         self._token = None

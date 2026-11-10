@@ -277,5 +277,15 @@ def main(argv=None):
                   (f", drop {r['drop']:+.1%} vs last close" if "drop" in r else "") + (f" ({r['why']})" if r.get("why") else ""))
 
 
+def _main():
+    try:
+        main()
+    except Exception as e:                       # friendly message for setup problems instead of a traceback
+        from .brokers.toss import TossError
+        if isinstance(e, TossError):
+            raise SystemExit(f"error: {e}")
+        raise
+
+
 if __name__ == "__main__":
-    main()
+    _main()
