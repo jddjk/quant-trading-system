@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "35542ce1a76eaca3",
   "strategy": "v2_residual_robust",
-  "last_processed": "2026-11-09"
+  "last_processed": "2026-11-10"
  },
  "engine": {
   "portfolio": {
@@ -37,7 +37,7 @@
   "pending": null,
   "last_rebal_pos": 4237,
   "last_level": 1,
-  "prev_nav": 100524.90542044013
+  "prev_nav": 100404.48388449909
  },
  "strategy": {
   "calibrator": {

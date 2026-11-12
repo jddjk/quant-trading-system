@@ -3,11 +3,11 @@
   "start_date": "2026-11-06",
   "fingerprint": "1f6f4b9d626eece2",
   "strategy": "v5_deep_100",
-  "last_processed": "2026-11-09"
+  "last_processed": "2026-11-10"
  },
  "engine": {
   "portfolio": {
-   "cash": 275.54668183455397,
+   "cash": 291.35180383620195,
    "shares": {
     "MU": 0.7608870026052958,
     "MELI": 3.281099350103804,
@@ -37,7 +37,7 @@
   "pending": null,
   "last_rebal_pos": 4237,
   "last_level": 1,
-  "prev_nav": 103353.0634198233
+  "prev_nav": 97666.0957884766
  },
  "strategy": {
   "calibrator": {

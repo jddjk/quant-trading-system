@@ -3,11 +3,11 @@
   "start_date": "2026-11-06",
   "fingerprint": "4158baa4526040b0",
   "strategy": "v5_deep_ens_130",
-  "last_processed": "2026-11-09"
+  "last_processed": "2026-11-10"
  },
  "engine": {
   "portfolio": {
-   "cash": 407.8917247175141,
+   "cash": 423.6969824141501,
    "shares": {
     "AMGN": 1.6066310299855842,
     "REGN": 5.42116226038686,
@@ -37,7 +37,7 @@
   "pending": null,
   "last_rebal_pos": 4237,
   "last_level": 1,
-  "prev_nav": 102321.3979359976
+  "prev_nav": 101556.52267629729
  },
  "strategy": {
   "calibrator": {
