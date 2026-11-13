@@ -3,11 +3,11 @@
   "start_date": "2026-11-06",
   "fingerprint": "6de7ade27af21b3a",
   "strategy": "v3_alpha_trend",
-  "last_processed": "2026-11-10"
+  "last_processed": "2026-11-11"
  },
  "engine": {
   "portfolio": {
-   "cash": -19.200157836822285,
+   "cash": -19.204435967054792,
    "shares": {
     "ETN": 1.5202235691884487,
     "REGN": 5.420935864934913,
@@ -35,7 +35,7 @@
   "pending": null,
   "last_rebal_pos": 4237,
   "last_level": 1,
-  "prev_nav": 101436.624156506
+  "prev_nav": 102911.11214336434
  },
  "strategy": {
   "calibrator": {

@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "173012092387b825",
   "strategy": "v5_deep_ens_220",
-  "last_processed": "2026-11-10"
+  "last_processed": "2026-11-11"
  },
  "engine": {
   "portfolio": {
@@ -29,7 +29,7 @@
   "pending": null,
   "last_rebal_pos": 4237,
   "last_level": 1,
-  "prev_nav": 102113.93730677261
+  "prev_nav": 103712.48405609437
  },
  "strategy": {
   "calibrator": {
