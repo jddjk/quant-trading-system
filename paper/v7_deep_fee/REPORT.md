@@ -2,10 +2,10 @@
 
 v5_deep_100 with Toss's 0.25% commission in the optimizer (trades less).
 
-**Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-11-11 |
-**Trading days:** 3 | **Fingerprint:** `ef3fbebb01361ace`
+**Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-11-13 |
+**Trading days:** 5 | **Fingerprint:** `ef3fbebb01361ace`
 
-**NAV: $102,104.53 (+2.10%)** | Cash $5,931.98
+**NAV: $95,587.08 (-4.41%)** | Cash $5,931.98
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,44 +17,43 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 2.1% | 1279.3% | 19.1% | 19.84 | nan | 0.0% | nan |
-| SPY | 0.9% | 227.5% | 18.9% | 10.62 | nan | -0.4% | 618.15 |
-| QQQ | 1.6% | 660.9% | 33.6% | 8.33 | nan | -0.7% | 978.17 |
-| 60/40 | 0.2% | 27.5% | 14.9% | 6.01 | nan | -0.6% | 48.62 |
-| EW universe | 1.3% | 389.9% | 20.4% | 12.10 | nan | -0.3% | 1430.84 |
+| **Strategy** | -4.4% | -94.2% | 53.5% | -4.54 | -4.15 | -6.4% | -14.75 |
+| SPY | 0.2% | 15.1% | 13.3% | 3.82 | 15.94 | -0.7% | 21.06 |
+| QQQ | 0.1% | 5.1% | 24.9% | 1.64 | 4.20 | -1.5% | 3.38 |
+| 60/40 | -0.6% | -33.0% | 9.9% | -0.84 | -8.37 | -0.8% | -40.00 |
+| EW universe | -0.0% | -2.5% | 17.0% | 1.93 | 12.17 | -1.3% | -1.89 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **TRANSITION**
+## Regime: **BULL**
 
 * Triggers: none
-* VIX 17.5, VIX/VIX3M 0.91, SPY vs 200d +4.3%,
-  BOCPD short-run prob 0.90, shift (Mahalanobis^2) 11.3
+* VIX 19.3, VIX/VIX3M 0.94, SPY vs 200d +3.4%,
+  BOCPD short-run prob 0.53, shift (Mahalanobis^2) 5.1
 * Model trained through: 2026-10-02
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| MU | 6.969 | $811.30 | 5.5% |
-| ZS | 29.025 | $193.79 | 5.5% |
-| ON | 74.184 | $73.62 | 5.3% |
-| LULU | 49.964 | $107.45 | 5.3% |
-| REGN | 5.462 | $959.41 | 5.1% |
-| FTNT | 40.816 | $128.10 | 5.1% |
-| DDOG | 28.260 | $184.38 | 5.1% |
-| SNOW | 17.219 | $301.22 | 5.1% |
-| CSCO | 51.372 | $100.76 | 5.1% |
-| PANW | 15.401 | $334.47 | 5.0% |
-| GE | 14.925 | $342.75 | 5.0% |
-| CRWD | 22.250 | $229.06 | 5.0% |
-| DE | 7.271 | $691.75 | 4.9% |
-| MELI | 3.307 | $1,512.02 | 4.9% |
-| CL | 50.803 | $98.00 | 4.9% |
-| TMO | 6.930 | $717.71 | 4.9% |
-| ISRG | 10.858 | $449.53 | 4.8% |
-| NKE | 126.904 | $38.32 | 4.8% |
-| ETN | 8.127 | $360.62 | 2.9% |
+| ZS | 29.025 | $193.22 | 5.9% |
+| MU | 6.969 | $778.31 | 5.7% |
+| LULU | 49.964 | $105.65 | 5.5% |
+| ON | 74.184 | $71.06 | 5.5% |
+| REGN | 5.462 | $955.47 | 5.5% |
+| DDOG | 28.260 | $184.46 | 5.5% |
+| FTNT | 40.816 | $127.22 | 5.4% |
+| SNOW | 17.219 | $298.70 | 5.4% |
+| CRWD | 22.250 | $229.87 | 5.4% |
+| CL | 50.803 | $99.67 | 5.3% |
+| PANW | 15.401 | $322.66 | 5.2% |
+| GE | 14.925 | $331.81 | 5.2% |
+| MELI | 3.307 | $1,491.49 | 5.2% |
+| CSCO | 51.372 | $95.64 | 5.1% |
+| TMO | 6.930 | $700.22 | 5.1% |
+| NKE | 126.904 | $37.99 | 5.0% |
+| ISRG | 10.858 | $443.59 | 5.0% |
+| ETN | 8.127 | $352.97 | 3.0% |
 
 ## Orders queued for next open
 
