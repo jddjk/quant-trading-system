@@ -1,0 +1,163 @@
+strategy,,event,kind,exposure_before,days,qqq_move,note
+RCA macro only (early),0,GFC top,top,0.9539885249412148,10,-0.01760955962764399,cut
+RCA macro only (early),1,2011 top,top,0.4964779500209455,39,-0.05568705740751023,cut
+RCA macro only (early),2,2015 top,top,1.0,28,-0.022372461258269527,cut
+RCA macro only (early),3,2018 top,top,1.0,62,-0.13025896880593135,cut
+RCA macro only (early),4,Covid top,top,0.9999999999999997,14,-0.07916297964334607,cut
+RCA macro only (early),5,2022 bear top,top,0.9999999999999998,40,-0.004770263579848222,cut
+RCA macro only (early),6,GFC bottom,bottom,0.38038675751371737,1,0.061771677279221615,re-entered
+RCA macro only (early),7,2011 bottom,bottom,0.28128698160475196,10,0.11693345774390007,re-entered
+RCA macro only (early),8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+RCA macro only (early),9,2018 bottom,bottom,0.0,67,0.21526173806193638,re-entered
+RCA macro only (early),10,Covid bottom,bottom,0.8,0,0.0,already in
+RCA macro only (early),11,2022 bottom,bottom,0.9060388753066156,0,0.0,already in
+RCA trend only (late),0,GFC top,top,0.5517915872257426,199,-0.11509887372969507,cut
+RCA trend only (late),1,2011 top,top,0.5026890758747021,103,-0.13720296187852654,cut
+RCA trend only (late),2,2015 top,top,0.49005733925316586,1696,0.7866734125142685,cut
+RCA trend only (late),3,2018 top,top,0.6318438151786331,538,0.0705236889938039,cut
+RCA trend only (late),4,Covid top,top,0.7629404533651654,19,-0.1831802236639406,cut
+RCA trend only (late),5,2022 bear top,top,0.9776358501364294,55,-0.06398079348001973,cut
+RCA trend only (late),6,GFC bottom,bottom,0.0,14,0.20245100468273836,re-entered
+RCA trend only (late),7,2011 bottom,bottom,0.21387533127991815,31,0.13609658876579367,re-entered
+RCA trend only (late),8,2016 bottom,bottom,0.43864967644608593,5,0.03811456756504006,re-entered
+RCA trend only (late),9,2018 bottom,bottom,0.7951862656677925,0,0.0,already in
+RCA trend only (late),10,Covid bottom,bottom,0.3687200458938737,2,0.06945940043896237,re-entered
+RCA trend only (late),11,2022 bottom,bottom,0.9999999999999998,0,0.0,already in
+RCA macro + trend,0,GFC top,top,0.9499926075333599,29,-0.0005623849723933594,cut
+RCA macro + trend,1,2011 top,top,0.5093870234529723,39,-0.05568705740751023,cut
+RCA macro + trend,2,2015 top,top,0.9917476767844435,28,-0.022372461258269527,cut
+RCA macro + trend,3,2018 top,top,0.9999999999999997,91,-0.17407962662132848,cut
+RCA macro + trend,4,Covid top,top,0.9999999999999997,14,-0.07916297964334607,cut
+RCA macro + trend,5,2022 bear top,top,0.9999999999999998,40,-0.004770263579848222,cut
+RCA macro + trend,6,GFC bottom,bottom,0.3794802443666332,1,0.061771677279221615,re-entered
+RCA macro + trend,7,2011 bottom,bottom,0.6,0,0.0,already in
+RCA macro + trend,8,2016 bottom,bottom,0.9999999999999998,0,0.0,already in
+RCA macro + trend,9,2018 bottom,bottom,0.6888145182047041,0,0.0,already in
+RCA macro + trend,10,Covid bottom,bottom,0.8,0,0.0,already in
+RCA macro + trend,11,2022 bottom,bottom,0.9060388753066155,0,0.0,already in
+"RCA macro only, vol 45%",0,GFC top,top,0.5628406690504809,23,0.011614954255688037,cut
+"RCA macro only, vol 45%",1,2011 top,top,0.5049241426928682,39,-0.05568705740751023,cut
+"RCA macro only, vol 45%",2,2015 top,top,1.0,28,-0.022372461258269527,cut
+"RCA macro only, vol 45%",3,2018 top,top,1.0,62,-0.13025896880593135,cut
+"RCA macro only, vol 45%",4,Covid top,top,1.0,14,-0.07916297964334607,cut
+"RCA macro only, vol 45%",5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+"RCA macro only, vol 45%",6,GFC bottom,bottom,0.16596651980731864,56,0.36394525518308374,re-entered
+"RCA macro only, vol 45%",7,2011 bottom,bottom,0.09298711627293273,114,0.18617990395945538,re-entered
+"RCA macro only, vol 45%",8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+"RCA macro only, vol 45%",9,2018 bottom,bottom,0.0,73,0.1946341339423019,re-entered
+"RCA macro only, vol 45%",10,Covid bottom,bottom,0.11387931784442347,119,0.5677811760769687,re-entered
+"RCA macro only, vol 45%",11,2022 bottom,bottom,0.5576721562720779,0,0.0,already in
+"RCA trend only, vol 45%",0,GFC top,top,0.290034146032999,41,-0.06893987890427034,cut
+"RCA trend only, vol 45%",1,2011 top,top,0.5009698398877326,103,-0.13720296187852654,cut
+"RCA trend only, vol 45%",2,2015 top,top,0.5821578966262686,42,-0.08483990072044689,cut
+"RCA trend only, vol 45%",3,2018 top,top,0.6520329018291582,92,-0.19967788780715734,cut
+"RCA trend only, vol 45%",4,Covid top,top,0.8001464884598821,8,-0.13224767905006563,cut
+"RCA trend only, vol 45%",5,2022 bear top,top,1.0,54,-0.039964315449002474,cut
+"RCA trend only, vol 45%",6,GFC bottom,bottom,0.0,277,0.7210625493807279,re-entered
+"RCA trend only, vol 45%",7,2011 bottom,bottom,0.11278057876071941,114,0.18617990395945538,re-entered
+"RCA trend only, vol 45%",8,2016 bottom,bottom,0.2761586736081712,25,0.08772607773820251,re-entered
+"RCA trend only, vol 45%",9,2018 bottom,bottom,0.6484849072871323,0,0.0,already in
+"RCA trend only, vol 45%",10,Covid bottom,bottom,0.0710067709607656,269,0.8276478674266381,re-entered
+"RCA trend only, vol 45%",11,2022 bottom,bottom,0.6007113215599229,0,0.0,already in
+"RCA macro + trend, vol 45%",0,GFC top,top,0.6602802010617316,30,-0.03091016844042571,cut
+"RCA macro + trend, vol 45%",1,2011 top,top,0.5009698398877326,39,-0.05568705740751023,cut
+"RCA macro + trend, vol 45%",2,2015 top,top,0.9162206920308641,28,-0.022372461258269527,cut
+"RCA macro + trend, vol 45%",3,2018 top,top,0.9959131048353358,62,-0.13025896880593135,cut
+"RCA macro + trend, vol 45%",4,Covid top,top,1.0,14,-0.07916297964334607,cut
+"RCA macro + trend, vol 45%",5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+"RCA macro + trend, vol 45%",6,GFC bottom,bottom,0.16596651980731864,372,0.8571463720478238,re-entered
+"RCA macro + trend, vol 45%",7,2011 bottom,bottom,0.2630857794978152,45,0.09170900317518504,re-entered
+"RCA macro + trend, vol 45%",8,2016 bottom,bottom,0.5219429353359603,0,0.0,already in
+"RCA macro + trend, vol 45%",9,2018 bottom,bottom,0.3151825556974593,0,0.0,re-entered
+"RCA macro + trend, vol 45%",10,Covid bottom,bottom,0.1416018261359546,59,0.34266113670801257,re-entered
+"RCA macro + trend, vol 45%",11,2022 bottom,bottom,0.5294265800429674,0,0.0,already in
+"RCA macro + trend, k=1",0,GFC top,top,0.5491185488082743,9,0.007493131684937815,cut
+"RCA macro + trend, k=1",1,2011 top,top,0.5979375377635276,39,-0.05568705740751023,cut
+"RCA macro + trend, k=1",2,2015 top,top,0.5980551994440639,28,-0.022372461258269527,cut
+"RCA macro + trend, k=1",3,2018 top,top,0.6170733622673089,85,-0.12640815321472665,cut
+"RCA macro + trend, k=1",4,Covid top,top,0.609708397444569,14,-0.07916297964334607,cut
+"RCA macro + trend, k=1",5,2022 bear top,top,0.6015934669733151,40,-0.004770263579848222,cut
+"RCA macro + trend, k=1",6,GFC bottom,bottom,0.0,9,0.15384582958246273,re-entered
+"RCA macro + trend, k=1",7,2011 bottom,bottom,0.34231821750758107,0,0.0,re-entered
+"RCA macro + trend, k=1",8,2016 bottom,bottom,0.5716127582454436,0,0.0,already in
+"RCA macro + trend, k=1",9,2018 bottom,bottom,0.23547646551786988,0,0.0,re-entered
+"RCA macro + trend, k=1",10,Covid bottom,bottom,0.4812293587377017,0,0.0,re-entered
+"RCA macro + trend, k=1",11,2022 bottom,bottom,0.4737840917657909,0,0.0,re-entered
+"RCA macro + trend, k=3",0,GFC top,top,0.967206731077669,106,-0.17467458856792295,cut
+"RCA macro + trend, k=3",1,2011 top,top,0.6371800450410956,10,-0.00660115447734122,cut
+"RCA macro + trend, k=3",2,2015 top,top,0.700645288491311,28,-0.022372461258269527,cut
+"RCA macro + trend, k=3",3,2018 top,top,1.0,299,0.054753678143617535,cut
+"RCA macro + trend, k=3",4,Covid top,top,0.6761605101443466,14,-0.07916297964334607,cut
+"RCA macro + trend, k=3",5,2022 bear top,top,0.9999999999999998,40,-0.004770263579848222,cut
+"RCA macro + trend, k=3",6,GFC bottom,bottom,0.5122445330608496,0,0.0,already in
+"RCA macro + trend, k=3",7,2011 bottom,bottom,0.3755808849380664,0,0.0,re-entered
+"RCA macro + trend, k=3",8,2016 bottom,bottom,1.0,0,0.0,already in
+"RCA macro + trend, k=3",9,2018 bottom,bottom,0.7754507161006463,0,0.0,already in
+"RCA macro + trend, k=3",10,Covid bottom,bottom,0.5199600625118829,0,0.0,already in
+"RCA macro + trend, k=3",11,2022 bottom,bottom,0.9264917245831651,0,0.0,already in
+"RCA macro + trend, hurdle 10%",0,GFC top,top,0.9499926075333599,29,-0.0005623849723933594,cut
+"RCA macro + trend, hurdle 10%",1,2011 top,top,0.5093870234529723,39,-0.05568705740751023,cut
+"RCA macro + trend, hurdle 10%",2,2015 top,top,0.9917476767844435,28,-0.022372461258269527,cut
+"RCA macro + trend, hurdle 10%",3,2018 top,top,0.9999999999999998,91,-0.17407962662132848,cut
+"RCA macro + trend, hurdle 10%",4,Covid top,top,0.9999999999999998,14,-0.07916297964334607,cut
+"RCA macro + trend, hurdle 10%",5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+"RCA macro + trend, hurdle 10%",6,GFC bottom,bottom,0.0,2,0.07808822254156245,re-entered
+"RCA macro + trend, hurdle 10%",7,2011 bottom,bottom,0.6,0,0.0,already in
+"RCA macro + trend, hurdle 10%",8,2016 bottom,bottom,0.9999999999999998,0,0.0,already in
+"RCA macro + trend, hurdle 10%",9,2018 bottom,bottom,0.6888145182047041,0,0.0,already in
+"RCA macro + trend, hurdle 10%",10,Covid bottom,bottom,0.8,0,0.0,already in
+"RCA macro + trend, hurdle 10%",11,2022 bottom,bottom,0.9060388753066155,0,0.0,already in
+"RCA macro + trend, vol 60%",0,GFC top,top,0.8626659619698567,29,-0.0005623849723933594,cut
+"RCA macro + trend, vol 60%",1,2011 top,top,0.5009698398877326,39,-0.05568705740751023,cut
+"RCA macro + trend, vol 60%",2,2015 top,top,0.9977599803311975,28,-0.022372461258269527,cut
+"RCA macro + trend, vol 60%",3,2018 top,top,1.0,62,-0.13025896880593135,cut
+"RCA macro + trend, vol 60%",4,Covid top,top,1.0,14,-0.07916297964334607,cut
+"RCA macro + trend, vol 60%",5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+"RCA macro + trend, vol 60%",6,GFC bottom,bottom,0.2208167006391668,305,0.8184711107257006,re-entered
+"RCA macro + trend, vol 60%",7,2011 bottom,bottom,0.35598762763892544,0,0.0,re-entered
+"RCA macro + trend, vol 60%",8,2016 bottom,bottom,0.7183718415433237,0,0.0,already in
+"RCA macro + trend, vol 60%",9,2018 bottom,bottom,0.42091430930005647,0,0.0,re-entered
+"RCA macro + trend, vol 60%",10,Covid bottom,bottom,0.18960289647069425,45,0.3013027405285402,re-entered
+"RCA macro + trend, vol 60%",11,2022 bottom,bottom,0.7066908099642285,0,0.0,already in
+"TQQQ + 200d trend, vol 45%",0,GFC top,top,0.9001799352673396,91,-0.12010315809127525,cut
+"TQQQ + 200d trend, vol 45%",1,2011 top,top,1.0,53,-0.06306947819273456,cut
+"TQQQ + 200d trend, vol 45%",2,2015 top,top,0.9893587908027213,35,-0.1361646385679557,cut
+"TQQQ + 200d trend, vol 45%",3,2018 top,top,1.0,41,-0.07900850003784954,cut
+"TQQQ + 200d trend, vol 45%",4,Covid top,top,0.9435895145666736,14,-0.07916297964334607,cut
+"TQQQ + 200d trend, vol 45%",5,2022 bear top,top,1.0,69,-0.15459354146052462,cut
+"TQQQ + 200d trend, vol 45%",6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+"TQQQ + 200d trend, vol 45%",7,2011 bottom,bottom,0.0,10,0.11693345774390007,re-entered
+"TQQQ + 200d trend, vol 45%",8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+"TQQQ + 200d trend, vol 45%",9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+"TQQQ + 200d trend, vol 45%",10,Covid bottom,bottom,0.045456863889919805,53,0.30980918075806985,re-entered
+"TQQQ + 200d trend, vol 45%",11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+TQQQ + 200d trend,0,GFC top,top,1.0,91,-0.12010315809127525,cut
+TQQQ + 200d trend,1,2011 top,top,1.0,53,-0.06306947819273456,cut
+TQQQ + 200d trend,2,2015 top,top,1.0,35,-0.1361646385679557,cut
+TQQQ + 200d trend,3,2018 top,top,1.0,41,-0.07900850003784954,cut
+TQQQ + 200d trend,4,Covid top,top,1.0,28,-0.2547895370312838,cut
+TQQQ + 200d trend,5,2022 bear top,top,1.0,69,-0.15459354146052462,cut
+TQQQ + 200d trend,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+TQQQ + 200d trend,7,2011 bottom,bottom,0.0,10,0.11693345774390007,re-entered
+TQQQ + 200d trend,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+TQQQ + 200d trend,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+TQQQ + 200d trend,10,Covid bottom,bottom,0.2,24,0.2510269748499956,re-entered
+TQQQ + 200d trend,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+Macro quadrant rule (early),0,GFC top,top,1.0,45,-0.06631708276653059,cut
+Macro quadrant rule (early),1,2011 top,top,1.0,39,-0.05568705740751023,cut
+Macro quadrant rule (early),2,2015 top,top,1.0,28,-0.022372461258269527,cut
+Macro quadrant rule (early),3,2018 top,top,1.0,62,-0.13025896880593135,cut
+Macro quadrant rule (early),4,Covid top,top,1.0,14,-0.07916297964334607,cut
+Macro quadrant rule (early),5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+Macro quadrant rule (early),6,GFC bottom,bottom,0.7999999999999999,0,0.0,already in
+Macro quadrant rule (early),7,2011 bottom,bottom,0.0,53,0.034024168407438715,re-entered
+Macro quadrant rule (early),8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+Macro quadrant rule (early),9,2018 bottom,bottom,0.0,73,0.1946341339423019,re-entered
+Macro quadrant rule (early),10,Covid bottom,bottom,0.8,0,0.0,already in
+Macro quadrant rule (early),11,2022 bottom,bottom,0.8,0,0.0,already in
+B&H TQQQ,0,GFC bottom,bottom,1.0,0,0.0,already in
+B&H TQQQ,1,2011 bottom,bottom,1.0,0,0.0,already in
+B&H TQQQ,2,2016 bottom,bottom,1.0,0,0.0,already in
+B&H TQQQ,3,2018 bottom,bottom,1.0,0,0.0,already in
+B&H TQQQ,4,Covid bottom,bottom,1.0,0,0.0,already in
+B&H TQQQ,5,2022 bottom,bottom,1.0,0,0.0,already in

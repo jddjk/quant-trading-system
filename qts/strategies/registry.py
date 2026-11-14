@@ -182,6 +182,18 @@ register(_v7("v7_adaptive_fee",
 register(_v7("v7_adaptive_fee_lev150", "v7_adaptive_fee + 25% TQQQ in confirmed bull markets (~150%).",
              bull_gross=1.5), "v7_adaptive_fee_lev150")
 
+
+def _macro(name, desc, **kw):
+    from .macro_letf import MacroTrendLETF, MacroTrendParams
+    return lambda: MacroTrendLETF(name, MacroTrendParams(**kw), desc)
+
+
+register(_macro("macro_trend_tqqq",
+                "Leveraged ETFs only: TQQQ while the Nasdaq-100 is above its 200-day average, sized to 45% "
+                "volatility; half size in stagflation; early half-size re-entry on disinflation; TMF / UGL as "
+                "defence. No individual stocks, no margin. Needs --policy kr_retail_leveraged_index."),
+         "macro_trend_tqqq")
+
 # ------------------------------------------------------------------ user extensions
 def _build_from_spec(spec: dict) -> Callable[[], Strategy]:
     cls, pcls = BASES[spec["base"]]

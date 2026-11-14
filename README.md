@@ -44,6 +44,7 @@ account against real market data every US trading day, and publish their own tra
 
 | `v6_adaptive_100` | Deep model + **market-state exposure** (bull 100% concentrated / sideways 90% / bear 45%), sector money-flow tilt, live news-sentiment tilt. No leverage |
 | `v6_adaptive_lev150` | Same, plus a TQQQ slice in confirmed bull markets (~150% exposure, no margin) |
+| `macro_trend_tqqq` | Leveraged ETFs only, no stocks: TQQQ by 200-day trend + volatility sizing, macro overlays (stagflation half size, early re-entry, TMF/UGL defence). See [reports/MACRO_LETF.md](reports/MACRO_LETF.md) |
 | `v7_deep_fee` / `v7_adaptive_fee` / `v7_adaptive_fee_lev150` | Fee-aware versions (Toss 0.25% commission in the optimizer); v7_adaptive drops the sector-flow tilt, which raised drawdowns |
 
 **Why v3:** [reports/DIAGNOSTICS.md](reports/DIAGNOSTICS.md) shows that v1/v2's regime de-risking cost about

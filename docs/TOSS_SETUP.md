@@ -154,6 +154,7 @@ The strategy is the aggressiveness setting. Backtests: `reports/V6_ADAPTIVE.md` 
 | `v6_adaptive_100` | adaptive | bull 100% concentrated, sideways 90%, bear 45%; sector-flow and news tilts; no leverage |
 | `v6_adaptive_lev150` | adaptive + aggressive | as above, plus 25% TQQQ in confirmed bull markets (~150%) |
 | `v5_deep_ens_130` / `v5_deep_ens_220` | aggressive | 2x/3x theme ETFs all the time |
+| `macro_trend_tqqq` | leveraged ETFs only | TQQQ by trend + volatility sizing, macro overlays, TMF / UGL defence; no individual stocks (reports/MACRO_LETF.md) |
 
 Strategies marked with leverage buy 2x/3x index ETFs: Korean rules require the leveraged-ETF course and deposit on
 your Toss account first, and they use the policy `kr_retail_leveraged_index` (the dashboard sets it for you).
