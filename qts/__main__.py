@@ -136,7 +136,7 @@ def main(argv=None):
     ap_.add_argument("--broker-strategy", default="v5_deep_100")
     ap_.add_argument("--broker-at", default="10:30", help="New York time of the broker step (default 10:30)")
     br = sub.add_parser("broker", help="execute a strategy in a real broker account (docs/TOSS_SETUP.md)")
-    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold", "news-watch", "news-stream", "settings"])
+    br.add_argument("action", choices=["status", "plan", "arm", "disarm", "sync", "liquidate", "guard", "hold", "news-watch", "news-stream", "intraday", "settings"])
     br.add_argument("--broker", default="toss", choices=["toss", "alpaca"])
     br.add_argument("--strategy", default=None,
                     help="default: the strategy currently armed on this broker (else v5_deep_100)")
@@ -276,6 +276,13 @@ def main(argv=None):
                 st_ = live.armed_strategies(a.broker)
                 return st_[0][0] if st_ else a.strategy
             stream(a.broker, cur)
+        elif a.action == "intraday":
+            from .intraday.monitor import Monitor
+            def cur_():
+                st_ = live.armed_strategies(a.broker)
+                return st_[0][0] if st_ else a.strategy
+            print("intraday risk monitor running (Ctrl+C to stop); state -> <data>/logs/intraday_state.json")
+            Monitor(a.broker, cur_).run()
         elif a.action == "settings":
             from .fees import save_settings
             s_ = save_settings(news_weight=a.news_weight,

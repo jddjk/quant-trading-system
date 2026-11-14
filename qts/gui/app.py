@@ -262,6 +262,57 @@ with tab_real:
     else:
         st.warning(f"Nothing is armed on {bname}: no orders will be sent.")
 
+    with st.expander("Live risk (tick-level monitor)", expanded=True):
+        from qts.fees import save_settings as _save, settings as _cfg
+        c0 = _cfg()
+        cc1, cc2, cc3 = st.columns([2, 2, 1])
+        mon = cc1.toggle("Run the real-time risk monitor (with the autopilot)", bool(c0.get("intraday_monitor")),
+                         key="mon-on")
+        brk = cc2.number_input("Catastrophe breaker: sell a holding that falls this % below yesterday's close "
+                               "(0 = off)", 0.0, 60.0, float(c0.get("breaker_pct", 0.0)) * 100, 5.0, key="mon-brk")
+        if cc3.button("Save", key="mon-save"):
+            _save(intraday_monitor=mon, breaker_pct=brk / 100)
+            st.success("saved")
+        sp = ROOT / "logs" / "intraday_state.json"
+        if not sp.exists():
+            st.caption("No live data yet: turn the monitor on (the autopilot starts it) or run "
+                       "`python -m qts broker intraday`.")
+        else:
+            S = json.loads(sp.read_text())
+            if S.get("error"):
+                st.error(f"monitor error: {S['error']}")
+            else:
+                st.caption(f"Updated {S['time'][11:19]} UTC | strategy {S.get('strategy')} | macro regime "
+                           f"{S.get('regime') or '-'}")
+                t = S.get("totals", {})
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Positions value", f"${t.get('value', 0):,.0f}")
+                m2.metric("P&L today", f"${t.get('pnl_today', 0):,.0f}")
+                m3.metric("1-day 95% VaR", f"${t.get('var95_1d', 0):,.0f}",
+                          help="Loss not exceeded on 95% of days, at the current (live or 20-day) volatility")
+                fp = S.get("flip_prob")
+                m4.metric("Trend-signal flip at today's close", f"{fp:.0%}" if fp == fp and fp is not None else "-",
+                          help=S.get("flip_note"))
+                if S.get("qqq") and S.get("qqq_ma200"):
+                    st.write(f"QQQ {S['qqq']:,.2f} vs 200-day level {S['qqq_ma200']:,.2f} "
+                             f"({S['qqq'] / S['qqq_ma200'] - 1:+.1%}); {S.get('flip_note')}")
+                rows = pd.DataFrame(S.get("positions", []))
+                if len(rows):
+                    cols = ["symbol", "qty", "last", "value", "pnl_today", "pnl_today_pct", "pnl_vs_avg_pct",
+                            "sigma_live", "sigma_20d", "exp_1d", "var95_1d", "es95_1d", "reward_risk"]
+                    st.dataframe(rows[[c for c in cols if c in rows]].style.format({
+                        "last": "{:,.2f}", "value": "${:,.0f}", "pnl_today": "${:,.0f}", "pnl_today_pct": "{:+.1%}",
+                        "pnl_vs_avg_pct": "{:+.1%}", "sigma_live": "{:.0%}", "sigma_20d": "{:.0%}",
+                        "exp_1d": "${:,.2f}", "var95_1d": "${:,.0f}", "es95_1d": "${:,.0f}",
+                        "reward_risk": "{:+.3f}"}, na_rep="-"), use_container_width=True, hide_index=True)
+                if S.get("breaker"):
+                    st.error(f"Catastrophe breaker: {S['breaker']}")
+                st.caption("Expected returns are historical averages for the model's current state, not forecasts "
+                           "of today. Your average price does not change the forward outlook; it only matters "
+                           "for tax.")
+            if st.button("Refresh", key="mon-refresh"):
+                st.rerun()
+
     with st.expander("News & fee settings"):
         from qts.fees import save_settings, settings as _settings
         cs = _settings()

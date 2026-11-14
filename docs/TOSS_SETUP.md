@@ -263,6 +263,16 @@ fee gate still applies.
 * **Not backtested:** there is no free archive of past news. Judge it on the live record.
 * Check the feed any time: `.venv\Scripts\python -m qts news NVDA AAPL`.
 
+## Live risk monitor (tick level)
+
+Dashboard -> My real account -> *Live risk*: turn on the monitor (the autopilot runs it; or by hand:
+`.venv\Scripts\python -m qts broker intraday`). Every ~2 seconds, in every Toss session including the
+overnight day market, it shows live volatility, P&L, 1-day value-at-risk, expected return for the model's
+state, and the probability that today's close flips the trend signal.
+It does not trade on short-term moves: tests showed that lowers returns (reports/INTRADAY.md). Optional
+catastrophe breaker: sell a holding that falls more than the set % below yesterday's close (e.g. 20%); no
+re-buying until the next day.
+
 ## Should I run `broker sync --execute` myself?
 
 Usually no; the autopilot does it every weekday. Running it again is safe, but rarely useful:

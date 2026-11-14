@@ -198,6 +198,18 @@ class TossBroker(Broker):
         last = self.prices([symbol]).get(symbol)
         return {"bid": bid, "ask": ask, "last": last}
 
+    def trades(self, symbol: str, count: int = 50) -> list[dict]:
+        """Most recent prints (ticks), newest first: [{price, volume, time}] (every Toss session)."""
+        res = self._req("GET", "/api/v1/trades", account=False, params={"symbol": symbol, "count": min(count, 50)}) or []
+        return [dict(price=float(x["price"]), volume=float(x["volume"]), time=x["timestamp"]) for x in res]
+
+    def daily_closes(self, symbol: str, count: int = 210) -> list[tuple[str, float]]:
+        """[(date, close)] oldest first, adjusted (for the 200-day level and the previous close)."""
+        res = self._req("GET", "/api/v1/candles", account=False,
+                        params={"symbol": symbol, "interval": "1d", "count": min(count, 200), "adjusted": "true"}) or {}
+        items = res.get("candles") or res.get("items") or (res if isinstance(res, list) else [])
+        return [(c["timestamp"][:10], float(c["closePrice"])) for c in reversed(items)]
+
     @staticmethod
     def us_price(p: float) -> str:
         """US price grid per spec: < $1 -> 4 decimals, >= $1 -> 2 decimals (truncated)."""
