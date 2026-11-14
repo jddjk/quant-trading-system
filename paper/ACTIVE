@@ -20,3 +20,6 @@ v7_deep_fee
 v7_adaptive_fee
 v7_adaptive_fee_lev150
 macro_trend_tqqq
+v8_mix_stocks_tqqq
+v8_mix_lev150_tqqq
+v8_deep_ens_220_fee

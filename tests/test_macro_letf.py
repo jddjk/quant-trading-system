@@ -62,3 +62,24 @@ def test_policy_allows_products():
     for t in ("TQQQ", "TMF", "UGL"):
         assert pol.check_buy(t)[0], t
     assert not POLICIES["kr_retail_basic"].check_buy("TQQQ")[0]
+
+
+def test_fixed_mix_combines_sleeves(synth_md):
+    from qts.strategies.mix import FixedMixStrategy, MixParams
+    ctx = Context.build(_md(synth_md, 0.001))
+    a = registry.get("macro_trend_tqqq")
+    b = registry.get("macro_trend_tqqq")
+    m = FixedMixStrategy("m", [("a", a), ("b", b)], MixParams(weights=(0.3, 0.7))).bind(ctx, "walkforward",
+                                                                                        first_test_pos=400)
+    d = ctx.dates[500]
+    info = m.decide(d, 1e5, 1e5, pd.Series(dtype=float), "t")
+    single = a.decide(d, 1e5, 1e5, pd.Series(dtype=float), "t")["targets"]
+    assert info["alloc"] == {"a": 0.3, "b": 0.7}
+    for t, w in single.items():
+        assert info["targets"][t] == pytest.approx(w)                  # 0.3 x w + 0.7 x w
+    assert sum(info["targets"].values()) == pytest.approx(1.0)
+
+
+def test_v8_registered():
+    for n in ("v8_mix_stocks_tqqq", "v8_mix_lev150_tqqq", "v8_deep_ens_220_fee"):
+        assert registry.get(n).fingerprint()

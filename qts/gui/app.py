@@ -219,12 +219,12 @@ with tab_real:
             p = R.get(n).params
             d = asdict(p) if p is not None and hasattr(p, "__dataclass_fields__") else {}
             return (d.get("bull_gross", 1.0) > 1.0 or d.get("sleeve_weight", 0) > 0 or "meta_kelly" in n
-                    or n.startswith("macro_")
+                    or n.startswith(("macro_", "v8_mix")) or "220" in n
                     or any(k in n for k in ("lev", "_130", "_220", "_300")))
         except Exception:
             return False
-    CHOICES = sorted([n for n in R.names() if n.startswith(("v5_", "v6_", "v7_", "macro_"))],
-                     key=lambda n: (not n.startswith(("v7_", "macro_")), n))
+    CHOICES = sorted([n for n in R.names() if n.startswith(("v5_", "v6_", "v7_", "v8_", "macro_"))],
+                     key=lambda n: (not n.startswith(("v8_", "v7_", "macro_")), n))
     LEVERAGED = {n for n in CHOICES if _uses_letf(n)}
     armed_list = L.armed_strategies(bname)
     snap = st.session_state.get("real-snap") or {}
