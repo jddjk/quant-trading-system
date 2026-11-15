@@ -199,6 +199,8 @@ def refresh_step(strategies: list[str], log) -> None:
         args = ["preview", "--provisional"] + sum((["--strategy", s] for s in strategies), [])
         p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
         log.info("hourly re-evaluation " + ("done" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+        p = subprocess.run(_cmd(["letf"]), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+        log.info("leveraged-ETF screen " + ("updated" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
     if cfg.get("intel_enabled"):
         p = subprocess.run(_cmd(["intel", "--hours", "1"]), capture_output=True, text=True, env=os.environ.copy(),
                            cwd=cwd)

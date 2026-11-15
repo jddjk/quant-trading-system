@@ -122,6 +122,10 @@ def main(argv=None):
     lk.add_argument("--strategy", default="v5_deep_100")
     lk.add_argument("--capital", type=float, default=None, help="show the portfolio the model would hold with this USD")
     lk.add_argument("--home", default=None, help="data folder (default ~/QTS)")
+    lf = sub.add_parser("letf", help="leveraged / inverse ETF screener: ranking, bear/base/bull targets, trend duration")
+    lf.add_argument("--top", type=int, default=20)
+    lf.add_argument("--validate", action="store_true", help="walk-forward check (slow)")
+    lf.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     it = sub.add_parser("intel", help="market-intelligence report: new SEC filings, classification, news")
     it.add_argument("--hours", type=float, default=1.0, help="look back this many hours (first run: whole feed)")
     it.add_argument("--no-ai", action="store_true", help="skip the AI filing summaries")
@@ -168,7 +172,7 @@ def main(argv=None):
     br.add_argument("--commission", type=float, default=None, help="settings: commission %% per trade (e.g. 0.25)")
     br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
-    if a.cmd in ("autopilot", "broker", "gui", "preview", "lookup", "intel"):   # local runs keep their own accounts, separate from the repository's
+    if a.cmd in ("autopilot", "broker", "gui", "preview", "lookup", "intel", "letf"):   # local runs keep their own accounts, separate from the repository's
         import os
         from pathlib import Path
         os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))
@@ -209,6 +213,13 @@ def main(argv=None):
             print(f"\nWith ${a.capital:,.0f}: {m['names']} stocks, ${m['invested']:,.0f} invested, "
                   f"${m['cash']:,.0f} cash ({m['source']})")
             print(tbl.to_string(index=False, float_format=lambda x: f"{x:,.4g}"))
+    elif a.cmd == "letf":
+        if a.validate:
+            from .letf_screen.validate import run as _v
+            _v()
+        else:
+            from .letf_screen.model import run as _lf
+            _lf(a.top)
     elif a.cmd == "intel":
         from .intel.report import build
         o = build(hours=a.hours, ai=False if a.no_ai else None)

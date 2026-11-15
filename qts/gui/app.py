@@ -91,9 +91,58 @@ else:
         ks.write_text("set from dashboard")
         st.rerun()
 
-tab_real, tab_cand, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all = st.tabs(
-    ["My real account", "Candidates & targets", "Market intel", "Ticker lookup & what-if", "Simulation overview",
-     "Holdings & reasons", "Orders & trades", "All accounts"])
+tab_real, tab_cand, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all = st.tabs(
+    ["My real account", "Candidates & targets", "Leveraged ETF screener", "Market intel", "Ticker lookup & what-if",
+     "Simulation overview", "Holdings & reasons", "Orders & trades", "All accounts"])
+
+# ----------------------------------------------------------------------------- leveraged ETF screener
+with tab_letf:
+    lp = ROOT / "letf_screen" / "latest.csv"
+    st.caption("All 2x / 3x / inverse ETFs in the catalog (68), ranked from their index's trend and the macro "
+               "regime, with bear / base / bull targets and how long the trend typically lasts. Method and "
+               "walk-forward test: reports/LETF_SCREENER.md. Refreshed hourly in the US session by the autopilot.")
+    if st.button("Update now (first run takes a few minutes)", key="letf-run"):
+        with st.spinner("screening..."):
+            import subprocess, sys as _sys
+            r_ = subprocess.run([_sys.executable, "-m", "qts", "letf"], capture_output=True, text=True)
+            if r_.returncode != 0:
+                st.code((r_.stdout + r_.stderr)[-1500:])
+            st.rerun()
+    if lp.exists():
+        Lf = pd.read_csv(lp)
+        st.write(f"Updated {pd.Timestamp(lp.stat().st_mtime, unit='s'):%Y-%m-%d %H:%M} "
+                 f"| macro regime: **{Lf['regime'].iloc[0]}**")
+        a1, a2, a3, a4 = st.columns(4)
+        only_sl = a1.checkbox("Shortlist only", key="letf-sl")
+        lev = a2.multiselect("Leverage", sorted(Lf["leverage"].unique()), key="letf-lev")
+        cls = a3.multiselect("Asset class", sorted(Lf["asset_class"].unique()), key="letf-cls")
+        hide_inv = a4.checkbox("Hide inverse", key="letf-inv")
+        V = Lf.copy()
+        if only_sl:
+            V = V[V["shortlist"]]
+        if lev:
+            V = V[V["leverage"].isin(lev)]
+        if cls:
+            V = V[V["asset_class"].isin(cls)]
+        if hide_inv:
+            V = V[V["leverage"] > 0]
+        cols = ["rank", "shortlist", "ticker", "leverage", "wrapper", "name", "price", "trend", "trend_age_days",
+                "index_vs_200d", "exp_1m", "p_up_1m", "target_bear", "target_base", "target_bull", "days_base",
+                "days_bull", "trend_alive_1m", "trend_alive_3m", "trend_flip_price", "note"]
+        st.dataframe(V[[c for c in cols if c in V]].style.format({
+            "price": "{:,.2f}", "index_vs_200d": "{:+.1%}", "exp_1m": "{:+.1%}", "p_up_1m": "{:.0%}",
+            "target_bear": "{:,.2f}", "target_base": "{:,.2f}", "target_bull": "{:,.2f}", "trend_alive_1m": "{:.0%}",
+            "trend_alive_3m": "{:.0%}", "trend_flip_price": "{:,.2f}"}, na_rep="-"),
+            use_container_width=True, hide_index=True, height=650)
+        st.caption("bull / base: the price if the index makes a strong (75th percentile) / typical (median) further "
+                   "move in its trend direction before the trend ends, reached in about days_bull / days_base "
+                   "trading days (these are PEAKS of past trends, i.e. optimistic). bear: the price if the trend "
+                   "breaks (index back at its 200-day average) = trend_flip_price; for products against the trend the "
+                   "cases are reversed. exp_1m / p_up_1m: average outcome and chance of a gain over the next month in "
+                   "similar past situations, after volatility decay. trend_alive: share of similar trends still alive "
+                   "after 1 / 3 months.")
+    else:
+        st.info("No screen yet: click Update now, or run `python -m qts letf`.")
 
 # ----------------------------------------------------------------------------- market intel
 with tab_intel:
