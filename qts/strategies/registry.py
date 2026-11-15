@@ -193,6 +193,10 @@ register(_macro("macro_trend_tqqq",
                 "volatility; half size in stagflation; early half-size re-entry on disinflation; TMF / UGL as "
                 "defence. No individual stocks, no margin. Needs --policy kr_retail_leveraged_index."),
          "macro_trend_tqqq")
+register(_macro("macro_trend_tqqq_aggr",
+                "Aggressive macro_trend_tqqq: same rules, sized to 70% volatility (full TQQQ most of the time). "
+                "Higher return, deeper drawdowns (reports/AGGRESSIVE_LETF.md). Needs --policy kr_retail_leveraged_index.",
+                target_vol=0.70), "macro_trend_tqqq_aggr")
 
 
 def _mix(name, desc, parts, weights):
