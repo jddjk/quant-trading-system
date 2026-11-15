@@ -20,7 +20,9 @@ from .config import ROOT
 
 DEFAULTS = dict(commission_rate=0.0025, news_weight=1.0, news_watch=False, news_stream=True, news_watch_every_min=15,
                 news_min_score=0.5, news_cut=0.5, news_buy_weight=0.03,
-                intraday_monitor=False, breaker_pct=0.0)
+                intraday_monitor=False, breaker_pct=0.0,
+                intel_enabled=False, intel_ai=True, intel_ai_max=15, intel_ai_model="claude-opus-5-5",
+                hourly_refresh=True)
 
 
 def settings() -> dict:

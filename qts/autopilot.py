@@ -189,6 +189,27 @@ class StreamSupervisor:
             self.proc.terminate()
 
 
+def refresh_step(strategies: list[str], log) -> None:
+    """Hourly: re-evaluate candidates / targets at live prices (during the US session), and the intel report."""
+    from .fees import settings as _s
+    cfg = _s()
+    cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+    ny = datetime.now(NY)
+    if cfg.get("hourly_refresh", True) and ny.weekday() < 5 and (9, 30) <= (ny.hour, ny.minute) <= (16, 15) and strategies:
+        args = ["preview", "--provisional"] + sum((["--strategy", s] for s in strategies), [])
+        p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+        log.info("hourly re-evaluation " + ("done" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+    if cfg.get("intel_enabled"):
+        p = subprocess.run(_cmd(["intel", "--hours", "1"]), capture_output=True, text=True, env=os.environ.copy(),
+                           cwd=cwd)
+        log.info("intel report " + ((p.stdout.strip().splitlines() or ["done"])[-1] if p.returncode == 0
+                                    else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+
+
+def next_hour(now: datetime) -> datetime:
+    return now.replace(minute=5, second=0, microsecond=0) + (timedelta(hours=1) if now.minute >= 5 else timedelta(0))
+
+
 def next_guard(now: datetime, every_min: int = 30) -> datetime:
     m = (now.minute // every_min + 1) * every_min
     return now.replace(minute=0, second=0, microsecond=0) + timedelta(minutes=m)
@@ -247,10 +268,11 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
             ns = _settings()
             if ns.get("news_watch") and _armed(broker_now[0], broker_now[1]):
                 events.append((next_guard(clock(), int(ns.get("news_watch_every_min", 15))), "news"))
+        events.append((next_hour(clock()), "refresh"))
         target, kind = min(events)
         if target.date() > until:
             break
-        if kind not in ("guard", "news"):
+        if kind not in ("guard", "news", "refresh"):
             log.info(f"next {kind} run: {target:%a %Y-%m-%d %H:%M} New York "
                      f"({target.astimezone():%a %H:%M} local time)")
         while clock() < target:                         # wall-clock polling: survives sleep/hibernate
@@ -266,6 +288,8 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
             guard_step(broker_now[0], broker_now[1], log)
         elif kind == "news":
             news_step(broker_now[0], broker_now[1], log)
+        elif kind == "refresh":
+            refresh_step(pv or [], log)
         else:
             broker_step(broker_now[0], broker_now[1], log)
     for sup in sups:
