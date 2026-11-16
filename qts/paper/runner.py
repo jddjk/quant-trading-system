@@ -34,7 +34,8 @@ DEFAULT_ACTIVE = ["v1_decile_lgbm", "v2_residual_robust", "base_momentum_12_1", 
                   "v3_alpha_trend", "v3_alpha_trend_lev130", "v4_risk1_130", "v4_risk2_220", "v4_risk3_300",
                   "v5_meta_kelly_shift", "v5_deep_ens_100", "v5_deep_100", "v5_deep_ens_130", "v5_deep_ens_220",
                   "v6_adaptive_100", "v6_adaptive_lev150", "v7_deep_fee", "v7_adaptive_fee",
-                  "v7_adaptive_fee_lev150"]
+                  "v7_adaptive_fee_lev150", "macro_trend_tqqq",
+                  "v8_mix_stocks_tqqq", "v8_mix_lev150_tqqq", "v8_deep_ens_220_fee", "macro_trend_tqqq_aggr"]
 
 
 @dataclass

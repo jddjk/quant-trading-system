@@ -149,13 +149,17 @@ def news_step(broker: str, strategy: str, log) -> None:
 
 
 class StreamSupervisor:
-    """Keeps `qts broker news-stream` running while the news watch + stream are enabled and Alpaca keys exist."""
-    def __init__(self, broker: str, log, popen=subprocess.Popen):
+    """Keeps a background helper running while it is enabled: `qts broker news-stream` (news watch + stream
+    + Alpaca keys) or `qts broker intraday` (intraday risk monitor)."""
+    def __init__(self, broker: str, log, popen=subprocess.Popen, action: str = "news-stream"):
         self.broker, self.log, self.popen, self.proc, self.fails = broker, log, popen, None, 0
+        self.action = action
 
     def wanted(self) -> bool:
         from .fees import settings as _s
         s = _s()
+        if self.action == "intraday":
+            return bool(s.get("intraday_monitor"))
         return bool(s.get("news_watch") and s.get("news_stream") and os.environ.get("APCA_API_KEY_ID")
                     and os.environ.get("APCA_API_SECRET_KEY"))
 
@@ -163,26 +167,49 @@ class StreamSupervisor:
         if not self.wanted():
             if self.proc and self.proc.poll() is None:
                 self.proc.terminate()
-                self.log.info("news stream stopped (turned off)")
+                self.log.info(f"{self.action} stopped (turned off)")
             self.proc = None
             return
         if self.proc is not None and self.proc.poll() is None:
             return
         if self.proc is not None:
             self.fails += 1
-            self.log.info(f"news stream exited (code {self.proc.returncode}); restarting")
+            self.log.info(f"{self.action} exited (code {self.proc.returncode}); restarting")
         if self.fails > 20:
             return
         from .config import ROOT
         cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
-        out = open(ROOT / "logs" / "newsstream.out", "a")
-        self.proc = self.popen(_cmd(["broker", "news-stream", "--broker", self.broker]), stdout=out,
+        out = open(ROOT / "logs" / f"{self.action}.out", "a")
+        self.proc = self.popen(_cmd(["broker", self.action, "--broker", self.broker]), stdout=out,
                                stderr=subprocess.STDOUT, env=os.environ.copy(), cwd=cwd)
-        self.log.info("news stream started (real-time headlines -> news watch)")
+        self.log.info(f"{self.action} started")
 
     def stop(self):
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
+
+
+def refresh_step(strategies: list[str], log) -> None:
+    """Hourly: re-evaluate candidates / targets at live prices (during the US session), and the intel report."""
+    from .fees import settings as _s
+    cfg = _s()
+    cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
+    ny = datetime.now(NY)
+    if cfg.get("hourly_refresh", True) and ny.weekday() < 5 and (9, 30) <= (ny.hour, ny.minute) <= (16, 15) and strategies:
+        args = ["preview", "--provisional"] + sum((["--strategy", s] for s in strategies), [])
+        p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+        log.info("hourly re-evaluation " + ("done" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+        p = subprocess.run(_cmd(["letf"]), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
+        log.info("leveraged-ETF screen " + ("updated" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+    if cfg.get("intel_enabled"):
+        p = subprocess.run(_cmd(["intel", "--hours", "1"]), capture_output=True, text=True, env=os.environ.copy(),
+                           cwd=cwd)
+        log.info("intel report " + ((p.stdout.strip().splitlines() or ["done"])[-1] if p.returncode == 0
+                                    else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+
+
+def next_hour(now: datetime) -> datetime:
+    return now.replace(minute=5, second=0, microsecond=0) + (timedelta(hours=1) if now.minute >= 5 else timedelta(0))
 
 
 def next_guard(now: datetime, every_min: int = 30) -> datetime:
@@ -227,8 +254,8 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         return ss, (preview if preview is not None else [b[1]]), b
 
     strategies, pv, broker_now = cur()
-    sup = StreamSupervisor(broker[0], log) if broker else None
-    if sup:
+    sups = [StreamSupervisor(broker[0], log), StreamSupervisor(broker[0], log, action="intraday")] if broker else []
+    for sup in sups:
         sup.tick()
     if daily_step(strategies, log) and pv:              # initialise / catch up now
         preview_step(pv, log)
@@ -243,16 +270,17 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
             ns = _settings()
             if ns.get("news_watch") and _armed(broker_now[0], broker_now[1]):
                 events.append((next_guard(clock(), int(ns.get("news_watch_every_min", 15))), "news"))
+        events.append((next_hour(clock()), "refresh"))
         target, kind = min(events)
         if target.date() > until:
             break
-        if kind not in ("guard", "news"):
+        if kind not in ("guard", "news", "refresh"):
             log.info(f"next {kind} run: {target:%a %Y-%m-%d %H:%M} New York "
                      f"({target.astimezone():%a %H:%M} local time)")
         while clock() < target:                         # wall-clock polling: survives sleep/hibernate
             sleeper(min(60.0, max(1.0, (target - clock()).total_seconds())))
-            if sup:
-                sup.tick()                              # keep the real-time news stream alive
+            for sup in sups:
+                sup.tick()                              # keep the news stream / intraday monitor alive
         if kind == "paper":
             if daily_step(strategies, log) and pv:
                 preview_step(pv, log)
@@ -262,9 +290,11 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
             guard_step(broker_now[0], broker_now[1], log)
         elif kind == "news":
             news_step(broker_now[0], broker_now[1], log)
+        elif kind == "refresh":
+            refresh_step(pv or [], log)
         else:
             broker_step(broker_now[0], broker_now[1], log)
-    if sup:
+    for sup in sups:
         sup.stop()
     final_report(ROOT, until, log)
     log.info("autopilot finished.")

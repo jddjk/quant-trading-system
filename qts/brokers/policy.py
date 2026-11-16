@@ -33,12 +33,18 @@ class InstrumentPolicy:
     name: str = "kr_retail_basic"
     allow_leveraged_index: bool = False   # 2x/3x index ETFs (QLD, TQQQ, SSO, UPRO, SOXL...)
     allow_plain_etf: bool = False         # 1x ETFs like SHY; if False the strategy's T-bill sleeve stays in cash
+    allow_catalog: bool = False           # the leveraged-ETF screener catalog (qts/letf_screen/catalog.py)
+    allow_inverse: bool = False           # inverse products from that catalog (needs the Korean course + deposit)
+    allow_etn: bool = False               # ETNs from that catalog (issuer credit risk)
 
     def classify(self, symbol: str) -> str:
         if symbol in LETF_LEVERAGE:
             return f"leveraged_index_{LETF_LEVERAGE[symbol]}x"
         if symbol in PLAIN_ETFS:
             return "plain_etf"
+        from ..letf_screen.catalog import PRODUCTS
+        if symbol in PRODUCTS:
+            return f"catalog_{PRODUCTS[symbol]['leverage']}x_{PRODUCTS[symbol]['wrapper']}"
         if symbol in UNIVERSE:
             return "stock"
         return "unknown"
@@ -52,6 +58,25 @@ class InstrumentPolicy:
             return False, "leveraged ETF disabled by policy"
         if kind == "plain_etf" and not self.allow_plain_etf:
             return False, "plain ETFs disabled by policy (kept as cash)"
+        if kind.startswith("catalog_"):
+            from ..letf_screen.catalog import PRODUCTS
+            pm = PRODUCTS[symbol]
+            if not self.allow_catalog:
+                return False, "screener catalog product disabled by policy"
+            if pm["leverage"] < 0 and not self.allow_inverse:
+                return False, "inverse product not permitted by policy"
+            if pm["wrapper"] == "ETN" and not self.allow_etn:
+                return False, "ETN not permitted by policy"
+            if meta:
+                lev = meta.get("leverageFactor")
+                if lev not in (None, "") and abs(float(lev)) != abs(pm["leverage"]):
+                    return False, f"broker reports leverage {lev}, catalog says {pm['leverage']}"
+                if meta.get("status") not in (None, "ACTIVE"):
+                    return False, f"instrument status {meta.get('status')}"
+            active = {w.get("warningType") for w in (warnings or [])}
+            if active & BLOCKING_WARNINGS:
+                return False, f"exchange warning: {', '.join(sorted(active & BLOCKING_WARNINGS))}"
+            return True, kind
         if meta:
             st = meta.get("securityType")
             lev = meta.get("leverageFactor")
@@ -85,6 +110,10 @@ class InstrumentPolicy:
             parts.append("2x/3x index ETFs")
         if self.allow_plain_etf:
             parts.append("plain bond/index ETFs")
+        if self.allow_catalog:
+            parts.append("screener-catalog 2x/3x ETFs" + (" incl. inverse" if self.allow_inverse else "")
+                         + (" and ETNs" if self.allow_etn else ""))
+            return f"policy '{self.name}': may buy {', '.join(parts)}; never single-stock leveraged or warned stocks"
         return (f"policy '{self.name}': may buy {', '.join(parts)}; never inverse, single-stock leveraged, "
                 f"ETN, warrants or warned stocks")
 
@@ -94,4 +123,7 @@ POLICIES = {
     "kr_retail_basic_with_shy": InstrumentPolicy(name="kr_retail_basic_with_shy", allow_plain_etf=True),
     "kr_retail_leveraged_index": InstrumentPolicy(name="kr_retail_leveraged_index", allow_leveraged_index=True,
                                                   allow_plain_etf=True),
+    "kr_retail_leveraged_all": InstrumentPolicy(name="kr_retail_leveraged_all", allow_leveraged_index=True,
+                                                allow_plain_etf=True, allow_catalog=True, allow_inverse=True,
+                                                allow_etn=True),
 }

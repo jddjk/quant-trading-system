@@ -91,9 +91,130 @@ else:
         ks.write_text("set from dashboard")
         st.rerun()
 
-tab_real, tab_look, tab_over, tab_hold, tab_cand, tab_orders, tab_all = st.tabs(
-    ["My real account", "Ticker lookup & what-if", "Simulation overview", "Holdings & reasons", "Candidates",
-     "Orders & trades", "All accounts"])
+tab_real, tab_cand, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all = st.tabs(
+    ["My real account", "Candidates & targets", "Leveraged ETF screener", "Market intel", "Ticker lookup & what-if",
+     "Simulation overview", "Holdings & reasons", "Orders & trades", "All accounts"])
+
+# ----------------------------------------------------------------------------- leveraged ETF screener
+with tab_letf:
+    lp = ROOT / "letf_screen" / "latest.csv"
+    st.caption("All 2x / 3x / inverse ETFs in the catalog (68), ranked from their index's trend and the macro "
+               "regime, with bear / base / bull targets and how long the trend typically lasts. Method and "
+               "walk-forward test: reports/LETF_SCREENER.md. Refreshed hourly in the US session by the autopilot.")
+    if st.button("Update now (first run takes a few minutes)", key="letf-run"):
+        with st.spinner("screening..."):
+            import subprocess, sys as _sys
+            r_ = subprocess.run([_sys.executable, "-m", "qts", "letf"], capture_output=True, text=True)
+            if r_.returncode != 0:
+                st.code((r_.stdout + r_.stderr)[-1500:])
+            st.rerun()
+    if lp.exists():
+        Lf = pd.read_csv(lp)
+        st.write(f"Updated {pd.Timestamp(lp.stat().st_mtime, unit='s'):%Y-%m-%d %H:%M} "
+                 f"| macro regime: **{Lf['regime'].iloc[0]}**")
+        a1, a2, a3, a4 = st.columns(4)
+        only_sl = a1.checkbox("Shortlist only", key="letf-sl")
+        lev = a2.multiselect("Leverage", sorted(Lf["leverage"].unique()), key="letf-lev")
+        cls = a3.multiselect("Asset class", sorted(Lf["asset_class"].unique()), key="letf-cls")
+        hide_inv = a4.checkbox("Hide inverse", key="letf-inv")
+        V = Lf.copy()
+        if only_sl:
+            V = V[V["shortlist"]]
+        if lev:
+            V = V[V["leverage"].isin(lev)]
+        if cls:
+            V = V[V["asset_class"].isin(cls)]
+        if hide_inv:
+            V = V[V["leverage"] > 0]
+        cols = ["rank", "shortlist", "ticker", "leverage", "wrapper", "name", "price", "trend", "trend_age_days",
+                "index_vs_200d", "exp_1m", "p_up_1m", "target_bear", "target_base", "target_bull", "days_base",
+                "days_bull", "trend_alive_1m", "trend_alive_3m", "trend_flip_price", "note"]
+        st.dataframe(V[[c for c in cols if c in V]].style.format({
+            "price": "{:,.2f}", "index_vs_200d": "{:+.1%}", "exp_1m": "{:+.1%}", "p_up_1m": "{:.0%}",
+            "target_bear": "{:,.2f}", "target_base": "{:,.2f}", "target_bull": "{:,.2f}", "trend_alive_1m": "{:.0%}",
+            "trend_alive_3m": "{:.0%}", "trend_flip_price": "{:,.2f}"}, na_rep="-"),
+            use_container_width=True, hide_index=True, height=650)
+        st.caption("bull / base: the price if the index makes a strong (75th percentile) / typical (median) further "
+                   "move in its trend direction before the trend ends, reached in about days_bull / days_base "
+                   "trading days (these are PEAKS of past trends, i.e. optimistic). bear: the price if the trend "
+                   "breaks (index back at its 200-day average) = trend_flip_price; for products against the trend the "
+                   "cases are reversed. exp_1m / p_up_1m: average outcome and chance of a gain over the next month in "
+                   "similar past situations, after volatility decay. trend_alive: share of similar trends still alive "
+                   "after 1 / 3 months.")
+    else:
+        st.info("No screen yet: click Update now, or run `python -m qts letf`.")
+
+# ----------------------------------------------------------------------------- market intel
+with tab_intel:
+    ip = ROOT / "intel" / "latest.json"
+    if not ip.exists():
+        st.info("No report yet. Turn it on below (the autopilot then runs it every hour) or click Run now. "
+                "Needs SEC_USER_AGENT (docs/INTEL.md).")
+    c1, c2, c3 = st.columns([2, 2, 1])
+    from qts.fees import save_settings as _sv, settings as _st
+    _c = _st()
+    on = c1.toggle("Hourly report with the autopilot", bool(_c.get("intel_enabled")), key="intel-on")
+    use_ai = c2.toggle("AI summaries of important filings (Claude API key needed)", bool(_c.get("intel_ai", True)),
+                       key="intel-ai")
+    if c3.button("Save", key="intel-save"):
+        _sv(intel_enabled=on, intel_ai=use_ai)
+        st.success("saved")
+    if st.button("Run now (first run can take several minutes)", key="intel-run"):
+        with st.spinner("reading SEC filings..."):
+            try:
+                from qts.intel.report import build as _ib
+                _ib(hours=1.0)
+                st.rerun()
+            except Exception as e:
+                st.error(str(e))
+    if ip.exists():
+        R = json.loads(ip.read_text())
+        st.caption(f"Report of {R['generated'][:16].replace('T', ' ')} UTC | AI summaries: "
+                   f"{R['ai_used'] if R['ai_enabled'] else 'off'}")
+        m = R.get("market") or {}
+        if m and "error" not in m:
+            cols = st.columns(len(m))
+            for col, (k, v) in zip(cols, m.items()):
+                col.metric(k, f"{v['last']:,.2f}", f"{v['day']:+.1%}")
+        F = pd.DataFrame(R.get("filings", []))
+        if len(F):
+            f1, f2, f3, f4 = st.columns(4)
+            secs = f1.multiselect("Sector", sorted(F["sector"].unique()), key="intel-sec")
+            stat = f2.multiselect("Status", ["healthy", "watch", "speculative", "likely failing / high risk"],
+                                  key="intel-stat")
+            only_mine = f3.checkbox("Only my holdings / candidates", key="intel-mine")
+            min_mat = f4.slider("Min. importance", 0, 3, 0, key="intel-mat")
+            G = F.copy()
+            if secs:
+                G = G[G["sector"].isin(secs)]
+            if stat:
+                G = G[G["status"].isin(stat)]
+            if only_mine:
+                G = G[G["mine"]]
+            G = G[G["materiality"] >= min_mat]
+            G["class"] = G["tags"].map(lambda x: ", ".join(x))
+            G["mcap $B"] = G["mcap"].map(lambda x: x / 1e9 if x else None)
+            G["red flags"] = G["flags"].map(lambda x: "; ".join(x))
+            G["AI summary"] = G.get("ai", pd.Series(index=G.index, dtype=object)).map(
+                lambda a: f"[{a['sentiment']}] {a['summary']}" if isinstance(a, dict) else "")
+            st.write(f"{len(G)} of {len(F)} new filings")
+            st.dataframe(G.sort_values(["materiality", "risk_score"], ascending=False)[
+                ["ticker", "company", "sector", "class", "mcap $B", "risk_score", "status", "form", "meaning", "tone",
+                 "red flags", "AI summary", "url"]], use_container_width=True, hide_index=True, height=600,
+                column_config={"url": st.column_config.LinkColumn("filing"),
+                               "mcap $B": st.column_config.NumberColumn(format="%.1f")})
+        news = {k: v for k, v in (R.get("news") or {}).items() if not k.startswith("_")}
+        if news:
+            st.markdown("**News on your holdings and candidates**")
+            st.dataframe(pd.DataFrame([dict(ticker=k, score=v["score"], articles=v["n"], headline=v.get("headline"))
+                                       for k, v in news.items()]).sort_values("score"), hide_index=True,
+                         use_container_width=True)
+        reps = sorted((ROOT / "intel").glob("*/*.md"))[-48:]
+        if reps:
+            pick = st.selectbox("Past reports", [str(p.relative_to(ROOT / "intel")) for p in reversed(reps)],
+                                key="intel-past")
+            with st.expander("Open report"):
+                st.markdown((ROOT / "intel" / pick).read_text())
 
 # ----------------------------------------------------------------------------- lookup / what-if
 with tab_look:
@@ -219,11 +340,12 @@ with tab_real:
             p = R.get(n).params
             d = asdict(p) if p is not None and hasattr(p, "__dataclass_fields__") else {}
             return (d.get("bull_gross", 1.0) > 1.0 or d.get("sleeve_weight", 0) > 0 or "meta_kelly" in n
+                    or n.startswith(("macro_", "v8_mix")) or "220" in n
                     or any(k in n for k in ("lev", "_130", "_220", "_300")))
         except Exception:
             return False
-    CHOICES = sorted([n for n in R.names() if n.startswith(("v5_", "v6_", "v7_"))],
-                     key=lambda n: (not n.startswith("v7_"), n))
+    CHOICES = sorted([n for n in R.names() if n.startswith(("v5_", "v6_", "v7_", "v8_", "macro_"))],
+                     key=lambda n: (not n.startswith(("v8_", "v7_", "macro_")), n))
     LEVERAGED = {n for n in CHOICES if _uses_letf(n)}
     armed_list = L.armed_strategies(bname)
     snap = st.session_state.get("real-snap") or {}
@@ -260,6 +382,57 @@ with tab_real:
                 st.rerun()
     else:
         st.warning(f"Nothing is armed on {bname}: no orders will be sent.")
+
+    with st.expander("Live risk (tick-level monitor)", expanded=True):
+        from qts.fees import save_settings as _save, settings as _cfg
+        c0 = _cfg()
+        cc1, cc2, cc3 = st.columns([2, 2, 1])
+        mon = cc1.toggle("Run the real-time risk monitor (with the autopilot)", bool(c0.get("intraday_monitor")),
+                         key="mon-on")
+        brk = cc2.number_input("Catastrophe breaker: sell a holding that falls this % below yesterday's close "
+                               "(0 = off)", 0.0, 60.0, float(c0.get("breaker_pct", 0.0)) * 100, 5.0, key="mon-brk")
+        if cc3.button("Save", key="mon-save"):
+            _save(intraday_monitor=mon, breaker_pct=brk / 100)
+            st.success("saved")
+        sp = ROOT / "logs" / "intraday_state.json"
+        if not sp.exists():
+            st.caption("No live data yet: turn the monitor on (the autopilot starts it) or run "
+                       "`python -m qts broker intraday`.")
+        else:
+            S = json.loads(sp.read_text())
+            if S.get("error"):
+                st.error(f"monitor error: {S['error']}")
+            else:
+                st.caption(f"Updated {S['time'][11:19]} UTC | strategy {S.get('strategy')} | macro regime "
+                           f"{S.get('regime') or '-'}")
+                t = S.get("totals", {})
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Positions value", f"${t.get('value', 0):,.0f}")
+                m2.metric("P&L today", f"${t.get('pnl_today', 0):,.0f}")
+                m3.metric("1-day 95% VaR", f"${t.get('var95_1d', 0):,.0f}",
+                          help="Loss not exceeded on 95% of days, at the current (live or 20-day) volatility")
+                fp = S.get("flip_prob")
+                m4.metric("Trend-signal flip at today's close", f"{fp:.0%}" if fp == fp and fp is not None else "-",
+                          help=S.get("flip_note"))
+                if S.get("qqq") and S.get("qqq_ma200"):
+                    st.write(f"QQQ {S['qqq']:,.2f} vs 200-day level {S['qqq_ma200']:,.2f} "
+                             f"({S['qqq'] / S['qqq_ma200'] - 1:+.1%}); {S.get('flip_note')}")
+                rows = pd.DataFrame(S.get("positions", []))
+                if len(rows):
+                    cols = ["symbol", "qty", "last", "value", "pnl_today", "pnl_today_pct", "pnl_vs_avg_pct",
+                            "sigma_live", "sigma_20d", "exp_1d", "var95_1d", "es95_1d", "reward_risk"]
+                    st.dataframe(rows[[c for c in cols if c in rows]].style.format({
+                        "last": "{:,.2f}", "value": "${:,.0f}", "pnl_today": "${:,.0f}", "pnl_today_pct": "{:+.1%}",
+                        "pnl_vs_avg_pct": "{:+.1%}", "sigma_live": "{:.0%}", "sigma_20d": "{:.0%}",
+                        "exp_1d": "${:,.2f}", "var95_1d": "${:,.0f}", "es95_1d": "${:,.0f}",
+                        "reward_risk": "{:+.3f}"}, na_rep="-"), use_container_width=True, hide_index=True)
+                if S.get("breaker"):
+                    st.error(f"Catastrophe breaker: {S['breaker']}")
+                st.caption("Expected returns are historical averages for the model's current state, not forecasts "
+                           "of today. Your average price does not change the forward outlook; it only matters "
+                           "for tax.")
+            if st.button("Refresh", key="mon-refresh"):
+                st.rerun()
 
     with st.expander("News & fee settings"):
         from qts.fees import save_settings, settings as _settings
@@ -472,21 +645,64 @@ with tab_cand:
     src = "Latest decision (what the account traded)"
     if pv_path.exists():
         src = st.radio("Show", ["Daily preview (latest close, for the next session)", src], horizontal=True)
+    elif (ROOT / "previews" / acct / "targets.csv").exists():
+        st.markdown("**What the strategy would hold now**")
+        st.dataframe(pd.read_csv(ROOT / "previews" / acct / "targets.csv"), use_container_width=True, hide_index=True)
+    if st.button("Re-evaluate now at live prices", key="cand-refresh"):
+        with st.spinner("re-evaluating (a minute or two)..."):
+            import subprocess, sys as _sys
+            r_ = subprocess.run([_sys.executable, "-m", "qts", "preview", "--provisional", "--strategy", acct],
+                                capture_output=True, text=True)
+            st.code((r_.stdout + r_.stderr)[-1500:])
+            st.cache_data.clear()
+            st.rerun()
     if src.startswith("Daily preview"):
         pv = csv(pv_path)
-        st.caption(f"As of the {pv['as_of_close'].iloc[0]} close. Read-only preview: the account trades only on "
-                   f"its weekly rebalance days. 'would hold' = weight it would target if it rebalanced now.")
+        mp = ROOT / "previews" / acct / "meta.json"
+        meta = json.loads(mp.read_text()) if mp.exists() else {}
+        st.caption(f"As of {pv['as_of_close'].iloc[0]}"
+                   + (" (PROVISIONAL: live prices, refreshed hourly in the session)" if meta.get("provisional")
+                      else " close") + (f" | generated {meta['generated'][:16].replace('T', ' ')} UTC" if meta else "")
+                   + ". Read-only: the account trades only on its rebalance days. Targets are statistical 20-trading-"
+                   "day expectations, not sell orders.")
+        if "price" in pv:
+            live = last_prices(tuple(pv["ticker"].head(40)))
+            pv["live price"] = pv["ticker"].map(live)
+            pv["to target"] = pv["target_20d"] / pv["live price"] - 1
+        price_cols = [c for c in ("price", "live price", "entry_limit", "target_20d", "to target", "good_case_20d",
+                                  "bad_case_20d") if c in pv]
         ov = [c for c in ("flow", "news", "news_n", "news_headline") if c in pv]
-        show = pv[["rank", "ticker", "currently_held", "p_top", "p_bottom", "mu", "cvar", "would_hold_weight"] + ov +
+        show = pv[["rank", "ticker", "currently_held", "would_hold_weight"] + price_cols +
+                  ["p_top", "p_bottom", "mu", "cvar"] + ov +
                   ["signals"]].rename(columns={"p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)",
+                                               "entry_limit": "entry (limit)", "target_20d": "target 20d",
+                                               "good_case_20d": "good case", "bad_case_20d": "bad case",
                                                "mu": "E[20d excess]", "cvar": "CVaR 20%",
                                                "would_hold_weight": "would hold", "signals": "why",
                                                "flow": "sector flow", "news": "news", "news_n": "articles",
                                                "news_headline": "strongest headline"})
         st.dataframe(show.style.format({"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}",
                                         "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "would hold": "{:.1%}",
-                                        "sector flow": "{:+.2f}", "news": "{:+.2f}"}, na_rep="-"),
-                     use_container_width=True, height=700, hide_index=True)
+                                        "sector flow": "{:+.2f}", "news": "{:+.2f}", "price": "{:,.2f}",
+                                        "live price": "{:,.2f}", "entry (limit)": "{:,.2f}", "target 20d": "{:,.2f}",
+                                        "to target": "{:+.1%}", "good case": "{:,.2f}", "bad case": "{:,.2f}"},
+                                       na_rep="-"),
+                     use_container_width=True, height=600, hide_index=True)
+        st.caption("entry (limit) = the limit price the system would place (0.2% above the last price). target 20d = "
+                   "price x (1 + model's expected 20-day return). good / bad case = roughly the best 10% / worst 20% "
+                   "outcomes. to target = remaining move from the live price.")
+        tp, ep = ROOT / "previews" / acct / "targets.csv", ROOT / "previews" / acct / "etfs.csv"
+        if tp.exists():
+            st.markdown("**What the strategy would hold now** (with exit / re-entry levels for trend-followed ETFs)")
+            T = pd.read_csv(tp)
+            st.dataframe(T.style.format({"weight": "{:.1%}", "price": "{:,.2f}", "exit_level": "{:,.2f}"}, na_rep="-"),
+                         use_container_width=True, hide_index=True)
+        if ep.exists():
+            st.markdown("**Leveraged ETF themes**: held when above the 200-day average with positive momentum")
+            E_ = pd.read_csv(ep)
+            st.dataframe(E_.style.format({"price": "{:,.2f}", "ma200": "{:,.2f}", "vs_ma200": "{:+.1%}",
+                                          "momentum": "{:+.1%}", "weight": "{:.1%}"}), use_container_width=True,
+                         hide_index=True)
         if ov:
             st.caption("sector flow: money concentrating in the stock's group with outperformance (+) or heavy selling "
                        "(-), -1..+1. news: headline sentiment of the last 7 days, -1..+1 (live only, not backtested). "

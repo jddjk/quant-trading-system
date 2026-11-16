@@ -547,6 +547,10 @@ def _sync(broker_name, strategy, execute, budget, policy, broker, now_ok, sleepe
     if kind == "guarded":
         buys = []
         notes.append("gap guard active: no buys until the next weekly decision")
+    tripped = {t for t, d in (st.get("breaker_day") or {}).items() if d == str(date.today())}
+    if tripped:
+        buys = [o for o in buys if o.ticker not in tripped]
+        notes.append(f"catastrophe breaker today: no re-buying {', '.join(sorted(tripped))} until tomorrow")
     notes += [f"{t}: skipped ({why})" for t, why in bad.items()]
     first = mode == "full" and not st.get("adopted")
     cap_kind = ("initial_full" if first else "initial_sub" if (mode == "sub" and not managed) else kind)

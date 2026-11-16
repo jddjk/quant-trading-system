@@ -182,6 +182,45 @@ register(_v7("v7_adaptive_fee",
 register(_v7("v7_adaptive_fee_lev150", "v7_adaptive_fee + 25% TQQQ in confirmed bull markets (~150%).",
              bull_gross=1.5), "v7_adaptive_fee_lev150")
 
+
+def _macro(name, desc, **kw):
+    from .macro_letf import MacroTrendLETF, MacroTrendParams
+    return lambda: MacroTrendLETF(name, MacroTrendParams(**kw), desc)
+
+
+register(_macro("macro_trend_tqqq",
+                "Leveraged ETFs only: TQQQ while the Nasdaq-100 is above its 200-day average, sized to 45% "
+                "volatility; half size in stagflation; early half-size re-entry on disinflation; TMF / UGL as "
+                "defence. No individual stocks, no margin. Needs --policy kr_retail_leveraged_index."),
+         "macro_trend_tqqq")
+register(_macro("macro_trend_tqqq_aggr",
+                "Aggressive macro_trend_tqqq: same rules, sized to 70% volatility (full TQQQ most of the time). "
+                "Higher return, deeper drawdowns (reports/AGGRESSIVE_LETF.md). Needs --policy kr_retail_leveraged_index.",
+                target_vol=0.70), "macro_trend_tqqq_aggr")
+
+
+def _mix(name, desc, parts, weights):
+    def f():
+        from .mix import FixedMixStrategy, MixParams
+        return FixedMixStrategy(name, [(k, get(k)) for k in parts], MixParams(weights=tuple(weights)), desc)
+    return f
+
+
+register(_mix("v8_mix_stocks_tqqq",
+              "50% stock model (v7_adaptive_fee) + 50% leveraged-index trend (macro_trend_tqqq) in one account. "
+              "Needs --policy kr_retail_leveraged_index.", ["v7_adaptive_fee", "macro_trend_tqqq"], [0.5, 0.5]),
+         "v8_mix_stocks_tqqq")
+register(_mix("v8_mix_lev150_tqqq",
+              "50% v7_adaptive_fee_lev150 + 50% macro_trend_tqqq in one account (highest return of the fee-aware mixes). "
+              "Needs --policy kr_retail_leveraged_index.", ["v7_adaptive_fee_lev150", "macro_trend_tqqq"], [0.5, 0.5]),
+         "v8_mix_lev150_tqqq")
+register(lambda: LeveragedThemeStrategy(
+    "v8_deep_ens_220_fee", LevParams(selection=DecileParams(use_regime=False, beta_cap=False, model_kind="deep_ens",
+                                                            fee_bps=25.0),
+                                     core_weight=0.4, sleeve_weight=0.6, leverage=3.0),
+    "v5_deep_ens_220 with the 0.25% commission in its stock decisions: 40% stocks + 60% 3x theme ETFs (~220%)."),
+    "v8_deep_ens_220_fee")
+
 # ------------------------------------------------------------------ user extensions
 def _build_from_spec(spec: dict) -> Callable[[], Strategy]:
     cls, pcls = BASES[spec["base"]]

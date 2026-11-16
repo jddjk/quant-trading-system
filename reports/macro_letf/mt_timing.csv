@@ -1,0 +1,157 @@
+strategy,,event,kind,exposure_before,days,qqq_move,note
+base: TQQQ trend + vol45,0,GFC top,top,0.8974006214725483,91,-0.12010315809127525,cut
+base: TQQQ trend + vol45,1,2011 top,top,0.96625861216628,53,-0.06306947819273456,cut
+base: TQQQ trend + vol45,2,2015 top,top,0.9538812154374025,35,-0.1361646385679557,cut
+base: TQQQ trend + vol45,3,2018 top,top,1.0,41,-0.07900850003784954,cut
+base: TQQQ trend + vol45,4,Covid top,top,0.9227928148792335,14,-0.07916297964334607,cut
+base: TQQQ trend + vol45,5,2022 bear top,top,1.0,69,-0.15459354146052462,cut
+base: TQQQ trend + vol45,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base: TQQQ trend + vol45,7,2011 bottom,bottom,0.0,10,0.11693345774390007,re-entered
+base: TQQQ trend + vol45,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base: TQQQ trend + vol45,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base: TQQQ trend + vol45,10,Covid bottom,bottom,0.056479998169806755,59,0.34266113670801257,re-entered
+base: TQQQ trend + vol45,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+base + stagflation half,0,GFC top,top,0.9001799352673396,45,-0.06631708276653059,cut
+base + stagflation half,1,2011 top,top,0.96625861216628,39,-0.05568705740751023,cut
+base + stagflation half,2,2015 top,top,1.0,29,-0.027373542041222554,cut
+base + stagflation half,3,2018 top,top,0.9598883345378016,41,-0.07900850003784954,cut
+base + stagflation half,4,Covid top,top,0.9227928148792335,14,-0.07916297964334607,cut
+base + stagflation half,5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+base + stagflation half,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base + stagflation half,7,2011 bottom,bottom,0.0,10,0.11693345774390007,re-entered
+base + stagflation half,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base + stagflation half,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base + stagflation half,10,Covid bottom,bottom,0.025467976585090025,59,0.34266113670801257,re-entered
+base + stagflation half,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+base + stagflation out,0,GFC top,top,0.9001799352673396,45,-0.06631708276653059,cut
+base + stagflation out,1,2011 top,top,0.96625861216628,39,-0.05568705740751023,cut
+base + stagflation out,2,2015 top,top,1.0,28,-0.022372461258269527,cut
+base + stagflation out,3,2018 top,top,0.9598883345378016,41,-0.07900850003784954,cut
+base + stagflation out,4,Covid top,top,0.9227928148792335,14,-0.07916297964334607,cut
+base + stagflation out,5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+base + stagflation out,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base + stagflation out,7,2011 bottom,bottom,0.0,10,0.11693345774390007,re-entered
+base + stagflation out,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base + stagflation out,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base + stagflation out,10,Covid bottom,bottom,0.0,59,0.34266113670801257,re-entered
+base + stagflation out,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+base + early re-entry,0,GFC top,top,0.8974006214725483,91,-0.12010315809127525,cut
+base + early re-entry,1,2011 top,top,0.96625861216628,53,-0.06306947819273456,cut
+base + early re-entry,2,2015 top,top,0.9538812154374025,35,-0.1361646385679557,cut
+base + early re-entry,3,2018 top,top,1.0,41,-0.07900850003784954,cut
+base + early re-entry,4,Covid top,top,0.9227928148792335,14,-0.07916297964334607,cut
+base + early re-entry,5,2022 bear top,top,1.0,69,-0.15459354146052462,cut
+base + early re-entry,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base + early re-entry,7,2011 bottom,bottom,0.16989349410443152,10,0.11693345774390007,re-entered
+base + early re-entry,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base + early re-entry,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base + early re-entry,10,Covid bottom,bottom,0.056479998169806755,59,0.34266113670801257,re-entered
+base + early re-entry,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+base + stag half + early,0,GFC top,top,0.9001799352673396,45,-0.06631708276653059,cut
+base + stag half + early,1,2011 top,top,0.96625861216628,39,-0.05568705740751023,cut
+base + stag half + early,2,2015 top,top,1.0,29,-0.027373542041222554,cut
+base + stag half + early,3,2018 top,top,0.9598883345378016,41,-0.07900850003784954,cut
+base + stag half + early,4,Covid top,top,0.9227928148792335,14,-0.07916297964334607,cut
+base + stag half + early,5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+base + stag half + early,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base + stag half + early,7,2011 bottom,bottom,0.16989349410443152,10,0.11693345774390007,re-entered
+base + stag half + early,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base + stag half + early,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base + stag half + early,10,Covid bottom,bottom,0.025467976585090025,59,0.34266113670801257,re-entered
+base + stag half + early,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+base + stag half + early + defense,0,GFC top,top,0.9001799352673396,45,-0.06631708276653059,cut
+base + stag half + early + defense,1,2011 top,top,0.96625861216628,39,-0.05568705740751023,cut
+base + stag half + early + defense,2,2015 top,top,1.0,29,-0.027373542041222554,cut
+base + stag half + early + defense,3,2018 top,top,0.9598883345378016,41,-0.07900850003784954,cut
+base + stag half + early + defense,4,Covid top,top,0.9227928148792335,14,-0.07916297964334607,cut
+base + stag half + early + defense,5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+base + stag half + early + defense,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base + stag half + early + defense,7,2011 bottom,bottom,0.16989349410443152,10,0.11693345774390007,re-entered
+base + stag half + early + defense,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base + stag half + early + defense,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base + stag half + early + defense,10,Covid bottom,bottom,0.025467976585090025,59,0.34266113670801257,re-entered
+base + stag half + early + defense,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+base vol35,0,GFC top,top,0.711917737048763,48,-0.08242753260782587,cut
+base vol35,1,2011 top,top,1.0,53,-0.06306947819273456,cut
+base vol35,2,2015 top,top,0.8284494933111066,35,-0.1361646385679557,cut
+base vol35,3,2018 top,top,1.0,27,-0.038496061478009436,cut
+base vol35,4,Covid top,top,0.7728158924256455,14,-0.07916297964334607,cut
+base vol35,5,2022 bear top,top,1.0,61,-0.09168994695495547,cut
+base vol35,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base vol35,7,2011 bottom,bottom,0.0,99,0.13926659716308265,re-entered
+base vol35,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base vol35,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base vol35,10,Covid bottom,bottom,0.041901889119533395,67,0.36900203727659786,re-entered
+base vol35,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+base vol60,0,GFC top,top,0.9068699424915314,91,-0.12010315809127525,cut
+base vol60,1,2011 top,top,1.0,53,-0.06306947819273456,cut
+base vol60,2,2015 top,top,1.0,35,-0.1361646385679557,cut
+base vol60,3,2018 top,top,0.9601465562106183,41,-0.07900850003784954,cut
+base vol60,4,Covid top,top,1.0,19,-0.1831802236639406,cut
+base vol60,5,2022 bear top,top,1.0,69,-0.15459354146052462,cut
+base vol60,6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+base vol60,7,2011 bottom,bottom,0.0,10,0.11693345774390007,re-entered
+base vol60,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+base vol60,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+base vol60,10,Covid bottom,bottom,0.06250390534994014,45,0.3013027405285402,re-entered
+base vol60,11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+UPRO trend + vol45,0,GFC top,top,0.9566052028532617,45,-0.06631708276653059,cut
+UPRO trend + vol45,1,2011 top,top,0.9790658567896194,96,-0.03626611352539999,cut
+UPRO trend + vol45,2,2015 top,top,0.9918922205834905,35,-0.1361646385679557,cut
+UPRO trend + vol45,3,2018 top,top,1.0,34,-0.10330491286351817,cut
+UPRO trend + vol45,4,Covid top,top,1.0,14,-0.07916297964334607,cut
+UPRO trend + vol45,5,2022 bear top,top,0.9864087792946021,69,-0.15459354146052462,cut
+UPRO trend + vol45,6,GFC bottom,bottom,0.0,88,0.4312664143603975,re-entered
+UPRO trend + vol45,7,2011 bottom,bottom,0.0,81,0.09983252097306705,re-entered
+UPRO trend + vol45,8,2016 bottom,bottom,0.0,32,0.10481591328803752,re-entered
+UPRO trend + vol45,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+UPRO trend + vol45,10,Covid bottom,bottom,0.0,67,0.36900203727659786,re-entered
+UPRO trend + vol45,11,2022 bottom,bottom,0.0,54,0.09510370059554396,re-entered
+SOXL trend + vol45,0,GFC top,top,0.6784043329028056,30,-0.03091016844042571,cut
+SOXL trend + vol45,1,2011 top,top,0.7480762499571194,46,-0.06330374006904083,cut
+SOXL trend + vol45,2,2015 top,top,0.32886267763929034,0,0.0,cut
+SOXL trend + vol45,3,2018 top,top,0.882259038164513,20,-0.06864974780059674,cut
+SOXL trend + vol45,4,Covid top,top,0.5587119097301946,19,-0.1831802236639406,cut
+SOXL trend + vol45,5,2022 bear top,top,0.7640030410483373,76,-0.12373669427715472,cut
+SOXL trend + vol45,6,GFC bottom,bottom,0.0,126,0.38666228262156266,re-entered
+SOXL trend + vol45,7,2011 bottom,bottom,0.0,114,0.18617990395945538,re-entered
+SOXL trend + vol45,8,2016 bottom,bottom,0.0,25,0.08772607773820251,re-entered
+SOXL trend + vol45,9,2018 bottom,bottom,0.0,60,0.20480891584118566,re-entered
+SOXL trend + vol45,10,Covid bottom,bottom,0.04244710166917197,112,0.5193572858158901,re-entered
+SOXL trend + vol45,11,2022 bottom,bottom,0.0,103,0.10276300553690865,re-entered
+"TQQQ+UPRO 50/50, each trend+vol45",0,GFC top,top,0.9321175517432302,45,-0.06631708276653059,cut
+"TQQQ+UPRO 50/50, each trend+vol45",1,2011 top,top,1.0,53,-0.06306947819273456,cut
+"TQQQ+UPRO 50/50, each trend+vol45",2,2015 top,top,0.9946748524215485,35,-0.1361646385679557,cut
+"TQQQ+UPRO 50/50, each trend+vol45",3,2018 top,top,1.0,34,-0.10330491286351817,cut
+"TQQQ+UPRO 50/50, each trend+vol45",4,Covid top,top,0.9716946204709531,14,-0.07916297964334607,cut
+"TQQQ+UPRO 50/50, each trend+vol45",5,2022 bear top,top,1.0,69,-0.15459354146052462,cut
+"TQQQ+UPRO 50/50, each trend+vol45",6,GFC bottom,bottom,0.0,88,0.4312664143603975,re-entered
+"TQQQ+UPRO 50/50, each trend+vol45",7,2011 bottom,bottom,0.0,99,0.13926659716308265,re-entered
+"TQQQ+UPRO 50/50, each trend+vol45",8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+"TQQQ+UPRO 50/50, each trend+vol45",9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+"TQQQ+UPRO 50/50, each trend+vol45",10,Covid bottom,bottom,0.021739892039430712,67,0.36900203727659786,re-entered
+"TQQQ+UPRO 50/50, each trend+vol45",11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+"TQQQ+SOXL 50/50, each trend+vol45",0,GFC top,top,0.8056346356292735,30,-0.03091016844042571,cut
+"TQQQ+SOXL 50/50, each trend+vol45",1,2011 top,top,0.8670328846857507,53,-0.06306947819273456,cut
+"TQQQ+SOXL 50/50, each trend+vol45",2,2015 top,top,0.6651453687990514,35,-0.1361646385679557,cut
+"TQQQ+SOXL 50/50, each trend+vol45",3,2018 top,top,0.9298021804070264,27,-0.038496061478009436,cut
+"TQQQ+SOXL 50/50, each trend+vol45",4,Covid top,top,0.736839132280442,15,-0.1071398537046282,cut
+"TQQQ+SOXL 50/50, each trend+vol45",5,2022 bear top,top,0.8723048426092722,69,-0.15459354146052462,cut
+"TQQQ+SOXL 50/50, each trend+vol45",6,GFC bottom,bottom,0.0,59,0.33125710600717406,re-entered
+"TQQQ+SOXL 50/50, each trend+vol45",7,2011 bottom,bottom,0.0,114,0.18617990395945538,re-entered
+"TQQQ+SOXL 50/50, each trend+vol45",8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+"TQQQ+SOXL 50/50, each trend+vol45",9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+"TQQQ+SOXL 50/50, each trend+vol45",10,Covid bottom,bottom,0.03949899020441766,67,0.36900203727659786,re-entered
+"TQQQ+SOXL 50/50, each trend+vol45",11,2022 bottom,bottom,0.0,113,0.1896226714760041,re-entered
+TQQQ+UPRO 50/50 + stag half + early,0,GFC top,top,0.9321175517432302,45,-0.06631708276653059,cut
+TQQQ+UPRO 50/50 + stag half + early,1,2011 top,top,1.0,40,-0.062457638688968475,cut
+TQQQ+UPRO 50/50 + stag half + early,2,2015 top,top,0.9946748524215485,29,-0.027373542041222554,cut
+TQQQ+UPRO 50/50 + stag half + early,3,2018 top,top,1.0,34,-0.10330491286351817,cut
+TQQQ+UPRO 50/50 + stag half + early,4,Covid top,top,0.9716946204709531,14,-0.07916297964334607,cut
+TQQQ+UPRO 50/50 + stag half + early,5,2022 bear top,top,1.0,40,-0.004770263579848222,cut
+TQQQ+UPRO 50/50 + stag half + early,6,GFC bottom,bottom,0.0,88,0.4312664143603975,re-entered
+TQQQ+UPRO 50/50 + stag half + early,7,2011 bottom,bottom,0.08400120738592602,99,0.13926659716308265,re-entered
+TQQQ+UPRO 50/50 + stag half + early,8,2016 bottom,bottom,0.0,39,0.11972782226182299,re-entered
+TQQQ+UPRO 50/50 + stag half + early,9,2018 bottom,bottom,0.0,44,0.1882931646451329,re-entered
+TQQQ+UPRO 50/50 + stag half + early,10,Covid bottom,bottom,0.008622407893405529,67,0.36900203727659786,re-entered
+TQQQ+UPRO 50/50 + stag half + early,11,2022 bottom,bottom,0.0,106,0.11947830450510755,re-entered

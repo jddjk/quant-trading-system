@@ -154,6 +154,7 @@ The strategy is the aggressiveness setting. Backtests: `reports/V6_ADAPTIVE.md` 
 | `v6_adaptive_100` | adaptive | bull 100% concentrated, sideways 90%, bear 45%; sector-flow and news tilts; no leverage |
 | `v6_adaptive_lev150` | adaptive + aggressive | as above, plus 25% TQQQ in confirmed bull markets (~150%) |
 | `v5_deep_ens_130` / `v5_deep_ens_220` | aggressive | 2x/3x theme ETFs all the time |
+| `macro_trend_tqqq` | leveraged ETFs only | TQQQ by trend + volatility sizing, macro overlays, TMF / UGL defence; no individual stocks (reports/MACRO_LETF.md) |
 
 Strategies marked with leverage buy 2x/3x index ETFs: Korean rules require the leveraged-ETF course and deposit on
 your Toss account first, and they use the policy `kr_retail_leveraged_index` (the dashboard sets it for you).
@@ -261,6 +262,16 @@ fee gate still applies.
   ranking effect, the amount sold on bad news (up to 100%) and bought on good news (up to 6%).
 * **Not backtested:** there is no free archive of past news. Judge it on the live record.
 * Check the feed any time: `.venv\Scripts\python -m qts news NVDA AAPL`.
+
+## Live risk monitor (tick level)
+
+Dashboard -> My real account -> *Live risk*: turn on the monitor (the autopilot runs it; or by hand:
+`.venv\Scripts\python -m qts broker intraday`). Every ~2 seconds, in every Toss session including the
+overnight day market, it shows live volatility, P&L, 1-day value-at-risk, expected return for the model's
+state, and the probability that today's close flips the trend signal.
+It does not trade on short-term moves: tests showed that lowers returns (reports/INTRADAY.md). Optional
+catastrophe breaker: sell a holding that falls more than the set % below yesterday's close (e.g. 20%); no
+re-buying until the next day.
 
 ## Should I run `broker sync --execute` myself?
 

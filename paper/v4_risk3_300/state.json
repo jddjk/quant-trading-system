@@ -3,24 +3,24 @@
   "start_date": "2026-11-06",
   "fingerprint": "e462bfa3e5ff0d9e",
   "strategy": "v4_risk3_300",
-  "last_processed": "2026-11-09"
+  "last_processed": "2026-11-13"
  },
  "engine": {
   "portfolio": {
-   "cash": -50.04778517315572,
+   "cash": 264.6171939838496,
    "shares": {
-    "LABU": 48.12361071666572,
-    "CURE": 117.03043954887706,
-    "FAS": 138.11528166675075,
+    "CURE": 102.0338647745215,
+    "FAS": 110.81460200011811,
     "SHY": 245.00797100250506,
-    "DRN": 2417.575298957992
+    "DRN": 2029.2733466929226,
+    "UPRO": 153.0687958232491
    },
    "dry_powder": 0.0
   },
   "pending": null,
-  "last_rebal_pos": 4237,
-  "last_level": 1,
-  "prev_nav": 102051.811507927
+  "last_rebal_pos": 4241,
+  "last_level": 0,
+  "prev_nav": 100489.80056409899
  },
  "strategy": {
   "calibrator": {
@@ -32,10 +32,10 @@
   "score_hist": [],
   "model_meta": {},
   "last_sleeve": {
-   "CURE": 0.199947,
-   "LABU": 0.110287,
-   "FAS": 0.239547,
-   "DRN": 0.250219
+   "CURE": 0.178308,
+   "FAS": 0.198378,
+   "UPRO": 0.215209,
+   "DRN": 0.208104
   }
  }
 }

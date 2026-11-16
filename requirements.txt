@@ -14,3 +14,4 @@ flax>=0.10
 optax>=0.2
 streamlit>=1.30
 websockets>=12
+anthropic>=1.0  # optional: AI summaries in the intel report

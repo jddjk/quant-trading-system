@@ -192,6 +192,12 @@ def v7_candidates():
             ("v7_adaptive_fee_lev150", R.get("v7_adaptive_fee_lev150"))]
 
 
+def v8_candidates():
+    from ..strategies import registry as R
+    return [(n, R.get(n)) for n in ("v8_mix_stocks_tqqq", "v8_mix_lev150_tqqq", "v8_deep_ens_220_fee",
+                                    "v5_deep_ens_220")]
+
+
 def grid_candidates(sel="raw"):
     from ..strategies.voltarget import VolTargetParams, VolTargetStrategy
     from ..strategies.decile import DecileParams
@@ -207,7 +213,7 @@ def grid_candidates(sel="raw"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "v5", "deep", "v6", "v6_lgbm", "v7", "grid_raw", "grid_ipca", "registry"])
+    ap.add_argument("--set", default="v3", choices=["v3", "final", "risk", "v5", "deep", "v6", "v6_lgbm", "v7", "v8", "grid_raw", "grid_ipca", "registry"])
     ap.add_argument("--names", default="")
     ap.add_argument("--out", default=None)
     ap.add_argument("--commission", type=float, default=0.0, help="broker commission per trade, e.g. 0.0025")
@@ -216,6 +222,8 @@ if __name__ == "__main__":
         cands = v3_candidates()
     elif a.set == "final":
         cands = final_candidates()
+    elif a.set == "v8":
+        cands = v8_candidates()
     elif a.set == "v7":
         cands = v7_candidates()
     elif a.set.startswith("v6"):
