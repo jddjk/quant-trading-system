@@ -10,6 +10,8 @@ account against real market data every US trading day, and publish their own tra
 | Where to look | What it shows |
 |---|---|
 | **[paper/LEADERBOARD.md](paper/LEADERBOARD.md)** | **Live forward paper-trading results of all strategies**, updated after each US close |
+| **[docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md)** | **Version history (v1-v8), fee-inclusive backtest results, paper results so far, repository incidents** (Korean) |
+| **[_agent/README.md](_agent/README.md)** | **Remote agent on this PC: `_agent\start_runner.bat` (Remote Control from your phone, continuous local backtest validation, cloud offload)** (Korean) |
 | `paper/<strategy>/REPORT.md` | One account: NAV vs SPY/QQQ/60-40, holdings, regime, queued orders |
 | [reports/COMPARE.md](reports/COMPARE.md) | Walk-forward backtest of every strategy over the same period |
 | **[reports/LEVERAGED_FUNDS.md](reports/LEVERAGED_FUNDS.md)** | **TQQQ, QLD, UPRO, SOXL... vs our strategies; monthly investing (DCA); 40-year simulation; what 130%/220% means** |

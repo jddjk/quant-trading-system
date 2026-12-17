@@ -1,0 +1,20 @@
+{
+  "remote_control_name": "qts-agent",
+  "state_dir": "%USERPROFILE%\\QTS\\agent",
+  "validate_ref": "main",
+  "fetch_before_validate": true,
+  "interval_hours": 12,
+  "run_tests": true,
+  "backtest_start": "2016-01-04",
+  "strategies": [
+    "base_regime_qqq",
+    "macro_trend_tqqq",
+    "v7_adaptive_fee",
+    "v7_deep_fee",
+    "v8_mix_stocks_tqqq",
+    "v8_deep_ens_220_fee"
+  ],
+  "regression_sharpe_drop": 0.10,
+  "regression_maxdd_worse": 0.05,
+  "cloud_workflow": "backtest.yml"
+}
