@@ -124,33 +124,28 @@ def putwrite(spx: pd.Series, vix: pd.Series, rf_annual: pd.Series, moneyness: fl
     S, V, R = df.S.to_numpy(), df.vix.to_numpy() / 100, df.r.to_numpy()
     n = len(df)
     nav = np.empty(n)
-    nav_v, cash, puts, K, T0, k_i, e = 1.0, 1.0, 0.0, np.nan, 0, 0, 0.0
+    cash, puts, K, T0 = 1.0, 0.0, np.nan, -10 ** 9
     expo = exposure.reindex(df.index).ffill().fillna(1.0).to_numpy() if exposure is not None else np.ones(n)
     written = np.full(n, np.nan)                                     # exposure chosen at each roll
     for i in range(n):
         if i > 0:
             cash *= 1 + R[i - 1] / 252
-        days_left = tenor_days - (i - T0) * 365 / 252 if puts else 0
-        if puts and (i - T0) >= roll_days:                            # expiry: cash settle at intrinsic
-            cash -= puts * max(K - S[i], 0.0)
-            puts = 0.0
-        if puts == 0.0:                                               # roll: write new puts on this close
-            nav_now = cash
-            e = float(np.clip(expo[i], 0.0, 1.0))
+        if i - T0 >= roll_days:                                       # fixed monthly schedule
+            if puts:                                                  # expiry: cash settle at intrinsic
+                cash -= puts * max(K - S[i], 0.0)
+            e = float(np.clip(expo[i], 0.0, 1.0))                     # write new puts (possibly none) on this close
             K = moneyness * S[i]
             iv = V[i] * iv_mult + skew_slope * (1 - moneyness)
             prem = float(bs_price(S[i], K, tenor_days / 365, R[i], iv, "p"))
-            puts = e * nav_now / K                                    # fully cash-secured
+            puts = e * cash / K                                       # fully cash-secured
             cash += puts * prem * (1 - spread)
-            T0, k_i = i, k_i + 1
+            T0 = i
             written[i] = e
-            days_left = tenor_days
+        days_left = tenor_days - (i - T0) * 365 / 252
         iv_now = V[i] * iv_mult + skew_slope * (1 - K / S[i])
         mtm = float(bs_price(S[i], K, max(days_left, 0) / 365, R[i], iv_now, "p")) if puts else 0.0
-        nav_v = cash - puts * mtm
-        nav[i] = nav_v
+        nav[i] = cash - puts * mtm
     return pd.DataFrame({"nav": nav, "written": written}, index=df.index)
-
 
 
 def _stats(nav: pd.Series, rf_daily: pd.Series, a, b) -> dict:

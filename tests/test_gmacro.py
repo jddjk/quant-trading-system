@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from qts.gmacro import learners as L
-from qts.gmacro.data import pit
+from qts.gmacro.data import _despike, pit
 from qts.gmacro.options import bs_greeks, bs_price, implied_vol, putwrite
 from qts.gmacro.portfolio import targets
 
@@ -75,3 +75,24 @@ def test_putwrite_without_exposure_earns_tbills():
     assert abs(flat.nav.iloc[-1] - (1 + 0.02 / 252) ** 299) < 1e-9
     full = putwrite(spx, vix, rf, start="2010-01-01")          # rising market: puts expire worthless
     assert full.nav.iloc[-1] > flat.nav.iloc[-1] * 1.05
+
+
+def test_despike_removes_a_reversed_bad_tick_across_weekend_rows():
+    d = pd.date_range("2020-03-09", "2020-03-20")                 # calendar days: weekends are NaN rows
+    s = pd.Series(100.0, d).where(d.dayofweek < 5)
+    s["2020-03-13"] = 135.0                                        # Friday bad tick, reversed on Monday
+    s["2020-03-19"] = 90.0                                         # genuine move that persists
+    s["2020-03-20"] = 90.0
+    c = _despike(s, 0.25)
+    assert c["2020-03-13"] == 100.0 and c["2020-03-19"] == 90.0 and np.isnan(c["2020-03-14"])
+
+
+def test_putwrite_decides_only_on_the_monthly_schedule():
+    d = pd.bdate_range("2010-01-01", periods=120)
+    spx, vix, rf = pd.Series(100.0, d), pd.Series(20.0, d), pd.Series(0.0, d)
+    gate = pd.Series(0.0, d)
+    gate.iloc[5:] = 1.0                                            # turns on mid-month: wait for the next roll
+    pw = putwrite(spx, vix, rf, exposure=gate, start="2010-01-01", roll_days=21)
+    rolls = pw.written.dropna()
+    assert list(rolls.index) == list(d[::21]) and rolls.iloc[0] == 0.0 and (rolls.iloc[1:] == 1.0).all()
+    assert pw.nav.iloc[:21].eq(1.0).all()

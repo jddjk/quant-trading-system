@@ -67,11 +67,11 @@ def fred_obs(max_age_h: float = 24.0) -> dict[str, pd.Series]:
 
 def _despike(s: pd.Series, thresh: float) -> pd.Series:
     """Drop isolated one-day jumps that reverse the next day (bad ticks), keep genuine moves."""
-    s = s.copy()
-    lr = np.log(s).diff()
+    x = s.dropna().copy()                    # on the series' own trading days (the frame has weekend rows for BTC)
+    lr = np.log(x).diff()
     bad = (lr.abs() > thresh) & (lr.shift(-1).abs() > thresh) & (np.sign(lr) != np.sign(lr.shift(-1)))
-    s[bad] = np.nan
-    return s.ffill(limit=3)
+    x[bad] = np.nan
+    return x.ffill().reindex(s.index)
 
 
 def market(max_age_h: float = 12.0) -> dict[str, pd.DataFrame]:
