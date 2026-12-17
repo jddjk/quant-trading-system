@@ -14,7 +14,12 @@
     "v8_mix_stocks_tqqq",
     "v8_deep_ens_220_fee"
   ],
-  "regression_sharpe_drop": 0.10,
+  "regression_sharpe_drop": 0.1,
   "regression_maxdd_worse": 0.05,
-  "cloud_workflow": "backtest.yml"
+  "cloud_workflow": "backtest.yml",
+  "research": {
+    "dir": "%USERPROFILE%\\QTS\\research",
+    "grid": "full",
+    "jobs": 6
+  }
 }
