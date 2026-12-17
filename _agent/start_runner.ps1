@@ -63,6 +63,15 @@ Write-Host 'Open claude.ai/code or the Claude app on your phone and pick this se
 Write-Host ''
 while ($true) {
     & $cli.Path remote-control --name $cfg.remote_control_name
+    if ($LASTEXITCODE -eq 69) {
+        # The desktop app already serves this folder over Remote Control; a second server is refused.
+        Write-Host ''
+        Write-Host 'This folder is already reachable remotely through the Claude desktop app (Remote Control is on there).' -ForegroundColor Green
+        Write-Host 'Nothing more is needed: open claude.ai/code or the Claude mobile app and use this PC''s sessions.'
+        Write-Host 'Only if you want the CLI server instead: turn Remote Control off for this folder''s sessions in the app,'
+        Write-Host 'then run start_runner.bat again. The backtest loop keeps running in its own window.'
+        break
+    }
     Write-Host "Remote Control exited with code $LASTEXITCODE. Restarting in 30 s (Ctrl+C to stop) ..." -ForegroundColor Yellow
     Start-Sleep -Seconds 30
 }
