@@ -1,9 +1,11 @@
-# Starts the remote agent on this PC (start_runner.bat calls this):
+# Starts the remote agent on this PC (start_runner.bat calls this). Remote access goes through the Claude
+# desktop app (Remote Control: claude.ai/code and the Claude mobile app reach this PC's sessions).
 #   1. environment check (stops on critical problems)
-#   2. Claude desktop app (its sessions connect to Remote Control: claude.ai/code and the Claude mobile app)
-#   3. background backtest loop in its own minimized window (local validation of committed code)
-#   4. 'claude remote-control' server in this window: lets you start NEW sessions in this repo from your phone
-param([switch]$NoLoop, [switch]$NoRemote, [switch]$NoApp, [switch]$Pull)
+#   2. Claude desktop app: started if it is not running (it is the remote bridge, keep it open)
+#   3. background backtest loop in its own minimized window (local validation; also keeps the PC awake)
+#   4. -CliServer only: a 'claude remote-control' server in this window, as a fallback when the desktop app
+#      is not used (turn "Connect new sessions to Remote Control" off in the app first, or it is refused)
+param([switch]$NoLoop, [switch]$NoApp, [switch]$Pull, [switch]$CliServer)
 . "$PSScriptRoot\lib.ps1"
 $cfg = Get-AgentConfig
 Set-Location $RepoRoot
@@ -38,10 +40,28 @@ if (-not $NoLoop) {
 }
 
 Enable-KeepAwake
-if ($NoRemote) { Write-Host 'Remote Control server skipped (-NoRemote). Desktop app sessions can still be reached.'; exit 0 }
+if (-not $CliServer) {
+    $appOk = Test-DesktopAppRunning
+    $loopPid = $null; $pf = Join-Path (Get-StateDir) 'loop.pid'
+    if (Test-Path $pf) { $loopPid = (Get-Content $pf -Raw).Trim() }
+    Write-Host ''
+    Write-Host '== Ready for remote work ==' -ForegroundColor Cyan
+    if ($appOk) { Write-Status 'OK' 'remote bridge' 'Claude desktop app is running: keep it open while you are away' }
+    else { Write-Status 'WARN' 'remote bridge' 'Claude desktop app is not running yet: open it (Start menu > Claude)' }
+    if ($NoLoop) { Write-Status 'INFO' 'backtest loop' 'not started (-NoLoop)' }
+    else { Write-Status 'OK' 'backtest loop' "running in its own minimized window; results: $((Get-AgentConfig).state_dir)\LATEST.md" }
+    Write-Host ''
+    Write-Host 'From outside: Claude mobile app (Code) or claude.ai/code -> this PC''s sessions in quant-trading-system.'
+    Write-Host 'Keep the PC on and plugged in, the desktop app open, and a laptop lid open.'
+    Write-Host 'If the phone does not list this folder, open one session in this folder in the desktop app once.'
+    Write-Host 'This window can be closed; stop the loop with _agent\stop_runner.bat.'
+    exit 0
+}
+
+# ---- fallback: CLI Remote Control server (-CliServer) ----
 $cli = Find-ClaudeCli
 if (-not $cli) {
-    Write-Host 'No Claude Code CLI found: only desktop-app sessions are reachable remotely. Install: _agent\check_env.ps1 -Install' -ForegroundColor Yellow
+    Write-Host 'No Claude Code CLI found. Install: _agent\check_env.ps1 -Install' -ForegroundColor Yellow
     exit 0
 }
 $auth = Get-ClaudeLogin $cli.Path
@@ -53,7 +73,7 @@ if ($auth -and -not $auth.loggedIn) {
         $auth = Get-ClaudeLogin $cli.Path
     }
     if (-not ($auth -and $auth.loggedIn)) {
-        Write-Host 'Remote Control server skipped. Desktop app sessions can still be reached. Sign in later: _agent\check_env.bat -Install'
+        Write-Host 'CLI server not started. Sign in later: _agent\check_env.bat -Install'
         exit 0
     }
 }
@@ -66,10 +86,9 @@ while ($true) {
     if ($LASTEXITCODE -eq 69) {
         # The desktop app already serves this folder over Remote Control; a second server is refused.
         Write-Host ''
-        Write-Host 'This folder is already reachable remotely through the Claude desktop app (Remote Control is on there).' -ForegroundColor Green
-        Write-Host 'Nothing more is needed: open claude.ai/code or the Claude mobile app and use this PC''s sessions.'
-        Write-Host 'Only if you want the CLI server instead: turn Remote Control off for this folder''s sessions in the app,'
-        Write-Host 'then run start_runner.bat again. The backtest loop keeps running in its own window.'
+        Write-Host 'The Claude desktop app already serves this folder over Remote Control, so the CLI server is refused.' -ForegroundColor Green
+        Write-Host 'Remote access already works through the app. To use the CLI server instead, turn'
+        Write-Host '"Connect new sessions to Remote Control" off in the app (and Remote Control off on its sessions here).'
         break
     }
     Write-Host "Remote Control exited with code $LASTEXITCODE. Restarting in 30 s (Ctrl+C to stop) ..." -ForegroundColor Yellow

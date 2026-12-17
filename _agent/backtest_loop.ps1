@@ -89,7 +89,7 @@ function Invoke-Validation([string]$sha) {
     if (-not $Strategies) { @{ sha = $sha; time = (Get-Date).ToString('o') } | ConvertTo-Json | Set-Content $lastFile }
 }
 
-Write-Log "Backtest loop started (pid $PID); ref=$($cfg.validate_ref), every $($cfg.interval_hours) h or on a new commit"
+Write-Log "Backtest loop started (pid $PID); ref=$($cfg.validate_ref), every $($cfg.interval_hours) h or when a commit changes qts/, tests/ or requirements.txt"
 while ($true) {
     Enable-KeepAwake
     try {
@@ -104,7 +104,13 @@ while ($true) {
                 else {
                     $last = Get-Content $lastFile -Raw | ConvertFrom-Json
                     $age = ((Get-Date) - [datetime]$last.time).TotalHours
-                    $due = ($last.sha -ne $sha) -or ($age -ge $cfg.interval_hours)
+                    # a new commit triggers a run only if it changes code; paper-bot and docs commits wait for the interval
+                    $codeChanged = $false
+                    if ($last.sha -ne $sha) {
+                        git -C $RepoRoot diff --quiet $last.sha $sha -- qts tests requirements.txt 2>$null
+                        $codeChanged = ($LASTEXITCODE -ne 0)
+                    }
+                    $due = $codeChanged -or ($age -ge $cfg.interval_hours)
                 }
             }
             if ($due) {

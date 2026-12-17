@@ -41,24 +41,23 @@ $appId = Get-DesktopAppId
 if ($appId) {
     $run = 'not running'; if (Test-DesktopAppRunning) { $run = 'running' }
     Write-Status 'OK' 'Claude desktop app' "installed, $run"
-} else { Write-Status 'WARN' 'Claude desktop app' 'not found (https://claude.ai/download)' }
+} else { Write-Status 'WARN' 'Claude desktop app' 'not found: it is the remote bridge (https://claude.ai/download)' }
 
-# 4. Claude Code CLI (for 'claude remote-control')
+# 4. Claude Code CLI (optional: only for the -CliServer fallback; remote access normally goes through the desktop app)
 $cli = Find-ClaudeCli
 if ($cli) {
     $v = (& $cli.Path --version 2>&1 | Select-Object -First 1)
     $rc = (& $cli.Path remote-control --help 2>&1 | Out-String) -match 'Remote Control'
-    $state = 'OK'; if ($cli.Kind -ne 'PATH') { $state = 'WARN' }
+    $state = 'OK'; if ($cli.Kind -ne 'PATH') { $state = 'INFO' }
     Write-Status $state 'Claude Code CLI' "$v ($($cli.Kind)); remote-control: $(if ($rc) {'supported'} else {'NOT supported'})"
-    if ($cli.Kind -ne 'PATH') { Write-Host "         -> works, but a standalone install keeps it updated: re-run with -Install" }
     $auth = Get-ClaudeLogin $cli.Path
     if ($null -eq $auth) { Write-Status 'WARN' 'Claude CLI sign-in' 'could not read (claude auth status)' }
     elseif ($auth.loggedIn) { Write-Status 'OK' 'Claude CLI sign-in' "signed in ($($auth.authMethod))" }
     else {
-        Write-Status 'WARN' 'Claude CLI sign-in' 'NOT signed in: the Remote Control server cannot start (desktop app sessions still work)'
+        Write-Status 'INFO' 'Claude CLI sign-in' 'not signed in (only needed for start_runner -CliServer)'
         Write-Host "         -> run: _agent\check_env.bat -Install   (or: claude auth login)"
     }
-} else { Write-Status 'WARN' 'Claude Code CLI' 'not found -> re-run with -Install' }
+} else { Write-Status 'INFO' 'Claude Code CLI' 'not found (optional, only for start_runner -CliServer)' }
 
 # 5. GitHub CLI (cloud backtests through GitHub Actions)
 $gh = Find-Gh

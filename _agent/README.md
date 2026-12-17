@@ -3,60 +3,66 @@
 이 PC를 **항상 켜져 있는 작업 기계**로 만들어, 휴대폰이나 밖에서 Claude Code로 작업을 지시하고
 로컬에서는 백테스트로 계속 검증하게 하는 폴더입니다.
 
+**원격 접속의 다리는 Claude 데스크톱 앱입니다.** 앱 설정의 *Connect new sessions to Remote Control*이 켜져 있어서,
+앱이 켜져 있으면 휴대폰의 Claude 앱(Code)이나 claude.ai/code에서 이 PC의 세션에 접속할 수 있습니다.
+`start_runner.bat`은 원격 접속 자체에는 필요하지 않습니다. 앱이 켜져 있는지 확인하고(꺼져 있으면 실행),
+백테스트 검증 루프를 시작하는 도우미입니다.
+
 ```
 휴대폰 / claude.ai/code
         │  Remote Control
         ▼
-이 PC ─ Claude 데스크톱 앱 (기존 세션 이어서 작업)
-      ─ claude remote-control 서버 'qts-agent' (휴대폰에서 이 저장소로 새 세션 시작)
-      ─ 백테스트 루프 (커밋된 코드를 별도 worktree에서 테스트 + 백테스트, 결과 비교)
+이 PC ─ Claude 데스크톱 앱  ← 원격 다리 (켜 둘 것)
+      ─ 백테스트 루프         ← start_runner.bat이 시작 (커밋된 코드를 별도 worktree에서 테스트 + 백테스트)
       ─ 필요하면 클라우드로: GitHub Actions 'backtest' / Claude Code 클라우드 세션
 ```
+
+## 외출 전 체크리스트
+
+1. PC 전원 연결, 절전 *안 함* (`check_env.bat`의 *sleep* 줄이 `never`)
+2. **Claude 데스크톱 앱 켜 둠** (앱을 종료하지 마세요)
+3. 노트북이면 덮개 열어 둠
+4. `_agent\start_runner.bat` 실행 (백테스트 루프 시작, 앱 확인). 다 뜨면 이 창은 닫아도 됩니다.
+
+밖에서는 휴대폰 Claude 앱의 Code 탭이나 claude.ai/code에서 이 PC의 `quant-trading-system` 세션을 엽니다.
+휴대폰에 이 폴더가 보이지 않으면, 데스크톱 앱에서 이 폴더로 세션을 한 번 열어 두세요.
 
 ## 시작과 종료
 
 | 할 일 | 방법 |
 |---|---|
-| **전부 시작** | `_agent\start_runner.bat` 더블클릭 (창은 열어 둔 채로) |
+| **시작** | `_agent\start_runner.bat` 더블클릭 |
 | 시작 전에 GitHub 최신으로 받기 | `_agent\start_runner.bat -Pull` (로컬 변경이 있으면 건너뜀) |
 | 백테스트 루프 없이 | `_agent\start_runner.bat -NoLoop` |
-| 데스크톱 앱만 (CLI 서버 없이) | `_agent\start_runner.bat -NoRemote` |
 | 환경 점검만 | `_agent\check_env.bat` (설치까지 제안받으려면 `_agent\check_env.bat -Install`) |
 | 백테스트 루프 종료 | `_agent\stop_runner.bat` |
-| Remote Control 서버 종료 | 런처 창 닫기 또는 Ctrl+C |
+| 원격 접속 끊기 | 데스크톱 앱 종료, 또는 앱에서 세션의 Remote Control 끄기 |
 
 `start_runner.bat`이 하는 일:
 1. **환경 점검** (`check_env.ps1`): git 동기화 상태, conflict 마커, `.venv`와 핵심 패키지, 데스크톱 앱,
-   Claude Code CLI와 `remote-control` 지원 여부, GitHub CLI 로그인, 절전 설정, 루프 상태.
-   치명적인 문제(conflict 마커, `.venv` 없음 등)가 있으면 여기서 멈춥니다.
-2. **Claude 데스크톱 앱 실행** (이미 떠 있으면 그대로). 앱 설정의 *Connect new sessions to Remote Control*이
-   켜져 있으므로 앱에서 만든 세션은 휴대폰에서 이어서 볼 수 있습니다.
-3. **백테스트 루프**를 최소화된 별도 창에서 시작.
-4. **`claude remote-control --name qts-agent`** 서버를 이 창에서 실행. 휴대폰의 Claude 앱이나 claude.ai/code에서
-   `qts-agent`를 고르면 이 저장소에서 새 세션을 열 수 있습니다. 끊기면 30초 뒤 자동으로 다시 붙습니다.
-   CLI는 PATH의 `claude` → `%USERPROFILE%\.local\bin\claude.exe` → 데스크톱 앱에 들어 있는 CLI 순서로 찾습니다.
-   CLI가 로그인되어 있지 않으면 지금 로그인할지 묻습니다. 거절하면 서버는 건너뛰고, 데스크톱 앱 세션만 원격으로 쓸 수 있습니다.
-   **데스크톱 앱이 이미 이 폴더를 Remote Control로 서비스하고 있으면**(앱에서 이 폴더 세션의 Remote Control이 켜져 있으면)
-   CLI 서버는 `This folder is already served by the Claude app` 오류(종료 코드 69)로 거절됩니다.
-   이 경우 런처는 재시도하지 않고 멈춥니다. 원격 접속은 앱을 통해 이미 되고 있으므로 더 할 일은 없습니다.
-   CLI 서버를 대신 쓰려면 앱에서 이 폴더 세션들의 Remote Control을 끈 뒤 다시 실행하세요.
+   GitHub CLI 로그인, 절전 설정, 루프 상태. 치명적인 문제(conflict 마커, `.venv` 없음 등)가 있으면 여기서 멈춥니다.
+2. **Claude 데스크톱 앱** 확인. 꺼져 있으면 실행합니다.
+3. **백테스트 루프**를 최소화된 별도 창에서 시작합니다. 루프가 도는 동안 PC가 절전에 들어가지 않습니다.
+4. 준비 상태를 요약해서 보여 줍니다.
 
-### CLI 로그인 (처음 한 번)
-데스크톱 앱에 로그인했어도 그 로그인이 CLI로 이어지지는 않습니다. 다음 중 하나로 한 번만 로그인하면 됩니다.
-- `_agent\check_env.bat -Install` 실행 → *Sign the Claude Code CLI in ...* 질문에 `y`
-- 또는 PowerShell에서: `. .\_agent\lib.ps1; & (Find-ClaudeCli).Path auth login`
-
-브라우저에서 claude.ai 계정(구독)으로 승인하면 됩니다. 상태는 `check_env.bat`의 *Claude CLI sign-in* 줄에서 확인할 수 있습니다.
-
-런처와 루프는 실행되는 동안 Windows 절전을 막습니다(노트북 덮개를 닫으면 그래도 잠듭니다).
-전원 설정의 *절전: 안 함(전원 연결 시)*이 가장 확실합니다.
+### 예비: CLI Remote Control 서버 (`-CliServer`)
+데스크톱 앱을 쓰지 않을 때만 쓰는 방법입니다. `start_runner.bat -CliServer`를 실행하면 이 창에서
+`claude remote-control --name qts-agent` 서버를 띄웁니다. 휴대폰에서 `qts-agent`를 골라 이 폴더로 새 세션을 엽니다.
+- 데스크톱 앱이 이 폴더를 서비스하고 있으면 `This folder is already served by the Claude app`(종료 코드 69)로 거절됩니다.
+  쓰려면 앱 설정의 *Connect new sessions to Remote Control*을 끄고, 이 폴더 세션들의 Remote Control도 끄세요.
+- CLI는 데스크톱 앱 로그인과 별개라서 한 번 로그인이 필요합니다. `_agent\check_env.bat -Install`을 실행하고
+  *Sign the Claude Code CLI in ...* 질문에 `y`를 누르세요. 또는 PowerShell에서
+  `. .\_agent\lib.ps1; & (Find-ClaudeCli).Path auth login`을 실행하세요.
 
 ## 로컬 백테스트 검증 루프
 
 - **무엇을**: `agent_config.json`의 `validate_ref` (기본 `main`)에 **커밋된** 코드.
   작업 중인 파일은 건드리지 않습니다. `%USERPROFILE%\QTS\agent\src`에 별도 git worktree를 만들어 그 안에서만 돌립니다.
   그래서 저장소의 `reports/`가 바뀌지 않고, 클라우드 커밋과 충돌할 일도 없습니다.
-- **언제**: 새 커밋이 생기면 바로, 아니면 `interval_hours`(기본 12시간)마다. 10분마다 확인합니다.
+- **언제**: 코드(`qts/`, `tests/`, `requirements.txt`)를 바꾼 커밋이 생기면 바로, 아니면 `interval_hours`(기본 12시간)마다.
+  10분마다 확인합니다. paper 봇이나 문서만 바꾼 커밋으로는 다시 돌리지 않습니다.
+- **걸리는 시간**: 기본 전략 6개는 딥러닝 모델 재학습 때문에 한 번에 2~3시간 걸립니다.
+  **최소화된 루프 창을 닫지 마세요.** 창을 닫으면 진행 중인 검증도 함께 끝납니다(끄려면 `stop_runner.bat`).
 - **무엇을 돌리나**: `pytest` 전체 → `python -m qts compare --strategies <strategies> --start <backtest_start>`.
 - **판정**: 직전 실행과 비교해 Sharpe가 `regression_sharpe_drop`(0.10)보다 많이 떨어지거나 최대낙폭이
   `regression_maxdd_worse`(5%p)보다 나빠지면 `REGRESSION`, 테스트·백테스트 실패는 `FAIL`, 나머지는 `PASS`.
@@ -86,7 +92,7 @@ powershell -ExecutionPolicy Bypass -File _agent\backtest_loop.ps1 -Once -Force -
 
 | 키 | 기본값 | 뜻 |
 |---|---|---|
-| `remote_control_name` | `qts-agent` | 휴대폰에 보이는 Remote Control 이름 |
+| `remote_control_name` | `qts-agent` | `-CliServer`일 때 휴대폰에 보이는 서버 이름 |
 | `state_dir` | `%USERPROFILE%\QTS\agent` | 루프 결과·worktree 위치 (저장소 밖) |
 | `validate_ref` | `main` | 검증할 브랜치/ref (`origin/main`으로 바꾸면 GitHub에 올라간 코드만 검증) |
 | `fetch_before_validate` | `true` | 매번 `git fetch` |

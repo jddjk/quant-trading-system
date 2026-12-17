@@ -97,8 +97,9 @@ v5부터는 도구도 함께 늘었습니다.
 
 ## 5. 앞으로의 운영
 
-- **원격 에이전트**: `_agent\start_runner.bat` → 휴대폰·claude.ai/code에서 원격으로 작업하고, 로컬에서는 커밋된 코드를
-  12시간마다(또는 새 커밋마다) 테스트 + 백테스트로 검증합니다. 사용법: [_agent/README.md](../_agent/README.md).
+- **원격 에이전트**: Claude 데스크톱 앱(Remote Control)을 켜 두면 휴대폰·claude.ai/code에서 이 PC로 원격 작업할 수 있습니다.
+  `_agent\start_runner.bat`은 앱을 확인하고, 커밋된 코드를 12시간마다(또는 코드가 바뀐 커밋마다) 테스트 + 백테스트로
+  검증하는 루프를 시작합니다. 사용법: [_agent/README.md](../_agent/README.md).
 - **검증 결과**: `%USERPROFILE%\QTS\agent\LATEST.md` (PASS / REGRESSION / FAIL), 이력은 `history.csv`.
 - **첫 로컬 검증 (2026-12-18, `e62102d`)**: PASS. 테스트 116개 통과. `base_regime_qqq` 재현값이 연 10.0% / Sharpe 0.59 /
   최대낙폭 -31.0%로, 발표된 10.1% / 0.60 / -31.0%와 노이즈 범위 안에서 일치합니다.
