@@ -38,6 +38,14 @@ function Find-ClaudeCli {
     return $null
 }
 
+# Sign-in state of a Claude Code CLI ('claude auth status' JSON); $null if it cannot be read.
+function Get-ClaudeLogin([string]$cliPath) {
+    try {
+        $json = (& $cliPath auth status 2>$null | Out-String)
+        return ($json | ConvertFrom-Json)
+    } catch { return $null }
+}
+
 function Find-Gh {
     $c = Get-Command gh -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($c) { return $c.Source }

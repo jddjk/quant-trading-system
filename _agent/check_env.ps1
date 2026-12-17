@@ -51,6 +51,13 @@ if ($cli) {
     $state = 'OK'; if ($cli.Kind -ne 'PATH') { $state = 'WARN' }
     Write-Status $state 'Claude Code CLI' "$v ($($cli.Kind)); remote-control: $(if ($rc) {'supported'} else {'NOT supported'})"
     if ($cli.Kind -ne 'PATH') { Write-Host "         -> works, but a standalone install keeps it updated: re-run with -Install" }
+    $auth = Get-ClaudeLogin $cli.Path
+    if ($null -eq $auth) { Write-Status 'WARN' 'Claude CLI sign-in' 'could not read (claude auth status)' }
+    elseif ($auth.loggedIn) { Write-Status 'OK' 'Claude CLI sign-in' "signed in ($($auth.authMethod))" }
+    else {
+        Write-Status 'WARN' 'Claude CLI sign-in' 'NOT signed in: the Remote Control server cannot start (desktop app sessions still work)'
+        Write-Host "         -> run: _agent\check_env.bat -Install   (or: claude auth login)"
+    }
 } else { Write-Status 'WARN' 'Claude Code CLI' 'not found -> re-run with -Install' }
 
 # 5. GitHub CLI (cloud backtests through GitHub Actions)
@@ -85,6 +92,18 @@ if ($Install) {
         if ((Read-Host 'Install the Claude Code CLI with the official installer (irm https://claude.ai/install.ps1 | iex)? [y/N]') -eq 'y') {
             Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
             Write-Host 'Open a new terminal so PATH picks it up, then sign in once by running: claude'
+        }
+    }
+    $cli = Find-ClaudeCli
+    if ($cli) {
+        $auth = Get-ClaudeLogin $cli.Path
+        if ($auth -and -not $auth.loggedIn) {
+            if ((Read-Host 'Sign the Claude Code CLI in to your Claude account now (opens the browser)? [y/N]') -eq 'y') {
+                & $cli.Path auth login --claudeai
+                $auth = Get-ClaudeLogin $cli.Path
+                if ($auth -and $auth.loggedIn) { Write-Status 'OK' 'Claude CLI sign-in' 'signed in' }
+                else { Write-Status 'WARN' 'Claude CLI sign-in' 'still not signed in' }
+            }
         }
     }
     if (-not $gh) {

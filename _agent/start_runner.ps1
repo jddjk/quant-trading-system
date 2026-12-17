@@ -44,10 +44,22 @@ if (-not $cli) {
     Write-Host 'No Claude Code CLI found: only desktop-app sessions are reachable remotely. Install: _agent\check_env.ps1 -Install' -ForegroundColor Yellow
     exit 0
 }
+$auth = Get-ClaudeLogin $cli.Path
+if ($auth -and -not $auth.loggedIn) {
+    Write-Host ''
+    Write-Host 'The Claude Code CLI is not signed in, so the Remote Control server cannot start.' -ForegroundColor Yellow
+    if ((Read-Host 'Sign in now with your Claude account (opens the browser)? [y/N]') -eq 'y') {
+        & $cli.Path auth login --claudeai
+        $auth = Get-ClaudeLogin $cli.Path
+    }
+    if (-not ($auth -and $auth.loggedIn)) {
+        Write-Host 'Remote Control server skipped. Desktop app sessions can still be reached. Sign in later: _agent\check_env.bat -Install'
+        exit 0
+    }
+}
 Write-Host ''
 Write-Host "Remote Control server '$($cfg.remote_control_name)' for $RepoRoot" -ForegroundColor Cyan
 Write-Host 'Open claude.ai/code or the Claude app on your phone and pick this session. Keep this window open.'
-Write-Host 'First time only: if it asks you to sign in, run the CLI once and log in.'
 Write-Host ''
 while ($true) {
     & $cli.Path remote-control --name $cfg.remote_control_name

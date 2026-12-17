@@ -35,6 +35,14 @@
 4. **`claude remote-control --name qts-agent`** 서버를 이 창에서 실행. 휴대폰의 Claude 앱이나 claude.ai/code에서
    `qts-agent`를 고르면 이 저장소에서 새 세션을 열 수 있습니다. 끊기면 30초 뒤 자동으로 다시 붙습니다.
    CLI는 PATH의 `claude` → `%USERPROFILE%\.local\bin\claude.exe` → 데스크톱 앱에 들어 있는 CLI 순서로 찾습니다.
+   CLI가 로그인되어 있지 않으면 지금 로그인할지 묻습니다. 거절하면 서버는 건너뛰고, 데스크톱 앱 세션만 원격으로 쓸 수 있습니다.
+
+### CLI 로그인 (처음 한 번)
+데스크톱 앱에 로그인했어도 그 로그인이 CLI로 이어지지는 않습니다. 다음 중 하나로 한 번만 로그인하면 됩니다.
+- `_agent\check_env.bat -Install` 실행 → *Sign the Claude Code CLI in ...* 질문에 `y`
+- 또는 PowerShell에서: `. .\_agent\lib.ps1; & (Find-ClaudeCli).Path auth login`
+
+브라우저에서 claude.ai 계정(구독)으로 승인하면 됩니다. 상태는 `check_env.bat`의 *Claude CLI sign-in* 줄에서 확인할 수 있습니다.
 
 런처와 루프는 실행되는 동안 Windows 절전을 막습니다(노트북 덮개를 닫으면 그래도 잠듭니다).
 전원 설정의 *절전: 안 함(전원 연결 시)*이 가장 확실합니다.
