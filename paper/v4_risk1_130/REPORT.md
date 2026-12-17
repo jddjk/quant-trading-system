@@ -2,10 +2,10 @@
 
 RISK TIER 1: 70% ML stock book + 30% in 2x leveraged theme ETFs (up to 5 themes, trend-filtered). Max gross exposure ~130% without a margin account.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-13 |
-**Trading days:** 6 | **Fingerprint:** `78dfbffa67412fba`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-16 |
+**Trading days:** 28 | **Fingerprint:** `78dfbffa67412fba`
 
-**NAV: $101,174.13 (+1.17%)** | Cash $-716.34
+**NAV: $96,994.11 (-3.01%)** | Cash $514.71
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,46 +17,42 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 1.2% | 80.1% | 21.5% | 4.45 | 10.34 | -1.3% | 59.66 |
-| SPY | 2.6% | 263.7% | 20.0% | 8.35 | 53.88 | -0.7% | 368.31 |
-| QQQ | 3.6% | 502.0% | 33.0% | 6.62 | 22.50 | -1.5% | 330.40 |
-| 60/40 | 0.8% | 46.8% | 14.0% | 5.28 | 77.37 | -0.8% | 56.87 |
-| EW universe | 3.2% | 398.3% | 27.6% | 7.22 | 75.44 | -1.3% | 305.43 |
+| **Strategy** | -3.0% | -24.8% | 21.6% | -1.24 | -1.77 | -8.5% | -2.92 |
+| SPY | -5.3% | -40.0% | 26.2% | -1.81 | -2.77 | -9.4% | -4.26 |
+| QQQ | -2.6% | -21.9% | 39.4% | -0.47 | -0.79 | -11.9% | -1.85 |
+| 60/40 | -3.1% | -25.4% | 14.5% | -1.95 | -3.16 | -5.3% | -4.78 |
+| EW universe | -2.2% | -18.5% | 29.8% | -0.57 | -1.05 | -10.8% | -1.72 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 19.3, VIX/VIX3M 0.94, SPY vs 200d +3.4%,
-  BOCPD short-run prob 0.53, shift (Mahalanobis^2) 5.1
-* Model trained through: 2026-10-01
+* Triggers: SPY below 200d MA; distribution shift (Mahalanobis 99%)
+* VIX 23.8, VIX/VIX3M 0.97, SPY vs 200d -5.1%,
+  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 21.5
+* Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 92.3%
+* Model trained through: 2026-10-30
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 148.770 | $81.17 | 11.9% |
-| SSO | 96.547 | $67.05 | 6.4% |
-| SNOW | 20.654 | $298.70 | 6.1% |
-| ZS | 29.692 | $193.22 | 5.7% |
-| REGN | 5.421 | $955.47 | 5.1% |
-| DDOG | 28.013 | $184.46 | 5.1% |
-| QBTS | 523.791 | $9.84 | 5.1% |
-| CL | 51.414 | $99.67 | 5.1% |
-| META | 8.124 | $623.61 | 5.0% |
-| UNP | 16.630 | $302.44 | 5.0% |
-| MRK | 33.700 | $147.76 | 4.9% |
-| PANW | 15.359 | $322.66 | 4.9% |
-| FTNT | 38.777 | $127.22 | 4.9% |
-| LULU | 44.667 | $105.65 | 4.7% |
-| DRN | 410.323 | $10.31 | 4.2% |
-| CURE | 23.406 | $177.38 | 4.1% |
-| FAS | 22.407 | $181.54 | 4.0% |
-| ETN | 10.143 | $352.97 | 3.5% |
-| COP | 20.614 | $142.28 | 2.9% |
-| LMT | 3.526 | $596.04 | 2.1% |
-| ON | 0.872 | $71.06 | 0.1% |
+| SHY | 308.731 | $81.50 | 25.9% |
+| MELI | 3.892 | $1,418.38 | 5.7% |
+| ASTS | 235.571 | $23.02 | 5.6% |
+| ON | 79.224 | $64.65 | 5.3% |
+| PANW | 10.997 | $455.27 | 5.2% |
+| NKE | 146.475 | $33.59 | 5.1% |
+| INTU | 17.792 | $269.89 | 5.0% |
+| ZS | 18.184 | $262.15 | 4.9% |
+| VRTX | 9.181 | $516.94 | 4.9% |
+| BKNG | 32.127 | $146.09 | 4.8% |
+| LULU | 51.857 | $90.50 | 4.8% |
+| LMT | 8.003 | $578.30 | 4.8% |
+| QBTS | 528.498 | $8.69 | 4.7% |
+| CAT | 7.967 | $544.63 | 4.5% |
+| GD | 11.285 | $358.98 | 4.2% |
+| CURE | 28.458 | $141.04 | 4.1% |
 
 ## Orders queued for next open
 

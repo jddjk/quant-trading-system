@@ -2,10 +2,10 @@
 
 Original MVP: LightGBM 10-decile on raw excess returns, Ledoit-Wolf, ACI, beta cap, regime bands.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-13 |
-**Trading days:** 6 | **Fingerprint:** `584ceae036a97307`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-16 |
+**Trading days:** 28 | **Fingerprint:** `584ceae036a97307`
 
-**NAV: $99,839.54 (-0.16%)** | Cash $15,099.64
+**NAV: $95,749.76 (-4.25%)** | Cash $14,584.08
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,41 +17,43 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -0.2% | -7.8% | 7.2% | 3.34 | 4.79 | -0.8% | -10.05 |
-| SPY | 2.6% | 263.7% | 20.0% | 8.35 | 53.88 | -0.7% | 368.31 |
-| QQQ | 3.6% | 502.0% | 33.0% | 6.62 | 22.50 | -1.5% | 330.40 |
-| 60/40 | 0.8% | 46.8% | 14.0% | 5.28 | 77.37 | -0.8% | 56.87 |
-| EW universe | 3.2% | 398.3% | 27.6% | 7.22 | 75.44 | -1.3% | 305.43 |
+| **Strategy** | -4.3% | -33.3% | 7.7% | -5.16 | -6.24 | -4.8% | -6.89 |
+| SPY | -5.3% | -40.0% | 26.2% | -1.81 | -2.77 | -9.4% | -4.26 |
+| QQQ | -2.6% | -21.9% | 39.4% | -0.47 | -0.79 | -11.9% | -1.85 |
+| 60/40 | -3.1% | -25.4% | 14.5% | -1.95 | -3.16 | -5.3% | -4.78 |
+| EW universe | -2.2% | -18.5% | 29.8% | -0.57 | -1.05 | -10.8% | -1.72 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 19.3, VIX/VIX3M 0.94, SPY vs 200d +3.4%,
-  BOCPD short-run prob 0.53, shift (Mahalanobis^2) 5.1
-* Model trained through: 2026-10-01
+* Triggers: SPY below 200d MA; distribution shift (Mahalanobis 99%)
+* VIX 23.8, VIX/VIX3M 0.97, SPY vs 200d -5.1%,
+  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 21.5
+* Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 94.5%
+* Model trained through: 2026-11-05
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| IEF | 152.157 | $90.04 | 13.7% |
-| TLT | 127.644 | $79.38 | 10.1% |
-| SHY | 85.753 | $81.17 | 7.0% |
-| UNP | 18.578 | $302.44 | 5.6% |
-| LMT | 8.733 | $596.04 | 5.2% |
-| REGN | 5.421 | $955.47 | 5.2% |
-| CL | 51.414 | $99.67 | 5.1% |
-| BLK | 4.182 | $1,222.91 | 5.1% |
-| TMO | 7.151 | $700.22 | 5.0% |
-| HON | 22.449 | $222.46 | 5.0% |
-| PFE | 168.976 | $28.89 | 4.9% |
-| NEE | 57.071 | $85.12 | 4.9% |
-| GOOGL | 13.441 | $295.77 | 4.0% |
-| LQD | 33.394 | $102.81 | 3.4% |
-| JNJ | 1.946 | $285.75 | 0.6% |
+| IEF | 150.321 | $91.79 | 14.4% |
+| TLT | 127.418 | $81.64 | 10.9% |
+| SHY | 84.182 | $81.50 | 7.2% |
+| SO | 56.746 | $90.74 | 5.4% |
+| LULU | 55.057 | $90.50 | 5.2% |
+| HON | 22.449 | $215.94 | 5.1% |
+| BKNG | 32.773 | $146.09 | 5.0% |
+| PFE | 186.910 | $25.50 | 5.0% |
+| GD | 13.184 | $358.98 | 4.9% |
+| BLK | 4.173 | $1,082.60 | 4.7% |
+| MS | 27.951 | $161.36 | 4.7% |
+| DE | 7.172 | $604.01 | 4.5% |
+| LQD | 33.121 | $103.65 | 3.6% |
+| VRTX | 4.244 | $516.94 | 2.3% |
+| GS | 1.702 | $792.94 | 1.4% |
+| TMO | 0.719 | $698.45 | 0.5% |
 
 ## Orders queued for next open
 
-COP 5.9%, LULU 5.7%, REGN 5.0%, CL 5.0%, MRK 5.0%, LMT 5.0%, ETN 5.0%, FTNT 5.0%, UNP 5.0%, HON 5.0%, TMO 5.0%, BLK 5.0%, MCHP 5.0%, GD 5.0%, MDLZ 5.0%, PFE 5.0%, NEE 4.9%, GOOGL 4.0%, ADBE 3.8%, MU 0.8%, IEF 0.0%, TLT 0.0%, LQD 0.0%, SHY 0.0%
+none

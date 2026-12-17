@@ -2,10 +2,10 @@
 
 Plan-v5 meta-allocator, made realistic: quarter-Kelly (mu/sigma^2) capital across 4 daily sleeves (v3 ML core, 2x theme ETFs, lead-lag OU, squeeze breakout), damped by the distribution-shift score. Goal: higher Sharpe and shallower drawdowns, not maximum return.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-13 |
-**Trading days:** 6 | **Fingerprint:** `e6d8c3dcbb437fed`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-16 |
+**Trading days:** 28 | **Fingerprint:** `e6d8c3dcbb437fed`
 
-**NAV: $100,565.67 (+0.57%)** | Cash $-1,247.01
+**NAV: $99,776.95 (-0.22%)** | Cash $329.40
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,55 +17,55 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 0.6% | 32.9% | 15.8% | 3.96 | 6.47 | -1.2% | 28.40 |
-| SPY | 2.6% | 263.7% | 20.0% | 8.35 | 53.88 | -0.7% | 368.31 |
-| QQQ | 3.6% | 502.0% | 33.0% | 6.62 | 22.50 | -1.5% | 330.40 |
-| 60/40 | 0.8% | 46.8% | 14.0% | 5.28 | 77.37 | -0.8% | 56.87 |
-| EW universe | 3.2% | 398.3% | 27.6% | 7.22 | 75.44 | -1.3% | 305.43 |
+| **Strategy** | -0.2% | -2.1% | 13.8% | -0.18 | -0.28 | -5.5% | -0.37 |
+| SPY | -5.3% | -40.0% | 26.2% | -1.81 | -2.77 | -9.4% | -4.26 |
+| QQQ | -2.6% | -21.9% | 39.4% | -0.47 | -0.79 | -11.9% | -1.85 |
+| 60/40 | -3.1% | -25.4% | 14.5% | -1.95 | -3.16 | -5.3% | -4.78 |
+| EW universe | -2.2% | -18.5% | 29.8% | -0.57 | -1.05 | -10.8% | -1.72 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 19.3, VIX/VIX3M 0.94, SPY vs 200d +3.4%,
-  BOCPD short-run prob 0.53, shift (Mahalanobis^2) 5.1
+* Triggers: SPY below 200d MA; distribution shift (Mahalanobis 99%)
+* VIX 23.8, VIX/VIX3M 0.97, SPY vs 200d -5.1%,
+  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 21.5
 * Model trained through: n/a (no model)
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 415.948 | $81.17 | 33.6% |
-| NVDA | 27.163 | $162.85 | 4.4% |
-| TMO | 6.263 | $700.22 | 4.4% |
-| RGTI | 410.965 | $10.33 | 4.2% |
-| MCHP | 54.872 | $61.68 | 3.4% |
-| SSO | 41.622 | $67.05 | 2.8% |
-| SNOW | 8.980 | $298.70 | 2.7% |
-| PANW | 7.782 | $322.66 | 2.5% |
-| ZS | 12.909 | $193.22 | 2.5% |
-| LULU | 22.031 | $105.65 | 2.3% |
-| REGN | 2.357 | $955.47 | 2.2% |
-| DDOG | 12.179 | $184.46 | 2.2% |
-| QBTS | 227.243 | $9.84 | 2.2% |
-| CL | 22.354 | $99.67 | 2.2% |
-| LMT | 3.704 | $596.04 | 2.2% |
-| V | 5.185 | $425.76 | 2.2% |
-| MSFT | 4.207 | $523.88 | 2.2% |
-| FAS | 12.010 | $181.54 | 2.2% |
-| UNP | 7.190 | $302.44 | 2.2% |
-| DRN | 210.224 | $10.31 | 2.2% |
-| MRK | 14.652 | $147.76 | 2.2% |
-| META | 3.445 | $623.61 | 2.1% |
-| ETN | 6.085 | $352.97 | 2.1% |
-| FTNT | 16.717 | $127.22 | 2.1% |
-| IONQ | 68.153 | $30.86 | 2.1% |
-| BKNG | 12.138 | $159.58 | 1.9% |
-| NEE | 22.550 | $85.12 | 1.9% |
-| CURE | 10.177 | $177.38 | 1.8% |
-| ADBE | 1.431 | $243.08 | 0.3% |
+| SHY | 1034.397 | $81.50 | 84.5% |
+| TMO | 1.671 | $698.45 | 1.2% |
+| MS | 4.743 | $161.36 | 0.8% |
+| GILD | 4.833 | $155.24 | 0.8% |
+| VZ | 15.636 | $47.83 | 0.7% |
+| COST | 0.737 | $1,013.51 | 0.7% |
+| KO | 8.005 | $93.14 | 0.7% |
+| CVX | 3.862 | $192.81 | 0.7% |
+| COP | 5.995 | $123.54 | 0.7% |
+| MDLZ | 11.783 | $62.59 | 0.7% |
+| MSFT | 1.745 | $422.29 | 0.7% |
+| CRM | 4.651 | $156.77 | 0.7% |
+| CURE | 4.345 | $141.04 | 0.6% |
+| MELI | 0.297 | $1,418.38 | 0.4% |
+| ASTS | 17.982 | $23.02 | 0.4% |
+| UBER | 6.456 | $58.30 | 0.4% |
+| NEE | 4.696 | $80.09 | 0.4% |
+| ISRG | 0.921 | $407.17 | 0.4% |
+| ON | 5.777 | $64.65 | 0.4% |
+| LULU | 4.108 | $90.50 | 0.4% |
+| VRTX | 0.719 | $516.94 | 0.4% |
+| NKE | 11.054 | $33.59 | 0.4% |
+| BKNG | 2.539 | $146.09 | 0.4% |
+| INTU | 1.371 | $269.89 | 0.4% |
+| CAT | 0.675 | $544.63 | 0.4% |
+| ZS | 1.399 | $262.15 | 0.4% |
+| DE | 0.599 | $604.01 | 0.4% |
+| QBTS | 40.373 | $8.69 | 0.4% |
+| RGTI | 26.856 | $10.42 | 0.3% |
 
 ## Orders queued for next open
 
-SHY 37.8%, TMO 4.3%, SSO 2.8%, MRK 2.7%, VZ 2.5%, LULU 2.5%, IBM 2.4%, REGN 2.2%, CL 2.2%, UNP 2.2%, FTNT 2.2%, ETN 2.2%, NVDA 2.2%, MCHP 2.2%, BKNG 2.2%, GE 2.2%, LMT 2.2%, V 2.2%, MDLZ 2.2%, PFE 2.2%, MSFT 2.2%, IONQ 2.2%, RGTI 2.2%, QBTS 2.2%, DRN 1.8%, FAS 1.7%, CURE 1.6%, CSCO 1.2%, GOOGL 0.9%, NEE 0.6%, HON 0.4%
+SHY 72.9%, CURE 1.4%, CRM 1.3%, MSFT 1.3%, MDLZ 1.3%, GILD 1.3%, COP 1.3%, CVX 1.3%, COST 1.3%, HON 1.3%, PFE 1.3%, LABU 0.7%, ASTS 0.7%, QBTS 0.7%, MELI 0.7%, VRTX 0.7%, NKE 0.7%, LULU 0.7%, BKNG 0.7%, ON 0.7%, DE 0.7%, INTC 0.7%, CAT 0.7%, TMO 0.7%, TJX 0.7%, ISRG 0.7%, UBER 0.7%, NEE 0.7%, ZS 0.6%, MS 0.6%, RGTI 0.5%, INTU 0.4%, ADBE 0.2%, BA 0.1%

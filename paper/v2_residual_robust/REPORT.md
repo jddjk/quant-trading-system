@@ -2,10 +2,10 @@
 
 v4-plan upgrades feasible on daily data: IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO penalty scaled by distribution shift, Conformal PID calibration.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-13 |
-**Trading days:** 6 | **Fingerprint:** `35542ce1a76eaca3`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-16 |
+**Trading days:** 28 | **Fingerprint:** `35542ce1a76eaca3`
 
-**NAV: $100,466.21 (+0.47%)** | Cash $15,274.77
+**NAV: $95,989.84 (-4.01%)** | Cash $14,295.64
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,48 +17,47 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 0.5% | 26.4% | 6.9% | 9.64 | nan | -0.6% | 47.43 |
-| SPY | 2.6% | 263.7% | 20.0% | 8.35 | 53.88 | -0.7% | 368.31 |
-| QQQ | 3.6% | 502.0% | 33.0% | 6.62 | 22.50 | -1.5% | 330.40 |
-| 60/40 | 0.8% | 46.8% | 14.0% | 5.28 | 77.37 | -0.8% | 56.87 |
-| EW universe | 3.2% | 398.3% | 27.6% | 7.22 | 75.44 | -1.3% | 305.43 |
+| **Strategy** | -4.0% | -31.8% | 6.4% | -5.90 | -7.50 | -4.7% | -6.74 |
+| SPY | -5.3% | -40.0% | 26.2% | -1.81 | -2.77 | -9.4% | -4.26 |
+| QQQ | -2.6% | -21.9% | 39.4% | -0.47 | -0.79 | -11.9% | -1.85 |
+| 60/40 | -3.1% | -25.4% | 14.5% | -1.95 | -3.16 | -5.3% | -4.78 |
+| EW universe | -2.2% | -18.5% | 29.8% | -0.57 | -1.05 | -10.8% | -1.72 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 19.3, VIX/VIX3M 0.94, SPY vs 200d +3.4%,
-  BOCPD short-run prob 0.53, shift (Mahalanobis^2) 5.1
-* Model trained through: 2026-10-01
+* Triggers: SPY below 200d MA; distribution shift (Mahalanobis 99%)
+* VIX 23.8, VIX/VIX3M 0.97, SPY vs 200d -5.1%,
+  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 21.5
+* Calibration (ConformalPID): risk multiplier 1.00, realised coverage 93.4%
+* Model trained through: 2026-11-05
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| IEF | 152.157 | $90.04 | 13.6% |
-| TLT | 127.644 | $79.38 | 10.1% |
-| SHY | 85.753 | $81.17 | 6.9% |
-| COP | 40.757 | $142.28 | 5.8% |
-| KO | 52.143 | $99.25 | 5.2% |
-| DUK | 38.805 | $129.16 | 5.0% |
-| UNP | 12.797 | $302.44 | 3.9% |
-| PANW | 11.785 | $322.66 | 3.8% |
-| HON | 15.863 | $222.46 | 3.5% |
-| LQD | 33.394 | $102.81 | 3.4% |
-| CL | 32.089 | $99.67 | 3.2% |
-| GD | 8.634 | $363.46 | 3.1% |
-| CVX | 13.259 | $219.89 | 2.9% |
-| ABBV | 8.509 | $294.45 | 2.5% |
-| META | 3.901 | $623.61 | 2.4% |
-| COST | 1.740 | $1,106.21 | 1.9% |
-| LMT | 3.035 | $596.04 | 1.8% |
-| SNOW | 5.108 | $298.70 | 1.5% |
-| PEP | 9.819 | $145.44 | 1.4% |
-| RTX | 5.883 | $198.58 | 1.2% |
-| AAPL | 2.540 | $356.27 | 0.9% |
-| QBTS | 83.934 | $9.84 | 0.8% |
+| IEF | 150.793 | $91.79 | 14.4% |
+| TLT | 127.818 | $81.64 | 10.9% |
+| SHY | 84.446 | $81.50 | 7.2% |
+| SO | 57.340 | $90.74 | 5.4% |
+| DUK | 40.770 | $123.92 | 5.3% |
+| BRK-B | 8.768 | $558.17 | 5.1% |
+| NEE | 60.382 | $80.09 | 5.0% |
+| KO | 51.268 | $93.14 | 5.0% |
+| GD | 12.188 | $358.98 | 4.6% |
+| PG | 21.976 | $172.78 | 4.0% |
+| CVX | 18.632 | $192.81 | 3.7% |
+| LQD | 33.225 | $103.65 | 3.6% |
+| PFE | 125.401 | $25.50 | 3.3% |
+| NOC | 2.643 | $544.36 | 1.5% |
+| CL | 14.420 | $94.25 | 1.4% |
+| MA | 1.777 | $642.64 | 1.2% |
+| WMT | 8.535 | $119.43 | 1.1% |
+| XOM | 6.502 | $146.90 | 1.0% |
+| MDLZ | 13.916 | $62.59 | 0.9% |
+| ABBV | 2.050 | $284.50 | 0.6% |
 
 ## Orders queued for next open
 
-CVX 6.3%, COP 6.2%, KO 6.0%, ADBE 5.4%, LMT 5.0%, FTNT 5.0%, GD 5.0%, CL 5.0%, V 5.0%, DUK 5.0%, UNP 5.0%, HON 5.0%, MU 4.1%, XOM 4.1%, VZ 3.2%, SO 2.9%, PEP 2.9%, REGN 2.8%, COST 2.7%, RTX 1.8%, PFE 1.4%, SBUX 1.4%, NOC 0.9%, AAPL 0.9%, MA 0.9%, MDLZ 0.8%, BA 0.4%, CAT 0.1%, IEF 0.0%, TLT 0.0%, LQD 0.0%, SHY 0.0%
+none

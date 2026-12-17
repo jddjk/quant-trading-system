@@ -1,0 +1,26 @@
+{
+ "meta": {
+  "start_date": "2026-12-16",
+  "fingerprint": "cbebf301c9417c90",
+  "strategy": "macro_trend_tqqq",
+  "last_processed": "2026-12-16"
+ },
+ "engine": {
+  "portfolio": {
+   "cash": 100000.0,
+   "shares": {},
+   "dry_powder": 0.0
+  },
+  "pending": {
+   "targets": {
+    "SHY": 1.0
+   },
+   "decided": "2026-12-16",
+   "reason": "regime escalated to transition"
+  },
+  "last_rebal_pos": 4264,
+  "last_level": 1,
+  "prev_nav": 100000.0
+ },
+ "strategy": {}
+}

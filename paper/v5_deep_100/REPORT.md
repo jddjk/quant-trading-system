@@ -2,10 +2,10 @@
 
 Deep model only (no LightGBM blend); fully invested + 200-day trend insurance.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-11-13 |
-**Trading days:** 6 | **Fingerprint:** `1f6f4b9d626eece2`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-16 |
+**Trading days:** 28 | **Fingerprint:** `1f6f4b9d626eece2`
 
-**NAV: $103,510.66 (+3.51%)** | Cash $291.35
+**NAV: $97,797.48 (-2.20%)** | Cash $-817.35
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,48 +17,49 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 3.5% | 469.2% | 82.9% | 2.83 | 5.92 | -5.5% | 85.27 |
-| SPY | 2.6% | 263.7% | 20.0% | 8.35 | 53.88 | -0.7% | 368.31 |
-| QQQ | 3.6% | 502.0% | 33.0% | 6.62 | 22.50 | -1.5% | 330.40 |
-| 60/40 | 0.8% | 46.8% | 14.0% | 5.28 | 77.37 | -0.8% | 56.87 |
-| EW universe | 3.2% | 398.3% | 27.6% | 7.22 | 75.44 | -1.3% | 305.43 |
+| **Strategy** | -2.2% | -18.8% | 36.5% | -0.44 | -0.68 | -8.7% | -2.15 |
+| SPY | -5.3% | -40.0% | 26.2% | -1.81 | -2.77 | -9.4% | -4.26 |
+| QQQ | -2.6% | -21.9% | 39.4% | -0.47 | -0.79 | -11.9% | -1.85 |
+| 60/40 | -3.1% | -25.4% | 14.5% | -1.95 | -3.16 | -5.3% | -4.78 |
+| EW universe | -2.2% | -18.5% | 29.8% | -0.57 | -1.05 | -10.8% | -1.72 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 19.3, VIX/VIX3M 0.94, SPY vs 200d +3.4%,
-  BOCPD short-run prob 0.53, shift (Mahalanobis^2) 5.1
-* Model trained through: 2026-10-01
+* Triggers: SPY below 200d MA; distribution shift (Mahalanobis 99%)
+* VIX 23.8, VIX/VIX3M 0.97, SPY vs 200d -5.1%,
+  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 21.5
+* Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 93.4%
+* Model trained through: 2026-11-04
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| CRWD | 26.546 | $229.87 | 5.9% |
-| MRK | 38.922 | $147.76 | 5.6% |
-| ON | 78.091 | $71.06 | 5.4% |
-| LRCX | 24.214 | $225.92 | 5.3% |
-| SNOW | 17.966 | $298.70 | 5.2% |
-| KLAC | 35.222 | $152.32 | 5.2% |
-| FTNT | 41.790 | $127.22 | 5.1% |
-| MCHP | 85.313 | $61.68 | 5.1% |
-| CAT | 8.711 | $600.20 | 5.1% |
-| REGN | 5.421 | $955.47 | 5.0% |
-| DDOG | 28.014 | $184.46 | 5.0% |
-| ETN | 14.368 | $352.97 | 4.9% |
-| PANW | 15.654 | $322.66 | 4.9% |
-| AMAT | 13.523 | $370.50 | 4.8% |
-| CSCO | 52.358 | $95.64 | 4.8% |
-| NOW | 49.200 | $100.66 | 4.8% |
-| MELI | 3.281 | $1,491.49 | 4.7% |
-| SHOP | 33.082 | $146.78 | 4.7% |
-| ZS | 23.407 | $193.22 | 4.4% |
-| MRVL | 15.791 | $156.76 | 2.4% |
-| MS | 5.393 | $190.65 | 1.0% |
-| MU | 0.761 | $778.31 | 0.6% |
+| SHY | 606.234 | $81.50 | 50.5% |
+| KO | 30.250 | $93.14 | 2.9% |
+| CL | 29.564 | $94.25 | 2.8% |
+| SO | 30.114 | $90.74 | 2.8% |
+| DUK | 21.754 | $123.92 | 2.8% |
+| ZS | 9.734 | $262.15 | 2.6% |
+| ON | 38.806 | $64.65 | 2.6% |
+| TMO | 3.580 | $698.45 | 2.6% |
+| COP | 20.229 | $123.54 | 2.6% |
+| NEE | 30.635 | $80.09 | 2.5% |
+| MS | 15.166 | $161.36 | 2.5% |
+| PG | 14.123 | $172.78 | 2.5% |
+| T | 108.469 | $22.43 | 2.5% |
+| AMGN | 5.192 | $466.91 | 2.5% |
+| VRTX | 4.663 | $516.94 | 2.5% |
+| ADBE | 11.795 | $201.28 | 2.4% |
+| AXP | 8.113 | $289.07 | 2.4% |
+| UNP | 8.238 | $275.75 | 2.3% |
+| MDLZ | 35.924 | $62.59 | 2.3% |
+| HON | 9.687 | $215.94 | 2.1% |
+| PFE | 52.825 | $25.50 | 1.4% |
+| GILD | 5.330 | $155.24 | 0.8% |
 
 ## Orders queued for next open
 
-MRK 5.9%, TMO 5.0%, GILD 5.0%, FTNT 5.0%, CL 5.0%, REGN 5.0%, MDLZ 5.0%, MELI 5.0%, MCHP 5.0%, VRTX 5.0%, CSCO 5.0%, ON 5.0%, ETN 5.0%, CAT 5.0%, AMGN 5.0%, ASML 5.0%, KLAC 5.0%, HON 5.0%, GOOGL 5.0%, T 3.1%, MS 1.0%
+none

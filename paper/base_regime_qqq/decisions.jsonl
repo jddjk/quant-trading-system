@@ -1,2 +1,7 @@
 {"date": "2026-11-06", "regime": "transition", "reason": "regime escalated to transition", "targets": {"QQQ": 0.5, "IEF": 0.13999999999999999, "TLT": 0.105, "LQD": 0.034999999999999996, "SHY": 0.06999999999999999}}
 {"date": "2026-11-13", "regime": "bull", "reason": "scheduled", "targets": {"QQQ": 0.95, "IEF": 0.0, "TLT": 0.0, "LQD": 0.0, "SHY": 0.0}}
+{"date": "2026-11-17", "regime": "transition", "reason": "regime escalated to transition", "targets": {"QQQ": 0.5, "IEF": 0.13999999999999999, "TLT": 0.105, "LQD": 0.034999999999999996, "SHY": 0.06999999999999999}}
+{"date": "2026-11-20", "regime": "shock", "reason": "regime escalated to shock", "targets": {"QQQ": 0.1, "SHY": 0.55}}
+{"date": "2026-11-30", "regime": "transition", "reason": "scheduled", "targets": {"QQQ": 0.5, "IEF": 0.13999999999999999, "TLT": 0.105, "LQD": 0.034999999999999996, "SHY": 0.06999999999999999}}
+{"date": "2026-12-07", "regime": "transition", "reason": "scheduled", "targets": {"QQQ": 0.5, "IEF": 0.13999999999999999, "TLT": 0.105, "LQD": 0.034999999999999996, "SHY": 0.06999999999999999}}
+{"date": "2026-12-14", "regime": "transition", "reason": "scheduled", "targets": {"QQQ": 0.5, "IEF": 0.13999999999999999, "TLT": 0.105, "LQD": 0.034999999999999996, "SHY": 0.06999999999999999}}
