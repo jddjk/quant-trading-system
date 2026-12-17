@@ -80,6 +80,25 @@ powershell -ExecutionPolicy Bypass -File _agent\backtest_loop.ps1 -Once -Force -
 ```
 `-NoTests`를 붙이면 테스트는 건너뜁니다. 첫 실행은 데이터 약 15년치를 내려받아 몇 분 더 걸립니다.
 
+## 장시간 연구 실행 (`research.bat`)
+
+글로벌 매크로 signal stacking, 옵션 확장, 주식 스태커의 매크로 국면 실험을 이 PC에서 오래 돌립니다.
+검증 루프와는 따로 돕니다. 코드는 `%USERPROFILE%\QTS\research\src` worktree에 GitHub의 `origin/main`을
+체크아웃해서 실행하므로, 작업 중인 저장소 폴더는 건드리지 않습니다.
+
+```
+_agent\research.bat                       기본 실행 (grid full, 워커 6개). 최소화된 창에서 돌고 바로 돌아옵니다
+_agent\research.bat -Grid huge -Jobs 8    전체 조합 그리드 (1~2시간)
+_agent\research.bat -Job options          한 가지만: gmacro | options | equity | all
+_agent\research.bat -Status               진행 상황과 마지막 결과 위치
+_agent\research.bat -Stop                 이 스크립트가 시작한 실행만 중지 (워커 포함)
+```
+
+- 결과: `%USERPROFILE%\QTS\research\runs\<시각>\`, 최신 요약은 `LATEST_GMACRO.md`와 `LATEST_OPTIONS.md`
+- 첫 실행은 데이터를 새로 받습니다. equity 단계는 주식 패널을 처음부터 만들므로 10~20분 더 걸립니다.
+- 실행 중에는 PC가 잠들지 않습니다. 창 제목은 "QTS research"입니다. 창을 닫으면 실행이 멈춥니다.
+- 게시할 결과만 저장소의 `reports/gmacro/`로 옮겨 커밋합니다.
+
 ## 무거운 연산은 클라우드로
 
 | 방법 | 언제 | 어떻게 |
@@ -102,6 +121,7 @@ powershell -ExecutionPolicy Bypass -File _agent\backtest_loop.ps1 -Once -Force -
 | `strategies` | 6개 | 로컬에서 매번 검증할 전략 (`python -m qts strategies`로 목록 확인) |
 | `regression_sharpe_drop` / `regression_maxdd_worse` | `0.10` / `0.05` | 회귀 판정 기준 |
 | `cloud_workflow` | `backtest.yml` | `cloud_backtest.ps1`이 실행하는 워크플로 |
+| `research.dir` / `grid` / `jobs` | `%USERPROFILE%\QTS\research` / `full` / `6` | `research.bat`의 결과 위치, 기본 그리드, 병렬 워커 수 |
 
 ## 안전 규칙
 

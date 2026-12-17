@@ -47,6 +47,15 @@ def _state():
 
 # --------------------------------------------------------------------------------------------- one grid job
 def run_job(spec: dict) -> dict:
+    try:
+        return _run_job(spec)
+    except Exception as e:  # noqa: BLE001 - one bad job must not stop a multi-hour grid
+        import traceback
+        return dict(rows=[], navs={}, seconds=0.0, spec=spec, error=f"{type(e).__name__}: {e}",
+                    trace=traceback.format_exc())
+
+
+def _run_job(spec: dict) -> dict:
     S = _state()
     t0 = time.time()
     H = spec["H"]
@@ -246,6 +255,9 @@ def main(argv=None):
     results = []
     with ProcessPoolExecutor(a.jobs) as ex:
         for r in ex.map(run_job, sp):
+            if "error" in r:
+                print(f"[gmacro] {r['spec']['name']:32s} FAILED {r['error']}\n{r['trace']}", flush=True)
+                continue
             results.append(r)
             print(f"[gmacro] {r['spec']['name']:32s} {r['seconds']:6.0f}s  ({time.time() - t0:5.0f}s total)", flush=True)
     trials = pd.DataFrame([row for r in results for row in r["rows"]])

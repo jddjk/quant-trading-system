@@ -41,6 +41,12 @@ def test_learners_ignore_labels_that_are_not_yet_realised():
         assert np.allclose(a[: i + 1], b[: i + 1], equal_nan=True)
 
 
+def test_pca_learners_work_with_fewer_signals_than_components():
+    g = _grid(F=3)                                              # e.g. a one-group ablation
+    assert L.pca_scores(g, k=8).shape == (len(g.dates), 3)
+    assert np.isfinite(L.ridge(g, use_pca=8)).any() and np.isfinite(L.cluster(g)).any()
+
+
 def test_ridge_learns_the_planted_macro_signal():
     g = _grid(n=600)
     fc = L.ridge(g)

@@ -111,6 +111,7 @@ def _design(g: Grid, P, sl: slice, a: int) -> np.ndarray:
 def pca_scores(g: Grid, k: int = 8, refit: int = 12) -> np.ndarray:
     """Causal principal components of the macro state (loadings refit every `refit` rows on rows <= i)."""
     n = len(g.dates)
+    k = min(k, g.Z.shape[1])                     # a single signal group may have fewer signals than k
     out = np.zeros((n, k))
     V = None
     for i in range(n):
@@ -125,6 +126,7 @@ def pca_scores(g: Grid, k: int = 8, refit: int = 12) -> np.ndarray:
 
 
 def _loadings(g: Grid, i: int, k: int) -> np.ndarray | None:
+    k = min(k, g.Z.shape[1])
     Zp = g.Z[: i + 1]
     if len(Zp) <= k * 4:
         return None

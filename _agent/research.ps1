@@ -40,9 +40,14 @@ if ($Status) {
     if ($p) { Write-Host "Research run in progress (pid $p)." } else { Write-Host 'No research run in progress.' }
     $last = Join-Path $ResearchDir 'LATEST.txt'
     if (Test-Path $last) { Write-Host "Last run: $((Get-Content $last -Raw).Trim())" }
-    $log = Get-ChildItem (Join-Path $ResearchDir 'runs') -Filter run.log -Recurse -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if ($log) { Write-Host "--- $($log.FullName)"; Get-Content $log.FullName -Tail 8 }
+    $run = Get-ChildItem (Join-Path $ResearchDir 'runs') -Directory -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if ($run) {
+        Write-Host "--- $($run.FullName)\run.log"; Get-Content (Join-Path $run.FullName 'run.log') -Tail 6
+        $step = Get-ChildItem $run.FullName -Filter *.log | Where-Object { $_.Name -ne 'run.log' } |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($step) { Write-Host "--- $($step.Name)"; Get-Content $step.FullName -Tail 6 }
+    }
     exit 0
 }
 
@@ -95,15 +100,23 @@ $log = Join-Path $out 'run.log'
 $env:QTS_HOME = $ResearchDir
 $env:PYTHONPATH = $src
 $env:PYTHONWARNINGS = 'ignore'
+$env:PYTHONIOENCODING = 'utf-8'
+$env:PYTHONUNBUFFERED = '1'
 
+# Each step writes its own <name>.log (stdout) and <name>.err.txt (stderr) as plain UTF-8 bytes from python
+# (PowerShell 5.1 redirection would re-encode them as UTF-16). run.log keeps the step headers and exit codes.
 function Invoke-Step([string]$name, [string[]]$pyArgs) {
-    Write-Host "== $name"
+    Write-Host "== $name  (progress: $out\$name.log)"
     "== $name $(Get-Date -Format s)" | Add-Content $log -Encoding utf8
-    $errFile = Join-Path $out "$name.stderr.txt"
-    & $py @pyArgs 2> $errFile | ForEach-Object { Write-Host $_; $_ | Add-Content $log -Encoding utf8 }
-    $code = $LASTEXITCODE
+    $stdout = Join-Path $out "$name.log"
+    $stderr = Join-Path $out "$name.err.txt"
+    $quoted = $pyArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }
+    $p = Start-Process -FilePath $py -ArgumentList $quoted -WorkingDirectory $src -NoNewWindow -Wait -PassThru `
+        -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    $code = $p.ExitCode
+    if (Test-Path $stdout) { Get-Content $stdout -Tail 5 | ForEach-Object { Write-Host $_ } }
     "-- $name exit $code" | Add-Content $log -Encoding utf8
-    if ($code -ne 0) { Get-Content $errFile -Tail 20 | Add-Content $log -Encoding utf8 }
+    if ($code -ne 0 -and (Test-Path $stderr)) { Get-Content $stderr -Tail 20 | Add-Content $log -Encoding utf8 }
     return $code
 }
 
