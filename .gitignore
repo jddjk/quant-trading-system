@@ -10,3 +10,11 @@ KILL_SWITCH
 _raw.pkl
 .venv/
 previews/
+# local outputs and secrets: never commit (they live in ~/QTS on your PC; committing them causes merge conflicts)
+letf_screen/
+news/
+intel/
+broker_state/
+logs/
+settings.json
+.secrets/

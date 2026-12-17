@@ -28,6 +28,7 @@ jobs:
       - name: Run paper trading step
         run: python -m qts paper run   # all strategies listed in paper/ACTIVE
       - name: Commit ledger and report
+        if: always()   # save the accounts that did update even if one account failed
         run: |
           git config user.name "qts-paper-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

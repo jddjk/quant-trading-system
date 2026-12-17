@@ -110,6 +110,8 @@ def main(argv=None):
     p.add_argument("--watch", type=int, default=0, help="live: refresh every N seconds")
     p.add_argument("--strategy", action="append", default=[], help="repeatable; default: paper/ACTIVE")
     p.add_argument("--cache-hours", type=float, default=0.0, help="reuse cached data younger than this")
+    p.add_argument("--home", default=None, help="data folder (default ~/QTS on your PC; the repository in GitHub "
+                                                "Actions)")
     sub.add_parser("regime", help="print today's regime diagnostics")
     pv = sub.add_parser("preview", help="daily candidate ranking from the latest close (read-only)")
     pv.add_argument("--strategy", action="append", default=[], help="repeatable; default v5_deep_100")
@@ -172,7 +174,9 @@ def main(argv=None):
     br.add_argument("--commission", type=float, default=None, help="settings: commission %% per trade (e.g. 0.25)")
     br.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     a = ap.parse_args(argv)
-    if a.cmd in ("autopilot", "broker", "gui", "preview", "lookup", "intel", "letf"):   # local runs keep their own accounts, separate from the repository's
+    import os
+    local_paper = a.cmd == "paper" and not os.environ.get("GITHUB_ACTIONS")
+    if a.cmd in ("autopilot", "broker", "gui", "preview", "lookup", "intel", "letf") or local_paper:   # local runs keep their own accounts, separate from the repository's
         import os
         from pathlib import Path
         os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))

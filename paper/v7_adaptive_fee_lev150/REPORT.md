@@ -2,17 +2,10 @@
 
 v7_adaptive_fee + 25% TQQQ in confirmed bull markets (~150%).
 
-<<<<<<< HEAD
-**Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-11-09 |
-**Trading days:** 1 | **Fingerprint:** `f36217bcb92562a1`
-
-**NAV: $100,000.00 (+0.00%)** | Cash $100,000.00
-=======
 **Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-11-13 |
 **Trading days:** 5 | **Fingerprint:** `f36217bcb92562a1`
 
 **NAV: $98,726.97 (-1.27%)** | Cash $3,730.17
->>>>>>> ea19594abf06cbacb8841d85ffcfd04e7c3b6841
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -22,17 +15,6 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 ## Performance vs benchmarks (same period)
 
-<<<<<<< HEAD
-_Needs at least 3 trading days._
-
-> A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
-
-## Regime: **TRANSITION**
-
-* Triggers: BOCPD changepoint + falling market
-* VIX 19.9, VIX/VIX3M 0.96, SPY vs 200d +3.4%,
-  BOCPD short-run prob 0.97, shift (Mahalanobis^2) 11.5
-=======
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
 | **Strategy** | -1.3% | -55.4% | 53.6% | -0.70 | -2.05 | -5.7% | -9.78 |
@@ -48,20 +30,12 @@ _Needs at least 3 trading days._
 * Triggers: none
 * VIX 19.3, VIX/VIX3M 0.94, SPY vs 200d +3.4%,
   BOCPD short-run prob 0.53, shift (Mahalanobis^2) 5.1
->>>>>>> ea19594abf06cbacb8841d85ffcfd04e7c3b6841
 * Model trained through: 2026-10-02
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-<<<<<<< HEAD
-| (cash only) | | | |
-
-## Orders queued for next open
-
-TQQQ 25.0%, CRWD 4.9%, ZS 4.8%, PANW 3.8%, DDOG 3.8%, FTNT 3.8%, SNOW 3.8%, REGN 3.8%, ON 3.8%, TMO 3.8%, CL 3.8%, SHOP 3.8%, DUK 3.8%, AXP 3.8%, ISRG 3.8%, KLAC 3.8%, DE 3.8%, MU 3.8%, AMD 3.8%, MELI 2.8%, GE 2.1%, CSCO 0.5%
-=======
 | TQQQ | 446.668 | $57.68 | 26.1% |
 | ZS | 24.431 | $193.22 | 4.8% |
 | MU | 5.227 | $778.31 | 4.1% |
@@ -86,4 +60,3 @@ TQQQ 25.0%, CRWD 4.9%, ZS 4.8%, PANW 3.8%, DDOG 3.8%, FTNT 3.8%, SNOW 3.8%, REGN
 ## Orders queued for next open
 
 none
->>>>>>> ea19594abf06cbacb8841d85ffcfd04e7c3b6841

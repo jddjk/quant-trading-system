@@ -28,6 +28,7 @@ def test_autopilot_loop_runs_each_weekday_until_end(monkeypatch, tmp_path):
     monkeypatch.setattr(autopilot, "daily_step", lambda s, log, **k: calls.append(1) or True)
     monkeypatch.setattr(autopilot, "keep_awake", lambda log: None)
     monkeypatch.setattr(autopilot, "preview_step", lambda s, log: None)
+    monkeypatch.setattr(autopilot, "refresh_step", lambda s, log, now=None: None)
     now = [datetime(2026, 11, 8, 12, 0, tzinfo=NY)]                 # Sunday noon
     autopilot.run(date(2026, 11, 13), [], clock=lambda: now[0],
                   sleeper=lambda s: now.__setitem__(0, now[0] + timedelta(seconds=s)))
@@ -57,6 +58,7 @@ def test_autopilot_interleaves_broker_step(monkeypatch, tmp_path):
     monkeypatch.setattr(autopilot, "broker_step", lambda b, s, log: seq.append("broker") or True)
     monkeypatch.setattr(autopilot, "keep_awake", lambda log: None)
     monkeypatch.setattr(autopilot, "preview_step", lambda s, log: seq.append("preview"))
+    monkeypatch.setattr(autopilot, "refresh_step", lambda s, log, now=None: None)
     now = [datetime(2026, 11, 8, 12, 0, tzinfo=NY)]
     autopilot.run(date(2026, 11, 10), [], clock=lambda: now[0],
                   sleeper=lambda s: now.__setitem__(0, now[0] + timedelta(seconds=s)),

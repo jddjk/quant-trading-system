@@ -7,13 +7,6 @@ Accounts started on different dates are not directly comparable; compare each to
 
 | Strategy | Since | Days | Return | After 0.25% fee | SPY same period | Sharpe | Max DD | NAV |
 |---|---|---|---|---|---|---|---|---|
-<<<<<<< HEAD
-| [v7_adaptive_fee_lev150](v7_adaptive_fee_lev150/REPORT.md) | 2026-11-09 | 1 | +0.00% | +0.00% | +0.00% |  |  | $100,000 |
-
-## Strategy descriptions
-
-* **v7_adaptive_fee_lev150**: v7_adaptive_fee + 25% TQQQ in confirmed bull markets (~150%).
-=======
 | [v5_deep_100](v5_deep_100/REPORT.md) | 2026-11-06 | 6 | +3.51% | +3.26% | +2.59% | 2.83 | -5.50% | $103,511 |
 | [v3_alpha_trend_lev130](v3_alpha_trend_lev130/REPORT.md) | 2026-11-06 | 6 | +2.40% | +2.07% | +2.59% | 5.75 | -1.32% | $102,395 |
 | [base_momentum_12_1](base_momentum_12_1/REPORT.md) | 2026-11-06 | 6 | +2.21% | +1.99% | +2.59% | 5.67 | -1.79% | $102,206 |
@@ -55,4 +48,3 @@ Accounts started on different dates are not directly comparable; compare each to
 * **v6_adaptive_100**: Deep model + market-state exposure: bull 100% concentrated, sideways 90%, bear 45% (rest T-bills/cash); sector money-flow tilt; live news-sentiment tilt. No leverage (Korean retail basic policy).
 * **v7_adaptive_fee**: Deep model + market-state exposure (bull 100% / sideways 90% / bear 45%), 0.25% commission in the optimizer, live news tilt. Sector flow shown but not traded (it raised drawdowns in v6 tests).
 * **v7_deep_fee**: v5_deep_100 with Toss's 0.25% commission in the optimizer (trades less).
->>>>>>> ea19594abf06cbacb8841d85ffcfd04e7c3b6841

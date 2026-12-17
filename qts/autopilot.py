@@ -189,12 +189,12 @@ class StreamSupervisor:
             self.proc.terminate()
 
 
-def refresh_step(strategies: list[str], log) -> None:
+def refresh_step(strategies: list[str], log, now: datetime | None = None) -> None:
     """Hourly: re-evaluate candidates / targets at live prices (during the US session), and the intel report."""
     from .fees import settings as _s
     cfg = _s()
     cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
-    ny = datetime.now(NY)
+    ny = (now or datetime.now(NY)).astimezone(NY)
     if cfg.get("hourly_refresh", True) and ny.weekday() < 5 and (9, 30) <= (ny.hour, ny.minute) <= (16, 15) and strategies:
         args = ["preview", "--provisional"] + sum((["--strategy", s] for s in strategies), [])
         p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
@@ -291,7 +291,7 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
         elif kind == "news":
             news_step(broker_now[0], broker_now[1], log)
         elif kind == "refresh":
-            refresh_step(pv or [], log)
+            refresh_step(pv or [], log, now=clock())
         else:
             broker_step(broker_now[0], broker_now[1], log)
     for sup in sups:
