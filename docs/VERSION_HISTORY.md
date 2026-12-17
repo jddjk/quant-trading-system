@@ -38,6 +38,7 @@
 | v7 | 11-10 | **토스 수수료 0.25%를 최적화에 반영** (회전율 26x → 12x) | `v7_deep_fee`, `v7_adaptive_fee`, `_lev150` | [V6_ADAPTIVE §2](../reports/V6_ADAPTIVE.md) |
 | 매크로 LETF | 11-14 | 레버리지 지수 ETF만: TQQQ 추세 + 변동성 사이징 + 매크로 오버레이 | `macro_trend_tqqq`, `_aggr` | [MACRO_LETF](../reports/MACRO_LETF.md), [AGGRESSIVE_LETF](../reports/AGGRESSIVE_LETF.md) |
 | v8 | 11-14 | 종목 모델 50% + 레버리지 지수 추세 50% 혼합, 수수료 반영 220% | `v8_mix_stocks_tqqq`, `v8_mix_lev150_tqqq`, `v8_deep_ens_220_fee` | [STRATEGY_MENU](../reports/STRATEGY_MENU.md) |
+| 연구: signal stacking | 12-18 | 38개 신호를 실현 IC로 온라인 가중(국면 조건부 포함), 60일 보유 tilt. **채택 안 함**: 사후확증 편향을 빼면 EW 대비 우위가 유의하지 않음 | (미등록) `StackingStrategy` | [STACKING](../reports/stacking/STACKING.md) |
 
 v5부터는 도구도 함께 늘었습니다.
 - 11-09~10: Toss 실계좌 연동(안전장치 포함), 대시보드, 오토파일럿.
@@ -77,6 +78,13 @@ v5부터는 도구도 함께 늘었습니다.
 
 주의: 종목 리스트를 2026년에 골랐기 때문에 사후확증 편향이 있습니다. v3로 확인해 보니 hindsight-free universe에서
 연 4%p 정도 낮게 나왔습니다. 백테스트는 아이디어의 순위를 정하는 데만 쓰고, 최종 판단은 paper 계좌로 합니다.
+
+### Signal stacking 연구 (2026-12-18) 요약
+[STACKING](../reports/stacking/STACKING.md)에 자세히 정리했습니다.
+- **매매 간격:** oracle 지도로 보면, 현실적인 IC(0.02~0.06)에서는 60일 보유가 최적입니다. 5일 리밸런싱은 수수료에 다 먹힙니다.
+- **실제 엔진 결과 (수수료 0.25%):** 국면 조건부 IC tilt(60일)의 2021–26년 Sharpe는 1.02, 연 29.1%로 EW(1.04, 22.0%)와 비슷합니다.
+- **사후확증 편향:** 2015년 이후 상장 종목을 빼면 EW 대비 IR이 +0.14만 남습니다. 유의하지 않습니다.
+- **다음 병목은 데이터입니다.** 시점 기준(point-in-time) 유니버스가 필요합니다.
 
 ## 4. Paper trading 중간 결과 (2026-12-16 종가까지, 12-17 업데이트, [LEADERBOARD](../paper/LEADERBOARD.md))
 
