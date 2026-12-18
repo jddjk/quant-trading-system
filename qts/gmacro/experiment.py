@@ -4,6 +4,9 @@
     python -m qts.gmacro.experiment --grid full --jobs 6  one-at-a-time parameter sweep + per-group ablations
     python -m qts.gmacro.experiment --grid huge --jobs 6  full factorial of learner parameters (~1-2 h, local PC)
 
+Cluster (see docs/CLUSTER.md): --prefetch on a node with internet, then an array of
+    --grid huge --shard K/N --out DIR      (task K of N) and finally   --merge DIR --out DIR
+
 Selection uses 2008-2016 only; 2017-2026 is reported, never used to choose. Outputs (default
 <QTS_HOME or repo>/reports/gmacro): trials.csv, oracle.csv, robust_predictors.csv, fingerprints.csv,
 learner_ic.csv, meta_weights_H*.csv, navs.csv, snapshot.csv, ablation.csv, GMACRO_RESULTS.md.
@@ -16,6 +19,7 @@ import os
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -238,34 +242,67 @@ def _bench(S) -> tuple[pd.DataFrame, dict]:
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description="Global-macro signal stacking experiment")
     ap.add_argument("--grid", default="quick", choices=["quick", "full", "huge"])
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--out", default=str(REPORTS_DIR / "gmacro"))
     ap.add_argument("--skip-oracle", action="store_true")
+    ap.add_argument("--prefetch", action="store_true", help="download and cache the data, then stop (cluster login node)")
+    ap.add_argument("--shard", default=None, help="K/N: run only every N-th job starting at K (1-based); saves "
+                                                  "shard_K_of_N.pkl in --out and stops (one task of a cluster array)")
+    ap.add_argument("--merge", nargs="+", default=None, help="folders with shard_*.pkl: combine them and write the report")
     a = ap.parse_args(argv)
-    out = __import__("pathlib").Path(a.out)
+    out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     S = _state()
     os.environ["QTS_OFFLINE"] = "1"                     # workers reuse the cache just written
     print(f"[gmacro] data: {len(S['Z'].columns)} macro signals, {len(S['md'].assets)} assets, "
           f"{S['md'].dates[0].date()}..{S['md'].dates[-1].date()}", flush=True)
+    if a.prefetch:
+        return
+    if a.merge:
+        files = sorted({f for d in a.merge for f in Path(d).glob("shard_*_of_*.pkl")})
+        results, grids = [], set()
+        for f in files:
+            blob = pd.read_pickle(f)
+            results += blob["results"]
+            grids.add(blob["grid"])
+        print(f"[gmacro] merging {len(files)} shards, {len(results)} jobs", flush=True)
+        finalize(results, out, "+".join(sorted(grids)), a.skip_oracle, t0)
+        return
     sp = specs(a.grid)
+    if a.shard:
+        k, n = (int(x) for x in a.shard.split("/"))
+        sp = sp[k - 1::n]
+    results = run_specs(sp, a.jobs, t0)
+    if a.shard:
+        pd.to_pickle(dict(grid=a.grid, shard=a.shard, results=results), out / f"shard_{k}_of_{n}.pkl")
+        print(f"[gmacro] shard {a.shard}: {len(results)} jobs saved in {time.time() - t0:.0f}s", flush=True)
+        return
+    finalize(results, out, a.grid, a.skip_oracle, t0)
+
+
+def run_specs(sp: list[dict], jobs: int, t0: float) -> list[dict]:
     results = []
-    with ProcessPoolExecutor(a.jobs) as ex:
+    with ProcessPoolExecutor(max(1, jobs)) as ex:
         for r in ex.map(run_job, sp):
             if "error" in r:
                 print(f"[gmacro] {r['spec']['name']:32s} FAILED {r['error']}\n{r['trace']}", flush=True)
                 continue
             results.append(r)
             print(f"[gmacro] {r['spec']['name']:32s} {r['seconds']:6.0f}s  ({time.time() - t0:5.0f}s total)", flush=True)
+    return results
+
+
+def finalize(results: list[dict], out: Path, grid: str, skip_oracle: bool, t0: float):
+    S = _state()
     trials = pd.DataFrame([row for r in results for row in r["rows"]])
     trials.to_csv(out / "trials.csv", index=False)
     bench, bnavs = _bench(S)
     bench.to_csv(out / "benchmarks.csv", index=False)
     navs = dict(bnavs)
-    snap, lic, metaw = [], {}, {}
+    snap, lic = [], {}
     for r in results:
         navs.update(r["navs"])
         if "snapshot" in r:
@@ -283,13 +320,13 @@ def main(argv=None):
     rob.to_csv(out / "robust_predictors.csv", index=False)
     fp.to_csv(out / "fingerprints.csv", index=False)
     orc = None
-    if not a.skip_oracle:
+    if not skip_oracle:
         orc = oracle()
         orc.to_csv(out / "oracle.csv", index=False)
-    abl = ablation(trials) if a.grid == "full" else None
+    abl = ablation(trials) if trials.family.isin(["only_group", "drop_group"]).any() else None
     if abl is not None:
         abl.to_csv(out / "ablation.csv", index=False)
-    write_results(out, trials, bench, lic_tab, rob, fp, orc, abl, pd.concat(snap), S, time.time() - t0, a.grid)
+    write_results(out, trials, bench, lic_tab, rob, fp, orc, abl, pd.concat(snap), S, time.time() - t0, grid)
     print(f"[gmacro] done in {time.time() - t0:.0f}s -> {out}", flush=True)
 
 
