@@ -1,6 +1,7 @@
-name: forward-putwrite
+name: forward-records
 
-# Daily forward record of the conditional put-writing signal (python -m qts.gmacro.forward).
+# Daily forward records of research hypotheses: conditional put writing (python -m qts.gmacro.forward) and
+# the leading-indicator macro stacker (python -m qts.gmacro.forward_stack).
 # Records signals only and places no orders. Kept apart from daily-paper-trade so a failure here
 # cannot stop the paper accounts. It shares that job's concurrency group so the two never push at once.
 on:
@@ -27,13 +28,17 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Record today's signal
+      - name: Put-writing signal
+        continue-on-error: true   # one record failing must not stop the other
         run: python -m qts.gmacro.forward --dir paper/forward/putwrite_vrp --macro
+      - name: Leading-indicator stacker
+        continue-on-error: true
+        run: python -m qts.gmacro.forward_stack --dir paper/forward/macro_stack
       - name: Commit the record
         run: |
           git config user.name "qts-paper-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add paper/forward
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "forward: $(date -u +%F) put-writing signal"
+          git commit -m "forward: $(date -u +%F) daily records"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep $((i*5)); done

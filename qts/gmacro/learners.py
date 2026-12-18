@@ -53,10 +53,14 @@ def _zexp_frame(df: pd.DataFrame, min_periods: int = 252) -> pd.DataFrame:
 
 
 def make_grid(md: MacroData, Z: pd.DataFrame, asig: dict, H: int, start: str = "2003-01-01",
-              features: list | None = None) -> Grid:
+              features: list | None = None, anchor: str = "start") -> Grid:
+    """Decision rows every STEP trading days from `start`. anchor="end" shifts the rows so the last one is the
+    latest trading day (used by the forward record to score today)."""
     risky = [a for a in md.assets if a != CASH]
     pos = np.arange(len(md.dates))
     first = md.dates.get_indexer([md.dates[md.dates >= start][0]])[0]
+    if anchor == "end":
+        first += (len(md.dates) - 1 - first) % STEP
     rows = md.dates[pos[first::STEP]]
     feats = list(features) if features is not None else list(Z.columns)
     Zg = Z.reindex(rows)[feats].fillna(0.0).to_numpy(float)

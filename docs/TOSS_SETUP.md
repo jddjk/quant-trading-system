@@ -122,6 +122,11 @@ Double-click `scripts\dashboard_windows.bat`:
 * **Simulation overview:** the separate $100,000 paper account the model also runs. It is not your money.
 * **Orders & trades:** each day's plan and whether it was sent.
 * **Candidates:** the daily preview of what the model wants and why.
+* **Compare accounts:** all paper accounts on one chart from a common start date (or each from its own start),
+  with SPY / QQQ, after commission, plus return, vs SPY, volatility, Sharpe and max drawdown. Choose this PC's
+  accounts or the GitHub bot's accounts in the repository (`git pull` to refresh them).
+* **Forward research:** daily out-of-sample records of research hypotheses (VRP > 2 put writing, the
+  leading-indicator macro stacker; reports/gmacro/GMACRO.md). Signals only, no orders.
 
 ## Extended hours and the gap guard (optional)
 

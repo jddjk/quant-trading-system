@@ -55,6 +55,21 @@ def last_prices(tickers: tuple) -> pd.Series:
         return pd.Series(dtype=float)
 
 
+def line(df: pd.DataFrame, y: str = "growth of $1", height: int = 360):
+    """Line chart whose y axis fits the data (st.line_chart starts at 0, which flattens NAV curves)."""
+    import altair as alt
+    d = df.copy()
+    d.index.name = "date"
+    long = d.reset_index().melt("date", var_name="series", value_name=y).dropna()
+    if long.empty:
+        return
+    ch = alt.Chart(long).mark_line().encode(
+        x=alt.X("date:T", title=None), y=alt.Y(f"{y}:Q", scale=alt.Scale(zero=False)),
+        color=alt.Color("series:N", legend=alt.Legend(orient="bottom", columns=3, title=None)),
+        tooltip=["date:T", "series:N", alt.Tooltip(f"{y}:Q", format=".4f")]).properties(height=height).interactive()
+    st.altair_chart(ch, width="stretch")
+
+
 def pct(x):
     return "" if x is None or pd.isna(x) else f"{x * 100:+.2f}%"
 
@@ -91,9 +106,9 @@ else:
         ks.write_text("set from dashboard")
         st.rerun()
 
-tab_real, tab_cand, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all = st.tabs(
+tab_real, tab_cand, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all, tab_fwd = st.tabs(
     ["My real account", "Candidates & targets", "Leveraged ETF screener", "Market intel", "Ticker lookup & what-if",
-     "Simulation overview", "Holdings & reasons", "Orders & trades", "All accounts"])
+     "Simulation overview", "Holdings & reasons", "Orders & trades", "Compare accounts", "Forward research"])
 
 # ----------------------------------------------------------------------------- leveraged ETF screener
 with tab_letf:
@@ -133,7 +148,7 @@ with tab_letf:
             "price": "{:,.2f}", "index_vs_200d": "{:+.1%}", "exp_1m": "{:+.1%}", "p_up_1m": "{:.0%}",
             "target_bear": "{:,.2f}", "target_base": "{:,.2f}", "target_bull": "{:,.2f}", "trend_alive_1m": "{:.0%}",
             "trend_alive_3m": "{:.0%}", "trend_flip_price": "{:,.2f}"}, na_rep="-"),
-            use_container_width=True, hide_index=True, height=650)
+            width="stretch", hide_index=True, height=650)
         st.caption("bull / base: the price if the index makes a strong (75th percentile) / typical (median) further "
                    "move in its trend direction before the trend ends, reached in about days_bull / days_base "
                    "trading days (these are PEAKS of past trends, i.e. optimistic). bear: the price if the trend "
@@ -200,7 +215,7 @@ with tab_intel:
             st.write(f"{len(G)} of {len(F)} new filings")
             st.dataframe(G.sort_values(["materiality", "risk_score"], ascending=False)[
                 ["ticker", "company", "sector", "class", "mcap $B", "risk_score", "status", "form", "meaning", "tone",
-                 "red flags", "AI summary", "url"]], use_container_width=True, hide_index=True, height=600,
+                 "red flags", "AI summary", "url"]], width="stretch", hide_index=True, height=600,
                 column_config={"url": st.column_config.LinkColumn("filing"),
                                "mcap $B": st.column_config.NumberColumn(format="%.1f")})
         news = {k: v for k, v in (R.get("news") or {}).items() if not k.startswith("_")}
@@ -208,7 +223,7 @@ with tab_intel:
             st.markdown("**News on your holdings and candidates**")
             st.dataframe(pd.DataFrame([dict(ticker=k, score=v["score"], articles=v["n"], headline=v.get("headline"))
                                        for k, v in news.items()]).sort_values("score"), hide_index=True,
-                         use_container_width=True)
+                         width="stretch")
         reps = sorted((ROOT / "intel").glob("*/*.md"))[-48:]
         if reps:
             pick = st.selectbox("Past reports", [str(p.relative_to(ROOT / "intel")) for p in reversed(reps)],
@@ -268,7 +283,7 @@ with tab_look:
                      f"(from the {meta['source']}).")
             st.dataframe(tbl.style.format({"weight": "{:.1%}", "price": "{:,.2f}", "shares": "{:.4g}",
                                            "value": "${:,.0f}", "now": "{:.4g}", "trade": "{:+.4g}"}, na_rep="-"),
-                         use_container_width=True, hide_index=True)
+                         width="stretch", hide_index=True)
         except Exception as e:
             st.error(str(e))
 
@@ -321,7 +336,7 @@ with tab_real:
                                                 "value": "${:,.2f}", "pnl": "${:,.2f}", "pnl_pct": "{:+.1%}",
                                                 "pnl_after_fees": "${:,.2f}", "pnl_after_fees_pct": "{:+.1%}",
                                                 "weight": "{:.1%}", "target_weight": "{:.1%}"}, na_rep="-"),
-                             use_container_width=True, hide_index=True)
+                             width="stretch", hide_index=True)
                 st.caption("plan = what the next run would do (approximate; `qts broker plan` shows the exact orders).")
         except Exception as e:
             st.error(f"Could not read the account: {e}")
@@ -425,7 +440,7 @@ with tab_real:
                         "last": "{:,.2f}", "value": "${:,.0f}", "pnl_today": "${:,.0f}", "pnl_today_pct": "{:+.1%}",
                         "pnl_vs_avg_pct": "{:+.1%}", "sigma_live": "{:.0%}", "sigma_20d": "{:.0%}",
                         "exp_1d": "${:,.2f}", "var95_1d": "${:,.0f}", "es95_1d": "${:,.0f}",
-                        "reward_risk": "{:+.3f}"}, na_rep="-"), use_container_width=True, hide_index=True)
+                        "reward_risk": "{:+.3f}"}, na_rep="-"), width="stretch", hide_index=True)
                 if S.get("breaker"):
                     st.error(f"Catastrophe breaker: {S['breaker']}")
                 st.caption("Expected returns are historical averages for the model's current state, not forecasts "
@@ -470,13 +485,15 @@ with tab_real:
             rel = [r for r in recent if r.get("relevant")][-15:]
             if rel:
                 st.dataframe(pd.DataFrame(rel)[["at", "lag_s", "relevant", "title"]].iloc[::-1],
-                             use_container_width=True, hide_index=True)
+                             width="stretch", hide_index=True)
 
     with st.expander("Arm / switch strategy" if armed_list else "Arm a strategy", expanded=not armed_list):
         import contextlib
         import io
         from datetime import date, timedelta
+        _armed_now = armed_list[0][0] if armed_list else None
         strat = st.selectbox("Strategy", CHOICES, key="arm-strat",
+                             index=CHOICES.index(_armed_now) if _armed_now in CHOICES else 0,
                              format_func=lambda n: n + ("  (leveraged ETFs)" if n in LEVERAGED else ""))
         try:
             st.caption(R.get(strat).description)
@@ -556,7 +573,7 @@ with tab_over:
         if len(b):
             chart = chart.join(b, how="left").ffill()
         st.subheader("Growth of $1 vs SPY / QQQ")
-        st.line_chart(chart)
+        line(chart)
         st.subheader("Market regime")
         st.write(f"**{ledger['regime'].iloc[-1].upper()}**")
     dec = []
@@ -569,7 +586,7 @@ with tab_over:
     st.subheader("Orders queued for the next open (simulation)")
     if pend:
         st.dataframe(pd.Series(pend["targets"], name="target weight").sort_values(ascending=False).to_frame()
-                     .style.format("{:.2%}"), use_container_width=True)
+                     .style.format("{:.2%}"), width="stretch")
     else:
         st.write("none (the strategy rebalances weekly)")
     st.subheader("Live broker state (details in the My real account tab)")
@@ -593,7 +610,7 @@ with tab_over:
             t["value $"] = t["quantity"] * t["last price"]
             st.metric("Sub-account value (approx.)", f"${(t['value $'].sum() + (bs.get('cash') or 0)):,.2f}",
                       f"cash ${bs.get('cash') or 0:,.2f}")
-            st.dataframe(t.round(4), use_container_width=True)
+            st.dataframe(t.round(4), width="stretch")
         st.caption(f"Mode: {(armed or {}).get('mode', 'sub')} | last executed decision: {bs.get('last_decision')}")
         hist = pd.DataFrame(bs.get("history", []))
         if len(hist):
@@ -602,7 +619,7 @@ with tab_over:
                 sl = pd.to_numeric(hist["slippage_bps"], errors="coerce").dropna()
                 if len(sl):
                     st.caption(f"Average slippage vs. arrival price: {sl.mean():+.1f} bp over {len(sl)} fills")
-            st.dataframe(hist.iloc[::-1].head(50), use_container_width=True, hide_index=True)
+            st.dataframe(hist.iloc[::-1].head(50), width="stretch", hide_index=True)
         if armed and st.button(f"Disarm {broker} (stop future live orders)", key=f"disarm-{broker}"):
             bs["armed"] = None
             p.write_text(json.dumps(bs, indent=1))
@@ -634,7 +651,7 @@ with tab_hold:
         st.dataframe(h.sort_values("weight", ascending=False).style.format({
             "price": "{:,.2f}", "value $": "{:,.0f}", "weight": "{:.1%}", "P&L since buy": "{:+.1%}",
             "P(top 20%)": "{:.0%}", "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "avg_buy_price": "{:,.2f}",
-            "rank": "{:.0f}", "shares": "{:.4f}"}, na_rep="-"), use_container_width=True, height=600)
+            "rank": "{:.0f}", "shares": "{:.4f}"}, na_rep="-"), width="stretch", height=600)
         st.caption("P(top 20%) = model probability that the stock lands in the best two deciles over the next 20 "
                    "trading days; E[20d excess] = expected return relative to the average stock; CVaR = expected loss "
                    "in the worst 20% of outcomes. Reasons refer to the last decision.")
@@ -647,7 +664,7 @@ with tab_cand:
         src = st.radio("Show", ["Daily preview (latest close, for the next session)", src], horizontal=True)
     elif (ROOT / "previews" / acct / "targets.csv").exists():
         st.markdown("**What the strategy would hold now**")
-        st.dataframe(pd.read_csv(ROOT / "previews" / acct / "targets.csv"), use_container_width=True, hide_index=True)
+        st.dataframe(pd.read_csv(ROOT / "previews" / acct / "targets.csv"), width="stretch", hide_index=True)
     if st.button("Re-evaluate now at live prices", key="cand-refresh"):
         with st.spinner("re-evaluating (a minute or two)..."):
             import subprocess, sys as _sys
@@ -687,7 +704,7 @@ with tab_cand:
                                         "live price": "{:,.2f}", "entry (limit)": "{:,.2f}", "target 20d": "{:,.2f}",
                                         "to target": "{:+.1%}", "good case": "{:,.2f}", "bad case": "{:,.2f}"},
                                        na_rep="-"),
-                     use_container_width=True, height=600, hide_index=True)
+                     width="stretch", height=600, hide_index=True)
         st.caption("entry (limit) = the limit price the system would place (0.2% above the last price). target 20d = "
                    "price x (1 + model's expected 20-day return). good / bad case = roughly the best 10% / worst 20% "
                    "outcomes. to target = remaining move from the live price.")
@@ -696,12 +713,12 @@ with tab_cand:
             st.markdown("**What the strategy would hold now** (with exit / re-entry levels for trend-followed ETFs)")
             T = pd.read_csv(tp)
             st.dataframe(T.style.format({"weight": "{:.1%}", "price": "{:,.2f}", "exit_level": "{:,.2f}"}, na_rep="-"),
-                         use_container_width=True, hide_index=True)
+                         width="stretch", hide_index=True)
         if ep.exists():
             st.markdown("**Leveraged ETF themes**: held when above the 200-day average with positive momentum")
             E_ = pd.read_csv(ep)
             st.dataframe(E_.style.format({"price": "{:,.2f}", "ma200": "{:,.2f}", "vs_ma200": "{:+.1%}",
-                                          "momentum": "{:+.1%}", "weight": "{:.1%}"}), use_container_width=True,
+                                          "momentum": "{:+.1%}", "weight": "{:.1%}"}), width="stretch",
                          hide_index=True)
         if ov:
             st.caption("sector flow: money concentrating in the stock's group with outperformance (+) or heavy selling "
@@ -734,7 +751,7 @@ with tab_cand:
         st.dataframe(show.style.format({"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}", "E[20d excess]": "{:+.2%}",
                                         "CVaR 20%": "{:.2%}", "upside/downside": "{:.2f}", "score": "{:+.4f}",
                                         "target weight": "{:.1%}"}),
-                     use_container_width=True, height=700, hide_index=True)
+                     width="stretch", height=700, hide_index=True)
         st.caption("The optimizer does not simply take the top ranks: it balances the score against volatility, "
                    "tail risk (CVaR), correlation with other holdings, trading costs and the 5-10% per-stock cap.")
 
@@ -742,7 +759,7 @@ with tab_cand:
 with tab_orders:
     st.subheader("Simulated trades")
     if trades is not None and len(trades):
-        st.dataframe(trades.iloc[::-1], use_container_width=True, height=300)
+        st.dataframe(trades.iloc[::-1], width="stretch", height=300)
     else:
         st.write("none yet")
     for p in sorted(STATE_DIR.glob(f"*__{acct}__last_plan.json")) if STATE_DIR.exists() else []:
@@ -750,7 +767,7 @@ with tab_orders:
         st.subheader(f"Latest live plan ({plan['broker']}, decision {plan['decided']}, "
                      f"{'orders SENT' if plan.get('sent') else 'not sent: dry run / not armed / outside window'})")
         if plan["orders"]:
-            st.dataframe(pd.DataFrame(plan["orders"]), use_container_width=True)
+            st.dataframe(pd.DataFrame(plan["orders"]), width="stretch")
         for n in plan["notes"] + plan["errors"]:
             st.write("- " + n)
     if LOG_DIR.exists():
@@ -760,9 +777,146 @@ with tab_orders:
             st.subheader("Broker audit log (latest 5 days)")
             st.dataframe(pd.DataFrame(rows)[["ts", "action"] + [k for k in ("strategy", "order", "error", "response")
                                                                 if k in pd.DataFrame(rows)]].iloc[::-1],
-                         use_container_width=True, height=300)
+                         width="stretch", height=300)
 
 # ----------------------------------------------------------------------------- all accounts
 with tab_all:
-    lb = PAPER_DIR / "LEADERBOARD.md"
-    st.markdown(lb.read_text() if lb.exists() else "No leaderboard yet.")
+    from qts.gui import compare as C
+    srcs = C.paper_sources()
+    if not srcs:
+        st.info("No paper accounts found.")
+    else:
+        src_label = st.radio("Accounts from", list(srcs), key="cmp-src",
+                             help="This PC: accounts run by your autopilot. GitHub bot: the repository's accounts, "
+                                  "updated every trading day by GitHub Actions (run git pull to refresh). They are "
+                                  "separate simulations of the same strategies.")
+        P = srcs[src_label]
+        st.caption(f"Folder: {P}")
+        names = C.accounts(P)
+        k1, k2, k3 = st.columns([3, 1, 1])
+        from qts.fees import settings as _fs
+        cmp_fee = float(_fs()["commission_rate"])
+        fee_on = k2.toggle(f"After {cmp_fee:.2%} commission", True, key="cmp-fee")
+        align = k3.radio("Start", ["Common date", "Own start"], key="cmp-align",
+                         help="Common date: every account from the same day (comparable). Own start: each from its "
+                              "first day (not comparable across start dates).")
+        navs_all = C.load_navs(P, names, cmp_fee if fee_on else 0.0)
+        if navs_all.empty:
+            st.info("No ledgers yet.")
+        else:
+            st_all = C.stats_table(navs_all)
+            default_pick = list(st_all["account"].head(6))
+            pick = k1.multiselect("Accounts", names, default=default_pick, key="cmp-pick")
+            navs = navs_all[[n for n in pick if n in navs_all]]
+            if navs.empty:
+                st.info("Pick at least one account.")
+            else:
+                first_dates = navs.apply(lambda s: s.first_valid_index())
+                start = None
+                if align == "Common date":
+                    lo, hi = max(first_dates).date(), navs.index[-1].date()
+                    start = pd.Timestamp(st.date_input("From", lo, min_value=min(first_dates).date(), max_value=hi,
+                                                       key="cmp-from"))
+                b = bench(str(min(first_dates).date()))
+                chart = C.rebase(navs, start)
+                if len(b) and len(chart):
+                    bb = b.reindex(b.index.union(chart.index)).ffill().reindex(chart.index)
+                    chart = chart.join(bb / bb.iloc[0])
+                st.subheader("Growth of $1" + (f" from {start.date()}" if start is not None else " from each start"))
+                line(chart)
+                spy = b["SPY"] if "SPY" in b else None
+                tbl = C.stats_table(navs, spy, start=start).dropna(axis=1, how="all")
+                st.dataframe(tbl.rename(columns={"ret": "return", "bench": "SPY same days", "excess": "vs SPY",
+                                                 "mdd": "max drawdown"}).style.format(
+                    {"return": "{:+.2%}", "SPY same days": "{:+.2%}", "vs SPY": "{:+.2%}", "vol": "{:.1%}",
+                     "sharpe": "{:.2f}", "max drawdown": "{:.2%}"}, na_rep="-"), width="stretch", hide_index=True)
+                st.caption("Sharpe uses a 4% cash rate and appears after 20 days. Differences over a few weeks are "
+                           "mostly noise; a verdict needs 6-12 months.")
+                if len(chart) > 2:
+                    dd = chart.apply(lambda s: s / s.cummax() - 1)
+                    st.subheader("Drawdown")
+                    st.area_chart(dd[[c for c in dd if c in navs]])
+        lb = P / "LEADERBOARD.md"
+        with st.expander("Leaderboard file (written by the daily run)"):
+            st.markdown(lb.read_text() if lb.exists() else "No leaderboard yet.")
+
+# ----------------------------------------------------------------------------- forward research records
+with tab_fwd:
+    from qts.gui import compare as C
+    st.caption("Forward records of research hypotheses (reports/gmacro/GMACRO.md). Each day's signal is written "
+               "once and never revised, so these numbers are out of sample. Signals only: nothing here places "
+               "orders.")
+    fsrc = C.forward_sources()
+    if not fsrc:
+        st.info("No forward records yet. They are written after each US close by the GitHub Actions job "
+                "forward-records (run git pull to fetch them), or locally with `python -m qts.gmacro.forward` and "
+                "`python -m qts.gmacro.forward_stack`.")
+    else:
+        F = fsrc[st.radio("Records from", list(fsrc), key="fwd-src", horizontal=True)]
+        st.caption(f"Folder: {F}")
+        pw, ms = C.read_forward(F / "putwrite_vrp"), C.read_forward(F / "macro_stack")
+        st.subheader(C.FORWARD["putwrite_vrp"])
+        if pw["signals"] is None:
+            st.info("No record yet.")
+        else:
+            sg = pw["signals"]
+            r = sg.iloc[-1]
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("VIX", f"{r['vix']:.2f}")
+            m2.metric("Forecast realised vol (HAR)", f"{r['har_forecast']:.2f}")
+            m3.metric("VRP forecast", f"{r['vrp_forecast']:+.2f}")
+            mp = r.get("macro_prior")
+            m4.metric("Macro prior for SPY", "-" if pd.isna(mp) else f"{mp:+.2f}")
+            nxt_gate = "write puts" if r["vrp_forecast"] > 2 else "stay in T-bills"
+            mtxt = "" if pd.isna(mp) else f" Macro rule: {'not bearish' if mp >= 0 else 'bearish'}."
+            (st.success if r["vrp_forecast"] > 2 else st.warning)(
+                f"At the next roll the VRP rule would **{nxt_gate}** (VRP forecast {r['vrp_forecast']:+.2f} vs 2).{mtxt}")
+            st.caption(f"{len(sg)} recorded days since {sg['date'].iloc[0].date()}; latest close "
+                       f"{sg['date'].iloc[-1].date()}. The gate for each close uses the previous day's VRP.")
+            if len(sg) > 1:
+                line(sg.set_index("date")[["vix", "har_forecast", "vrp_forecast"]], "vol points", 260)
+            if pw["books"] is not None and len(pw["books"]) > 1:
+                st.markdown("**Books (growth of $1)**")
+                line(pw["books"].set_index("date"))
+            if pw["report"]:
+                with st.expander("Full record report"):
+                    st.markdown(pw["report"])
+        st.subheader(C.FORWARD["macro_stack"])
+        if ms["targets"] is None:
+            st.info("No record yet.")
+        else:
+            T = ms["targets"]
+            last = T["date"].max()
+            assets = [c for c in T.columns if c not in ("date", "book", "recorded_at")]
+            cur = T[T["date"] == last].set_index("book")[assets].T
+            cur = cur[(cur > 0.0005).any(axis=1)].sort_values(cur.columns[0], ascending=False)
+            st.caption(f"{T['date'].nunique()} recorded days since {T['date'].min().date()}; latest close "
+                       f"{last.date()}. Books trade every 60 trading days from the first record.")
+            st.markdown("**Target weights now**")
+            import altair as alt
+            wl = cur.rename_axis("asset").reset_index().melt("asset", var_name="book", value_name="weight")
+            order = list(cur.index)
+            st.altair_chart(alt.Chart(wl).mark_bar().encode(
+                y=alt.Y("asset:N", sort=order, title=None), x=alt.X("weight:Q", axis=alt.Axis(format="%")),
+                yOffset="book:N", color=alt.Color("book:N", legend=alt.Legend(orient="top", title=None)),
+                tooltip=["asset", "book", alt.Tooltip("weight:Q", format=".1%")]).properties(
+                height=max(300, 30 * len(cur))), width="stretch")
+            if ms["books"] is not None and len(ms["books"]) > 1:
+                st.markdown("**Books (growth of $1)**")
+                line(ms["books"].set_index("date"))
+            sgm = ms["signals"]
+            if sgm is not None and len(sgm):
+                z = sgm.iloc[-1].drop(labels=[c for c in sgm.columns if c in ("date", "score_top", "score_bottom")
+                                              or c.startswith("w_")])
+                st.markdown("**Leading indicators today (z-score)**")
+                zz = pd.to_numeric(z, errors="coerce").rename("z").rename_axis("signal").reset_index()
+                st.altair_chart(alt.Chart(zz).mark_bar().encode(
+                    y=alt.Y("signal:N", sort="-x", title=None), x="z:Q",
+                    color=alt.condition("datum.z > 0", alt.value("#4c9be8"), alt.value("#e8774c")),
+                    tooltip=["signal", alt.Tooltip("z:Q", format="+.2f")]).properties(height=28 * len(zz) + 20),
+                    width="stretch")
+                st.caption("z-score of each raw indicator against its history since 1990. For jobless claims, "
+                           "higher means a weaker economy.")
+            if ms["report"]:
+                with st.expander("Full record report"):
+                    st.markdown(ms["report"])

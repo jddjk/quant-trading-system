@@ -85,7 +85,7 @@ def test_putwrite_without_exposure_earns_tbills():
 
 def test_despike_removes_a_reversed_bad_tick_across_weekend_rows():
     d = pd.date_range("2020-03-09", "2020-03-20")                 # calendar days: weekends are NaN rows
-    s = pd.Series(100.0, d).where(d.dayofweek < 5)
+    s = pd.Series(100.0, d).where(d.day_of_week < 5)
     s["2020-03-13"] = 135.0                                        # Friday bad tick, reversed on Monday
     s["2020-03-19"] = 90.0                                         # genuine move that persists
     s["2020-03-20"] = 90.0

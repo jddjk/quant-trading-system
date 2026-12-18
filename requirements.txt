@@ -12,6 +12,6 @@ pytest>=8
 jax>=0.4.30
 flax>=0.10
 optax>=0.2
-streamlit>=1.30
+streamlit>=1.50
 websockets>=12
 anthropic>=1.0  # optional: AI summaries in the intel report

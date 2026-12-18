@@ -92,8 +92,11 @@ v5부터는 도구도 함께 늘었습니다.
 - **자산 배분 스태킹:** 60일 메타 스태커의 2017–26년 Sharpe는 0.49~0.57입니다. 리스크 패리티(0.46)보다 낫지만 60/40(0.64)보다 낮습니다.
   2,800개 시도 중 2008–16년 성과로 고른 조합은 2017–26년에 평균보다 나빴습니다.
 - **선행지표 그룹만** 2017–26년에도 IC(+0.10)를 유지했습니다. 금리·신용·변동성·유동성 신호는 2008년식 위기 이후 잡음이 됐습니다.
+  2026-12-19부터 같은 작업이 선행지표 스태커(대조군: 전체 신호 스태커, 리스크 패리티)의 목표 비중을 매일 기록합니다. 기록은 [paper/forward/macro_stack/](../paper/forward/macro_stack/REPORT.md)에 쌓입니다.
+- **대시보드 (`python -m qts gui`):** "All accounts" 탭을 **Compare accounts** 탭으로 바꿨습니다. 공통 시작일 기준 누적 수익 차트, 수수료 차감, SPY 대비 성과와 낙폭을 보여 줍니다. 이 PC 계좌와 GitHub 봇 계좌를 고를 수 있습니다.
+  두 전진 기록을 보여 주는 **Forward research** 탭을 추가했습니다. Streamlit 1.50+ API로 맞췄습니다(`use_container_width` → `width="stretch"`).
 - **VRP > 2일 때만 ATM put 매도:** Sharpe 0.35→0.63(2008–16), 0.54→0.65(2017–26), MDD -37%→-23%. 두 기간 모두 개선된 유일한 규칙입니다.
-  2026-12-18부터 GitHub Actions(`forward-putwrite`)가 이 신호를 매일 기록합니다. 기록만 하고 주문은 내지 않습니다. 기록은 [paper/forward/putwrite_vrp/](../paper/forward/putwrite_vrp/REPORT.md)에 쌓입니다.
+  2026-12-18부터 GitHub Actions(`forward-records`)가 이 신호를 매일 기록합니다. 기록만 하고 주문은 내지 않습니다. 기록은 [paper/forward/putwrite_vrp/](../paper/forward/putwrite_vrp/REPORT.md)에 쌓입니다.
 - 연산은 이 PC(`_agent\research.bat`) 또는 학교 클러스터([CLUSTER](CLUSTER.md))에서 돌립니다.
 
 ## 4. Paper trading 중간 결과 (2026-12-16 종가까지, 12-17 업데이트, [LEADERBOARD](../paper/LEADERBOARD.md))
