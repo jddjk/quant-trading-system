@@ -2,10 +2,10 @@
 
 RISK TIER 3 (extreme): 100% in 3x leveraged theme ETFs, trend-filtered rotation across up to 5 themes. Max gross exposure ~300%. Can lose most of its value quickly.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-16 |
-**Trading days:** 28 | **Fingerprint:** `e462bfa3e5ff0d9e`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-17 |
+**Trading days:** 29 | **Fingerprint:** `e462bfa3e5ff0d9e`
 
-**NAV: $85,348.67 (-14.65%)** | Cash $-7.33
+**NAV: $85,673.25 (-14.33%)** | Cash $-7.33
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,27 +17,27 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -14.7% | -77.2% | 25.5% | -5.66 | -8.17 | -16.9% | -4.58 |
-| SPY | -5.3% | -40.0% | 26.2% | -1.81 | -2.77 | -9.4% | -4.26 |
-| QQQ | -2.6% | -21.9% | 39.4% | -0.47 | -0.79 | -11.9% | -1.85 |
-| 60/40 | -3.1% | -25.4% | 14.5% | -1.95 | -3.16 | -5.3% | -4.78 |
-| EW universe | -2.2% | -18.5% | 29.8% | -0.57 | -1.05 | -10.8% | -1.72 |
+| **Strategy** | -14.3% | -75.1% | 25.1% | -5.31 | -7.60 | -16.9% | -4.45 |
+| SPY | -2.2% | -18.1% | 27.8% | -0.56 | -0.91 | -9.4% | -1.93 |
+| QQQ | 1.7% | 16.6% | 40.9% | 0.56 | 0.99 | -11.9% | 1.40 |
+| 60/40 | -1.5% | -12.6% | 15.2% | -0.76 | -1.30 | -5.3% | -2.37 |
+| EW universe | 1.0% | 9.7% | 30.9% | 0.44 | 0.84 | -10.8% | 0.90 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **TRANSITION**
 
-* Triggers: SPY below 200d MA; distribution shift (Mahalanobis 99%)
-* VIX 23.8, VIX/VIX3M 0.97, SPY vs 200d -5.1%,
-  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 21.5
+* Triggers: SPY below 200d MA
+* VIX 20.4, VIX/VIX3M 0.93, SPY vs 200d -2.0%,
+  BOCPD short-run prob 0.02, shift (Mahalanobis^2) 11.4
 * Model trained through: n/a (no model)
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 831.715 | $81.50 | 79.4% |
-| CURE | 124.583 | $141.04 | 20.6% |
+| SHY | 831.715 | $81.36 | 79.0% |
+| CURE | 124.583 | $144.58 | 21.0% |
 
 ## Orders queued for next open
 

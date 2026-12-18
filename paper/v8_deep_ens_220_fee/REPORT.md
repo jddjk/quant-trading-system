@@ -2,10 +2,10 @@
 
 v5_deep_ens_220 with the 0.25% commission in its stock decisions: 40% stocks + 60% 3x theme ETFs (~220%).
 
-**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-16 |
-**Trading days:** 1 | **Fingerprint:** `cad7e693ee96bcab`
+**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-17 |
+**Trading days:** 2 | **Fingerprint:** `cad7e693ee96bcab`
 
-**NAV: $100,000.00 (+0.00%)** | Cash $100,000.00
+**NAV: $101,491.11 (+1.49%)** | Cash $191.29
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -21,17 +21,28 @@ _Needs at least 3 trading days._
 
 ## Regime: **TRANSITION**
 
-* Triggers: SPY below 200d MA; distribution shift (Mahalanobis 99%)
-* VIX 23.8, VIX/VIX3M 0.97, SPY vs 200d -5.1%,
-  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 21.5
+* Triggers: SPY below 200d MA
+* VIX 20.4, VIX/VIX3M 0.93, SPY vs 200d -2.0%,
+  BOCPD short-run prob 0.02, shift (Mahalanobis^2) 11.4
 * Model trained through: 2026-11-09
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| (cash only) | | | |
+| SHY | 442.206 | $81.36 | 35.4% |
+| CURE | 108.954 | $144.58 | 15.5% |
+| LABU | 34.876 | $249.86 | 8.6% |
+| ASTS | 225.790 | $25.96 | 5.8% |
+| DDOG | 25.965 | $201.23 | 5.1% |
+| QBTS | 551.277 | $9.32 | 5.1% |
+| SBUX | 49.841 | $102.78 | 5.0% |
+| LULU | 55.250 | $92.37 | 5.0% |
+| MELI | 3.518 | $1,445.32 | 5.0% |
+| NKE | 148.194 | $34.01 | 5.0% |
+| REGN | 3.672 | $1,023.72 | 3.7% |
+| HON | 2.358 | $221.11 | 0.5% |
 
 ## Orders queued for next open
 
-SHY 36.0%, CURE 15.5%, LABU 8.5%, ASTS 5.5%, LULU 5.0%, MELI 5.0%, QBTS 5.0%, NKE 5.0%, SBUX 5.0%, DDOG 5.0%, REGN 3.8%, HON 0.5%, RGTI 0.2%
+none
