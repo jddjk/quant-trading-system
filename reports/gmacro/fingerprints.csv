@@ -1,0 +1,8 @@
+class,share,high,low
+bonds,0.10552763819095477,"core_cpi_accel +0.52, ppi_yoy +0.51, exports_asia_yoy +0.48, oil_mom250 +0.43, copper_gold +0.41","unrate_chg12m -0.36, usdjpy_mom250 -0.34, claims_yoy -0.32, carry_uscn_3m -0.31, japan_vs_us_mom60 -0.27"
+commodity,0.1273031825795645,"buffett +0.71, buffett_chg250 +0.68, m2_yoy +0.67, real_m2_yoy +0.54, oecd_cli +0.41","usdcny_mom60 -0.84, real10 -0.32, carry_usjp_3m -0.29, dxy_mom250 -0.29, carry_to_vol_usdjpy -0.28"
+credit,0.17169179229480738,"baa_spread +0.44, y30_minus_10 +0.43, curve_10y2y +0.41, curve_10y3m +0.36, base_yoy +0.36","buffett -0.50, global_breadth -0.41, oecd_cli -0.41, cpi_yoy -0.38, ppi_yoy -0.37"
+equity,0.17839195979899497,"silver_gold_chg60 +0.36, sentiment +0.36, carry_uskr_10y +0.33, y30_minus_10 +0.30, global_breadth +0.28","skew -0.38, anfci -0.35, nfci -0.33, dxy_mom250 -0.31, stress -0.31"
+gold,0.17755443886097153,"carry_uscn_3m +0.66, carry_usjp_3m +0.63, carry_to_vol_usdjpy +0.53, real10 +0.38, dxy_mom250 +0.37","curve_10y3m -0.51, core_cpi_accel -0.49, curve_10y2y -0.46, philly_mfg -0.44, m2_yoy -0.40"
+usd,0.17001675041876047,"usdcny_mom60 +0.43, cpi_yoy +0.39, buffett +0.36, skew +0.34, dxy_mom60 +0.32","curve_10y2y_chg60 -0.40, silver_gold_chg60 -0.39, carry_to_vol_usdjpy -0.37, ff_minus_2y -0.36, unrate_chg12m -0.34"
+yen,0.0695142378559464,"real10_chg60 +0.60, dxy_mom250 +0.47, real10 +0.45, usdjpy_mom250 +0.45, usdcny_mom60 +0.45","buffett_chg250 -0.47, y30_minus_10 -0.43, oecd_cli_chg3m -0.42, base_yoy -0.40, exports_asia_yoy -0.40"

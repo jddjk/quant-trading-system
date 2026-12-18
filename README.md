@@ -11,6 +11,8 @@ account against real market data every US trading day, and publish their own tra
 |---|---|
 | **[paper/LEADERBOARD.md](paper/LEADERBOARD.md)** | **Live forward paper-trading results of all strategies**, updated after each US close |
 | **[docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md)** | **Version history (v1-v8), fee-inclusive backtest results, paper results so far, repository incidents** (Korean) |
+| [reports/gmacro/GMACRO.md](reports/gmacro/GMACRO.md) | Global-macro signal stacking (95 point-in-time macro signals, 32 ETFs), oracle and ablations, VRP/macro-gated put writing (Korean) |
+| [docs/CLUSTER.md](docs/CLUSTER.md) | Running research grids on this PC or a Slurm cluster (Korean) |
 | [reports/stacking/STACKING.md](reports/stacking/STACKING.md) | Signal-stacking research: oracle bounds by holding period, signal IC by regime, adaptive stackers in the Engine after fees, hindsight check (Korean) |
 | **[_agent/README.md](_agent/README.md)** | **Remote agent on this PC: `_agent\start_runner.bat` (Remote Control from your phone, continuous local backtest validation, cloud offload)** (Korean) |
 | `paper/<strategy>/REPORT.md` | One account: NAV vs SPY/QQQ/60-40, holdings, regime, queued orders |
