@@ -206,6 +206,10 @@ def outcome_within(keys: pd.DataFrame, events: pd.DataFrame, kinds, date_col: st
 def monthly(prices: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Month-end rows per ticker (close, total-return index, dollar volume) and the split events."""
     p = prices.assign(ticker=prices["ticker"].astype(str)).sort_values(["ticker", "date"])
+    p = p[(p["close"] > 0) & (p["adj"] > 0)]                       # Yahoo glitches: zero or negative prints
+    last = p["date"].max()
+    if last < last + pd.offsets.BMonthEnd(0):                      # drop the unfinished current month
+        p = p[p["date"].dt.to_period("M") < last.to_period("M")]
     p["dv"] = p["close"].astype(float) * p["volume"].astype(float)
     p["month"] = p["date"].dt.to_period("M")
     g = p.groupby(["ticker", "month"], sort=False)
@@ -218,6 +222,7 @@ def monthly(prices: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     mi = m["mi"]
     consec = (mi - tg["mi"].shift(1)) == 1
     m["ret"] = (m["adj"] / tg["adj"].shift(1) - 1).where(consec)
+    m.loc[m["ret"] > 10, "ret"] = np.nan                           # +1000% in a month: bad data, not a return
     m["fwd"] = m.groupby("ticker")["ret"].shift(-1)
     lag12 = tg["adj"].shift(12).where((mi - tg["mi"].shift(12)) == 12)
     lag1 = tg["adj"].shift(1).where(consec)
