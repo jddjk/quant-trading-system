@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "a845d27e9e52c6af",
   "strategy": "base_momentum_12_1",
-  "last_processed": "2026-12-17"
+  "last_processed": "2026-12-18"
  },
  "engine": {
   "portfolio": {
@@ -39,7 +39,7 @@
   "pending": null,
   "last_rebal_pos": 4262,
   "last_level": 1,
-  "prev_nav": 101737.69891095984
+  "prev_nav": 102201.03759170433
  },
  "strategy": {}
 }

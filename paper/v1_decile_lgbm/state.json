@@ -1,7 +1,7 @@
 {
  "meta": {
   "start_date": "2026-11-06",
-  "last_processed": "2026-12-17",
+  "last_processed": "2026-12-18",
   "fingerprint": "584ceae036a97307",
   "strategy": "v1_decile_lgbm"
  },
@@ -31,7 +31,7 @@
   "pending": null,
   "last_rebal_pos": 4262,
   "last_level": 1,
-  "prev_nav": 96332.02606053288
+  "prev_nav": 96656.33478237377
  },
  "strategy": {
   "calibrator": {

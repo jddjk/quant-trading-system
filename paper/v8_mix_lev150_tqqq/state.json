@@ -3,7 +3,7 @@
   "start_date": "2026-12-16",
   "fingerprint": "b919b44384678917",
   "strategy": "v8_mix_lev150_tqqq",
-  "last_processed": "2026-12-17"
+  "last_processed": "2026-12-18"
  },
  "engine": {
   "portfolio": {
@@ -36,7 +36,7 @@
   "pending": null,
   "last_rebal_pos": 4264,
   "last_level": 1,
-  "prev_nav": 100325.93331442612
+  "prev_nav": 100399.18686020646
  },
  "strategy": {
   "meta": {
@@ -74,16 +74,19 @@
    "sleeve_ret": {
     "v7_adaptive_fee_lev150": [
      0.0,
-     0.01193306018145418
+     0.01193306018145418,
+     0.0044201973033323
     ],
     "macro_trend_tqqq": [
      0.0,
-     -0.0017177839220666735
+     -0.0017177839220666735,
+     -0.0030727630054637745
     ]
    },
    "meta_nav": [
     1.0,
-    1.0051076381296937
+    1.0051076381296937,
+    1.0057847963820263
    ],
    "alloc": {
     "v7_adaptive_fee_lev150": 0.5,

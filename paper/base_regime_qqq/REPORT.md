@@ -2,10 +2,10 @@
 
 Baseline: QQQ for the equity sleeve, same regime bands (regime engine only).
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-17 |
-**Trading days:** 29 | **Fingerprint:** `fdbb15da9ea0529d`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-18 |
+**Trading days:** 30 | **Fingerprint:** `fdbb15da9ea0529d`
 
-**NAV: $98,984.93 (-1.02%)** | Cash $14,150.90
+**NAV: $99,683.51 (-0.32%)** | Cash $14,150.90
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,30 +17,30 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -1.0% | -8.8% | 19.1% | -0.36 | -0.61 | -6.6% | -1.33 |
-| SPY | -2.2% | -18.1% | 27.8% | -0.56 | -0.91 | -9.4% | -1.93 |
-| QQQ | 1.7% | 16.6% | 40.9% | 0.56 | 0.99 | -11.9% | 1.40 |
-| 60/40 | -1.5% | -12.6% | 15.2% | -0.76 | -1.30 | -5.3% | -2.37 |
-| EW universe | 1.0% | 9.7% | 30.9% | 0.44 | 0.84 | -10.8% | 0.90 |
+| **Strategy** | -0.3% | -2.7% | 18.9% | 0.09 | 0.15 | -6.6% | -0.41 |
+| SPY | -1.1% | -9.0% | 27.5% | -0.10 | -0.16 | -9.4% | -0.96 |
+| QQQ | 3.3% | 32.8% | 40.4% | 0.94 | 1.64 | -11.9% | 2.77 |
+| 60/40 | -0.9% | -7.6% | 15.1% | -0.25 | -0.43 | -5.3% | -1.43 |
+| EW universe | 2.8% | 27.5% | 30.8% | 0.99 | 1.90 | -10.8% | 2.55 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **TRANSITION**
 
-* Triggers: SPY below 200d MA
-* VIX 20.4, VIX/VIX3M 0.93, SPY vs 200d -2.0%,
-  BOCPD short-run prob 0.02, shift (Mahalanobis^2) 11.4
+* Triggers: none
+* VIX 17.4, VIX/VIX3M 0.86, SPY vs 200d -0.9%,
+  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 16.4
 * Model trained through: n/a (no model)
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| QQQ | 75.385 | $667.39 | 50.8% |
-| IEF | 151.529 | $91.17 | 14.0% |
-| TLT | 128.442 | $80.58 | 10.5% |
-| SHY | 84.858 | $81.36 | 7.0% |
-| LQD | 33.387 | $103.45 | 3.5% |
+| QQQ | 75.385 | $677.90 | 51.3% |
+| IEF | 151.529 | $90.95 | 13.8% |
+| TLT | 128.442 | $80.34 | 10.4% |
+| SHY | 84.858 | $81.11 | 6.9% |
+| LQD | 33.387 | $103.20 | 3.5% |
 
 ## Orders queued for next open
 
