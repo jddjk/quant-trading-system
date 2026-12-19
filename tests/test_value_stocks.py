@@ -125,9 +125,9 @@ def test_pipeline_end_to_end():
     events = pd.DataFrame({"cik": [101], "date": pd.to_datetime(["2015-03-01"]), "event": ["late_10k"]})
     m, sp = V.monthly(_prices(tick["yahoo"], good))
     assert m["fwd"].notna().mean() > 0.9
-    x = V.build_panel(m, sp, rec, tick, comp, events)
-    assert x["month"].min() >= pd.Period("2012-01", "M")
-    assert x.groupby("month").size().median() == n
+    x = V.build_panel(m, sp, rec.assign(public_float=np.nan), tick, comp, events)   # mcap check by shares
+    assert x["month"].min() >= pd.Period(V.START, "M")
+    assert x.groupby("month").size().median() >= n - 2          # falling stocks can drop below $5
     # point in time: a month's record was filed on or before the month end
     assert (x["available"] <= x["date"]).all()
     assert x.loc[x["cik"] == 101, "filing"].max() == 1.0
@@ -148,3 +148,17 @@ def test_pipeline_end_to_end():
     txt = V.report(res, V.flag_returns(x, rf), blow, byflag, V.latest_picks(x, pd.Series(dtype=str)),
                    {"data": "synthetic", "last_month": "2026-05"})
     assert "## B." in txt
+
+
+def test_mcap_check_drops_wrong_share_units():
+    m = pd.DataFrame({"ticker": ["A", "B", "C"], "month": pd.PeriodIndex(["2020-06"] * 3, freq="M"),
+                      "close": [10.0, 10.0, 10.0]})
+    x = pd.DataFrame({"ticker": ["A", "B", "C"], "close": [20.0, 20.0, 20.0],
+                      "shares": [1e8, 1e11, 1e8], "shares_wavg": [1e8, 1e8, 1e8],
+                      "public_float": [8e8, 8e8, np.nan],
+                      "float_date": pd.to_datetime(["2020-06-30", "2020-06-30", "NaT"])})
+    x["mcap"] = x["close"] * x["shares"]
+    out = V.mcap_check(x, m)
+    assert out["ticker"].tolist() == ["A", "C"]          # B: shares tagged in thousands of the real count
+    x["dv"] = [1e7, 1e7, 1e3]                            # C: $2B "company" trading $1k a day
+    assert V.mcap_check(x, m)["ticker"].tolist() == ["A"]

@@ -168,6 +168,9 @@ CONCEPTS = {
                 "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueGoodsNet"],
     "gross_profit": ["GrossProfit"],
     "op_income": ["OperatingIncomeLoss"],
+    "pretax": ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+               "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+               "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic"],
     "net_income": ["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"],
     "interest": ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt"],
     "cfo": ["NetCashProvidedByUsedInOperatingActivities",
@@ -193,7 +196,7 @@ CONCEPTS = {
     "shares_wavg": ["WeightedAverageNumberOfDilutedSharesOutstanding",
                     "WeightedAverageNumberOfSharesOutstandingBasic"],
 }
-FLOWS = {"revenue", "gross_profit", "op_income", "net_income", "interest", "cfo", "capex", "dna", "sga",
+FLOWS = {"revenue", "gross_profit", "op_income", "pretax", "net_income", "interest", "cfo", "capex", "dna", "sga",
          "shares_wavg"}
 
 

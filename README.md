@@ -13,6 +13,7 @@ account against real market data every US trading day, and publish their own tra
 | **[docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md)** | **Version history (v1-v8), fee-inclusive backtest results, paper results so far, repository incidents** (Korean) |
 | [reports/gmacro/GMACRO.md](reports/gmacro/GMACRO.md) | Global-macro signal stacking (95 point-in-time macro signals, 32 ETFs), oracle and ablations, VRP/macro-gated put writing (Korean) |
 | [reports/value/VALUE.md](reports/value/VALUE.md) | Value (undervalued-stock) strategies on survivorship-free data since 1963 and on real value ETFs since 2004: selection 1963-99, holdout 2000-26 (Korean) |
+| [reports/value/VALUE_STOCKS.md](reports/value/VALUE_STOCKS.md) | Stock-level value and value traps from SEC point-in-time filings: warning signs that predict bankruptcies and delistings (survivorship-free), and whether they improve returns (Korean) |
 | [docs/CLUSTER.md](docs/CLUSTER.md) | Running research grids on this PC or a Slurm cluster (Korean) |
 | [reports/stacking/STACKING.md](reports/stacking/STACKING.md) | Signal-stacking research: oracle bounds by holding period, signal IC by regime, adaptive stackers in the Engine after fees, hindsight check (Korean) |
 | **[_agent/README.md](_agent/README.md)** | **Remote agent on this PC: `_agent\start_runner.bat` (Remote Control from your phone, continuous local backtest validation, cloud offload)** (Korean) |

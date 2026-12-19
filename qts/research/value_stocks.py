@@ -47,8 +47,8 @@ MIN_PRICE, MIN_MCAP = 5.0, 300e6
 MIN_FLOAT = 200e6
 CHEAP_Q = 0.30
 CLEAN_MAX, TRAP_MIN = 1, 3
-START = "2012-01"
-SELECT = ("2012-01", "2018-12")
+START = "2012-07"                    # every filer has XBRL 10-K data from mid-2012
+SELECT = ("2012-07", "2018-12")
 HOLD = ("2019-01", None)
 PERIODS = {"select 2012-18": SELECT, "holdout 2019-": HOLD, "full 2012-": (START, None)}
 FLAGS = ["f_low", "distress", "coverage", "accruals", "mscore", "dilution", "filing", "momentum"]
@@ -56,6 +56,14 @@ SPLIT_RATIOS = np.array([1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50, 100]
 
 
 # --------------------------------------------------------------------------------------------- annual records
+def _ns(df: pd.DataFrame) -> pd.DataFrame:
+    """Same datetime resolution everywhere (parquet and pandas mix ms/us/ns; merge_asof needs one)."""
+    for c in df.columns:
+        if pd.api.types.is_datetime64_any_dtype(df[c]):
+            df[c] = df[c].astype("datetime64[ns]")
+    return df
+
+
 def _first(df: pd.DataFrame, item: str) -> pd.DataFrame:
     x = df[df["item"] == item]
     return x.sort_values("filed").drop_duplicates(["cik", "end"])[["cik", "end", "filed", "val"]]
@@ -64,7 +72,7 @@ def _first(df: pd.DataFrame, item: str) -> pd.DataFrame:
 def annual_records(facts: pd.DataFrame) -> pd.DataFrame:
     """One row per company and fiscal year end: the 10-K numbers as first filed, the prior year's numbers,
     and the date the 10-K became public ("available")."""
-    facts = facts.assign(cik=facts["cik"].astype("int64"), item=facts["item"].astype(str))
+    facts = _ns(facts.assign(cik=facts["cik"].astype("int64"), item=facts["item"].astype(str)))
     flows = facts[facts["start"].notna()]
     inst = facts[facts["start"].isna()]
     core = flows[flows["item"].isin(["net_income", "revenue", "op_income"])]
@@ -82,12 +90,15 @@ def annual_records(facts: pd.DataFrame) -> pd.DataFrame:
     rec["_k"] = rec["available"] + pd.Timedelta(days=5)
     rec = pd.merge_asof(rec, sh.sort_values("share_filed"), left_on="_k", right_on="share_filed", by="cik",
                         direction="backward")
+    # a filing states share counts on the basis of its filing day: splits before it are already applied
+    # (also to prior-period and weighted-average counts), so the split adjustment starts at the filing date
+    rec["share_date"] = rec["share_filed"]
     old = (rec["available"] - rec["share_filed"]) > pd.Timedelta(days=400)
     rec.loc[old, "shares"] = np.nan
     rec.loc[old, "share_date"] = pd.NaT
     use_w = rec["shares"].isna() & rec["shares_wavg"].notna()
     rec.loc[use_w, "shares"] = rec.loc[use_w, "shares_wavg"]
-    rec.loc[use_w, "share_date"] = rec.loc[use_w, "end"]
+    rec.loc[use_w, "share_date"] = rec.loc[use_w, "available"]
     fl = _first(inst, "float").rename(columns={"val": "public_float", "filed": "float_filed",
                                                "end": "float_date"}).sort_values("float_filed")
     rec = pd.merge_asof(rec, fl, left_on="_k", right_on="float_filed", by="cik", direction="backward")
@@ -113,6 +124,8 @@ def _safe_div(a, b):
 def accounting_flags(r: pd.DataFrame) -> pd.DataFrame:
     """F-score, Z'', coverage, accruals, M-score and raw share growth for each annual record."""
     r = r.copy()
+    # EBIT: operating income, else pre-tax income plus interest (many large companies tag no operating income)
+    r["ebit"] = r["op_income"].fillna(r["pretax"] + r["interest"].fillna(0))
     ta, ta_p = r["assets"], r["assets_p"]
     debt = r["lt_debt"].fillna(0)
     debt_p = r["lt_debt_p"].fillna(0)
@@ -134,9 +147,9 @@ def accounting_flags(r: pd.DataFrame) -> pd.DataFrame:
     liab = r["liabilities"].fillna(ta - r["equity"])
     wc = (r["cur_assets"] - r["cur_liab"]).fillna(0)
     z = (6.56 * _safe_div(wc, ta) + 3.26 * _safe_div(r["retained"].fillna(0), ta)
-         + 6.72 * _safe_div(r["op_income"], ta) + 1.05 * _safe_div(r["equity"], liab))
-    r["z2"] = np.where(r["equity"].notna() & r["op_income"].notna(), z, np.nan)
-    r["int_cover"] = np.where(r["interest"] > 0, _safe_div(r["op_income"], r["interest"]), np.nan)
+         + 6.72 * _safe_div(r["ebit"], ta) + 1.05 * _safe_div(r["equity"], liab))
+    r["z2"] = np.where(r["equity"].notna() & r["ebit"].notna(), z, np.nan)
+    r["int_cover"] = np.where(r["interest"] > 0, _safe_div(r["ebit"], r["interest"]), np.nan)
     r["accrual"] = _safe_div(r["net_income"] - r["cfo"], (ta + ta_p.fillna(ta)) / 2)
 
     def idx(a, b):
@@ -183,10 +196,10 @@ def event_flags(keys: pd.DataFrame, events: pd.DataFrame, date_col: str) -> pd.S
     """1 if the company had filing trouble before `date_col` (windows in the module docstring)."""
     out = pd.Series(0.0, index=keys.index)
     for kinds, months in ((("late_10k", "late_10q"), 12), (("restatement",), 24), (("delisting_notice",), 12)):
-        e = events[events["event"].isin(kinds)][["cik", "date"]].dropna().sort_values("date")
+        e = _ns(events[events["event"].isin(kinds)][["cik", "date"]].dropna().sort_values("date"))
         if e.empty:
             continue
-        k = keys[["cik", date_col]].reset_index().sort_values(date_col)
+        k = _ns(keys[["cik", date_col]].reset_index().sort_values(date_col))
         m = pd.merge_asof(k, e.rename(columns={"date": "_ev"}), left_on=date_col, right_on="_ev", by="cik",
                           direction="backward", allow_exact_matches=False).set_index("index")
         hit = (m[date_col] - m["_ev"]).dt.days <= months * 30.5
@@ -195,8 +208,8 @@ def event_flags(keys: pd.DataFrame, events: pd.DataFrame, date_col: str) -> pd.S
 
 
 def outcome_within(keys: pd.DataFrame, events: pd.DataFrame, kinds, date_col: str, months: int = 24):
-    e = events[events["event"].isin(kinds)][["cik", "date"]].dropna().sort_values("date")
-    k = keys[["cik", date_col]].reset_index().sort_values(date_col)
+    e = _ns(events[events["event"].isin(kinds)][["cik", "date"]].dropna().sort_values("date"))
+    k = _ns(keys[["cik", date_col]].reset_index().sort_values(date_col))
     m = pd.merge_asof(k, e.rename(columns={"date": "_ev"}), left_on=date_col, right_on="_ev", by="cik",
                       direction="forward", allow_exact_matches=False).set_index("index")
     return ((m["_ev"] - m[date_col]).dt.days <= months * 30.5).reindex(keys.index).fillna(False)
@@ -236,10 +249,10 @@ def monthly(prices: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 def split_factor(rows: pd.DataFrame, splits: pd.DataFrame, date_col: str) -> pd.Series:
     """Product of split ratios after `date_col` (converts a filing's share count to today's share basis)."""
-    s = splits.sort_values("date").copy()
+    s = _ns(splits.sort_values("date").copy())
     s["cum"] = s.groupby("ticker")["split"].cumprod()
     tot = s.groupby("ticker")["cum"].last()
-    k = rows[["ticker", date_col]].reset_index().dropna(subset=[date_col]).sort_values(date_col)
+    k = _ns(rows[["ticker", date_col]].reset_index().dropna(subset=[date_col]).sort_values(date_col))
     m = pd.merge_asof(k, s[["ticker", "date", "cum"]], left_on=date_col, right_on="date", by="ticker",
                       direction="backward").set_index("index")
     before = m["cum"].fillna(1.0)
@@ -248,6 +261,23 @@ def split_factor(rows: pd.DataFrame, splits: pd.DataFrame, date_col: str) -> pd.
 
 
 # --------------------------------------------------------------------------------------------- panel
+def mcap_check(x: pd.DataFrame, m: pd.DataFrame) -> pd.DataFrame:
+    """Drop stock-months whose market value is implausible: XBRL share counts tagged in the wrong unit and
+    Yahoo price errors exist. Check against the public float in dollars from the 10-K cover, moved with the
+    price since then (market value / float is 1 to a few times; 0.7-8 accepted); without a float, against the weighted
+    average share count of the same 10-K; and daily dollar volume must be at least 0.01% of market value."""
+    fm = m[["ticker", "month", "close"]].rename(columns={"month": "_fm", "close": "_fc"})
+    x = x.assign(_fm=x["float_date"].dt.to_period("M")).merge(fm, on=["ticker", "_fm"], how="left")
+    ratio = x["mcap"] / (x["public_float"] * x["close"] / x["_fc"])
+    by_shares = (x["shares"] / x["shares_wavg"]).between(0.5, 2.0)
+    ok = np.where(ratio.notna() & np.isfinite(ratio), ratio.between(0.7, 8), by_shares)
+    if "dv" in x:                       # a real stock trades at least 0.01% of its value on a typical day
+        ok = ok & ~(x["dv"] / x["mcap"] < 1e-4).to_numpy()
+    x = x.drop(columns=["_fm", "_fc"])
+    x.attrs["mcap_dropped"] = float(1 - np.mean(ok))
+    return x[ok & x["mcap"].notna()].copy()
+
+
 def _rank(df: pd.DataFrame, col: str, by: str = "month") -> pd.Series:
     return df.groupby(by)[col].rank(pct=True)
 
@@ -259,20 +289,23 @@ def build_panel(m: pd.DataFrame, splits: pd.DataFrame, rec: pd.DataFrame, ticker
     tk["cik"] = tk["cik"].astype("int64")
     x = m.merge(tk, on="ticker", how="inner")
     x = x[x["month"] >= pd.Period(START, "M") - 13]
-    x = x.sort_values("date")
-    r = rec.sort_values("available")
+    x = _ns(x.sort_values("date"))
+    r = _ns(rec.sort_values("available").copy())
+    r["cik"] = r["cik"].astype("int64")
     x = pd.merge_asof(x, r, left_on="date", right_on="available", by="cik", direction="backward")
     x = x[(x["date"] - x["available"]).dt.days <= 550]                       # no 10-K for 18 months: drop
     sic = companies["sic"].reindex(x["cik"]).to_numpy()
-    x = x[~((sic >= 6000) & (sic < 7000))].copy()                             # financials and real estate
+    # financials and real estate; no SIC code at all is mostly funds and BDCs
+    x = x[~((sic >= 6000) & (sic < 7000)) & np.isfinite(sic)].copy()
     x["F_sh"] = split_factor(x, splits, "share_date")
     x["F_shp"] = split_factor(x, splits, "share_date_p")
     x["mcap"] = x["close"] * x["shares"] * x["F_sh"]
+    x = mcap_check(x, m)
     adj_growth = (x["shares"] * x["F_sh"]) / (x["shares_p"] * x["F_shp"]) - 1
     x["share_growth_adj"] = adj_growth
     debt = x["lt_debt"].fillna(0) + x["st_debt"].fillna(0)
     ev = x["mcap"] + debt - x["cash"].fillna(0)
-    x["ebit_ev"] = _safe_div(x["op_income"], ev.where(ev > 0))
+    x["ebit_ev"] = _safe_div(x["ebit"], ev.where(ev > 0))
     x["fcf_p"] = _safe_div(x["cfo"] - x["capex"].fillna(0), x["mcap"])
     x["e_p"] = _safe_div(x["net_income"], x["mcap"])
     x["b_m"] = _safe_div(x["equity"], x["mcap"])
@@ -392,7 +425,7 @@ def blowup_study(rec: pd.DataFrame, companies: pd.DataFrame, events: pd.DataFram
     r = accounting_flags(rec)
     r = r[r["public_float"].notna() & (r["public_float"] > 0)].copy()
     sic = companies["sic"].reindex(r["cik"]).to_numpy()
-    r = r[~((sic >= 6000) & (sic < 7000))].copy()
+    r = r[~((sic >= 6000) & (sic < 7000)) & np.isfinite(sic)].copy()
     r["year"] = r["available"].dt.year
     r = r[(r["year"] >= 2011) & (r["available"] <= events["date"].max() - pd.Timedelta(days=731))].copy()
     sl = split_like(r["share_growth"])
@@ -405,7 +438,7 @@ def blowup_study(rec: pd.DataFrame, companies: pd.DataFrame, events: pd.DataFram
     r["trap"] = r[flags_b].fillna(0).sum(axis=1)
     fv = r["public_float"]
     debt = r["lt_debt"].fillna(0) + r["st_debt"].fillna(0)
-    ratios = pd.DataFrame({"ebit_ev": _safe_div(r["op_income"], (fv + debt - r["cash"].fillna(0)).where(
+    ratios = pd.DataFrame({"ebit_ev": _safe_div(r["ebit"], (fv + debt - r["cash"].fillna(0)).where(
         lambda v: v > 0)), "fcf_p": _safe_div(r["cfo"] - r["capex"].fillna(0), fv),
         "e_p": _safe_div(r["net_income"], fv), "b_m": _safe_div(r["equity"], fv)}, index=r.index)
     rk = ratios.groupby(r["year"]).rank(pct=True)

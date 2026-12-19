@@ -22,7 +22,7 @@ CSV: `value_strategies.csv`(기간별 지표), `value_navs.csv`(월별 누적), 
 `qts/universe.py`의 100종목은 2026년에 고른, 대부분 승자인 종목입니다.
 - 그중에서 "싼 종목"을 고르면 사후확증 편향이 그대로 들어옵니다. 망해서 사라진 싼 종목은 처음부터 목록에 없기 때문입니다.
 - 앞선 연구([STACKING](../stacking/STACKING.md))에서도 2015년 이후 상장 종목을 빼자 edge가 대부분 사라졌습니다.
-- 종목별 시점 기준 재무제표(SEC EDGAR XBRL)는 SEC 규정상 연락처(이메일)를 넣은 User-Agent가 필요합니다. 이 PC에는 `SEC_USER_AGENT`가 설정돼 있지 않습니다.
+- 종목별 시점 기준 재무제표(SEC EDGAR XBRL)는 SEC 규정상 연락처(이메일)를 넣은 User-Agent가 필요합니다. 이 연구를 쓸 때는 설정돼 있지 않았고, 이후 종목 단위 검증은 [VALUE_STOCKS.md](VALUE_STOCKS.md)에서 했습니다.
 
 그래서 Kenneth French 데이터 라이브러리를 썼습니다.
 - NYSE/AMEX/NASDAQ 전 종목(CRSP, 상장폐지 수익률 포함)을 장부가/시가(B/M), 이익수익률(E/P), 현금흐름수익률(CF/P), 규모, 영업수익성, 과거 수익률로 나눈 포트폴리오의 월별 수익률입니다.
@@ -90,5 +90,6 @@ CSV: `value_strategies.csv`(기간별 지표), `value_navs.csv`(월별 누적), 
    같은 위험이라면 시장 1.5배(예: SSO 일부)와 기대 수익이 비슷했습니다. 레버리지 ETF의 변동성 손실은 [LEVERAGED_FUNDS](../LEVERAGED_FUNDS.md)를 참고하세요.
 3. **가치를 쓴다면:** 가치 하나보다 수익성·모멘텀과 섞는 것이 모든 기간에서 낙폭과 부진 기간을 줄였습니다.
    - 투자 가능한 근사: AVUV(수익성 있는 소형 가치) + MTUM(모멘텀) 혼합. 2013년 이후 VBR+MTUM은 SPY보다 수익률이 연 1.3%p 낮았지만 낙폭은 절반이었습니다.
-4. **종목 단위 백테스트:** 시점 기준 재무제표(SEC EDGAR XBRL)로 넓은 유니버스에서 해야 의미가 있습니다. SEC 연락처 설정(`SEC_USER_AGENT`)이 필요합니다.
+4. **종목 단위 백테스트:** SEC 시점 기준 재무제표로 했습니다 → [VALUE_STOCKS.md](VALUE_STOCKS.md).
+   경고 신호로 파산 위험은 크게 줄였지만, 2012–2026년에 시장을 이긴 저평가 종목 전략은 없었습니다.
    이 저장소의 100종목 안에서 고르는 방식은 사후확증 편향 때문에 결과를 믿기 어렵습니다.
