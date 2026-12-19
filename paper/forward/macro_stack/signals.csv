@@ -1,0 +1,2 @@
+date,w_trend,w_prior,w_ridge,w_pca_ridge,w_knn,w_tsic,w_cluster,score_top,score_bottom,cfnai_ma3,permits_yoy,housing_starts_yoy,claims_yoy,claims_chg13w,sentiment,sentiment_chg6m,oecd_cli,oecd_cli_chg3m,philly_mfg,exports_kr_yoy,exports_asia_yoy
+2026-12-17,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,"SPY +0.00, QQQ +0.00, IWM +0.00, XLK +0.00, XLF +0.00","SPY +0.00, QQQ +0.00, IWM +0.00, XLK +0.00, XLF +0.00",,-0.6178,,,,,,,,,,
