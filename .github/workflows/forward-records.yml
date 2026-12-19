@@ -28,8 +28,16 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # Yesterday's FRED download fills in any series FRED refuses today (it rate-limits cloud runners).
+      - uses: actions/cache@v4
+        with:
+          path: .cache/gmacro/fred_obs.pkl
+          key: gmacro-fred-${{ github.run_id }}
+          restore-keys: gmacro-fred-
       - name: Put-writing signal
         continue-on-error: true   # one record failing must not stop the other
+        env:
+          QTS_FRED_REFRESH: "1"   # refetch FRED; the restored copy is only the fallback
         run: python -m qts.gmacro.forward --dir paper/forward/putwrite_vrp --macro
       - name: Leading-indicator stacker
         continue-on-error: true

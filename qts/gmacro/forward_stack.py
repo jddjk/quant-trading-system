@@ -38,6 +38,8 @@ H = 60
 GROUP = "leading"
 BOOKS = ["leading", "all signals", "risk parity"]
 DEFAULT_DIR = Path.home() / "QTS" / "forward" / "macro_stack"
+MIN_LEAD_COVERAGE = 0.75        # share of the leading signals that must have data at the recorded close
+MIN_ALL_COVERAGE = 0.60         # share of all macro signals
 
 
 # --------------------------------------------------------------------------------------------- today's targets
@@ -62,7 +64,37 @@ def stack_today(md, Z: pd.DataFrame, zmeta: pd.DataFrame, asg: dict) -> tuple[pd
                                              sorted(zip(g.assets, comb[-1]), key=lambda x: x[1])[:5])
     date = g.dates[-1]
     diag.update({f: float(Z.at[date, f]) if pd.notna(Z.at[date, f]) else np.nan for f in lead})
+    diag["cov_leading"] = float(Z.loc[date, lead].notna().mean())
+    diag["cov_all"] = float(Z.loc[date].notna().mean())
     return date, out, diag
+
+
+def quality_problems(diag: dict, date: pd.Timestamp, latest_close: pd.Timestamp | None) -> list[str]:
+    """Reasons not to record today (empty = fine): missing macro data, or prices that stop before the latest close."""
+    out = []
+    if diag.get("cov_leading", 0.0) < MIN_LEAD_COVERAGE:
+        miss = [k for k, v in diag.items() if not k.startswith(("w_", "cov_", "score_")) and pd.isna(v)]
+        out.append(f"only {diag.get('cov_leading', 0):.0%} of the leading signals have data (missing: {', '.join(miss)})")
+    if diag.get("cov_all", 0.0) < MIN_ALL_COVERAGE:
+        out.append(f"only {diag.get('cov_all', 0):.0%} of all macro signals have data")
+    if latest_close is not None and latest_close > date:
+        out.append(f"asset prices end {date.date()} but the S&P 500 closed {latest_close.date()} (incomplete download)")
+    return out
+
+
+def valid_dates(sig: pd.DataFrame) -> set:
+    """Recorded days whose macro data were complete enough (older rows without a coverage column are judged
+    from their leading-indicator values). Rows written during a data outage stay in the file but are not used."""
+    if sig is None or sig.empty:
+        return set()
+    if "cov_leading" in sig:
+        cov = sig["cov_leading"]
+    else:
+        cov = pd.Series(np.nan, index=sig.index)
+    feats = [c for c in sig.columns if c != "date" and not c.startswith(("w_", "cov_", "score_"))]
+    est = sig[feats].notna().mean(axis=1) if feats else pd.Series(0.0, index=sig.index)
+    cov = cov.fillna(est)
+    return set(pd.to_datetime(sig.loc[cov >= MIN_LEAD_COVERAGE, "date"]))
 
 
 # --------------------------------------------------------------------------------------------- ledger
@@ -151,7 +183,16 @@ def _f(x, f="{:.2f}"):
 
 
 def write_report(out: Path, rec: pd.DataFrame, sig: pd.DataFrame, books: pd.DataFrame, rf: pd.Series,
-                 zmeta: pd.DataFrame | None, dates: pd.DatetimeIndex) -> str:
+                 zmeta: pd.DataFrame | None, dates: pd.DatetimeIndex, excluded: list | None = None,
+                 status: str = "") -> str:
+    excl = ("Excluded (macro data missing when recorded): " + ", ".join(str(d.date()) for d in excluded) + ".\n"
+            if excluded else "")
+    if status:
+        excl = f"Last run: {status}\n\n" + excl
+    if rec.empty:
+        text = ("# Forward record: leading-indicator macro stacker\n\nNo valid record yet. " + excl)
+        (out / "REPORT.md").write_text(text, encoding="utf-8")
+        return text
     last = rec["date"].max()
     first = rec["date"].min()
     assets = [c for c in rec.columns if c not in ("date", "book", "recorded_at")]
@@ -166,6 +207,7 @@ def write_report(out: Path, rec: pd.DataFrame, sig: pd.DataFrame, books: pd.Data
         "job `forward-records`). Hypothesis and method: reports/gmacro/GMACRO.md, section 4.\n",
         f"Recorded since **{first.date()}** ({rec['date'].nunique()} days). Latest close **{last.date()}**. "
         f"Books trade every {H} trading days from the first record; next trade {when}.\n",
+        excl,
         "## Books since the start of the record\n",
         "| book | days | total return | max drawdown | Sharpe | vol |", "|---|---|---|---|---|---|",
     ]
@@ -193,16 +235,22 @@ def write_report(out: Path, rec: pd.DataFrame, sig: pd.DataFrame, books: pd.Data
 
 
 # --------------------------------------------------------------------------------------------- main
-def refresh(out: Path, md, zmeta: pd.DataFrame | None = None) -> pd.DataFrame | None:
+def refresh(out: Path, md, zmeta: pd.DataFrame | None = None, status: str = "") -> pd.DataFrame | None:
     """Rebuild books.csv and REPORT.md from the frozen records and the latest prices."""
     tp, sp = out / "targets.csv", out / "signals.csv"
     if not tp.exists():
         return None
     rec = pd.read_csv(tp, parse_dates=["date"])
     sig = pd.read_csv(sp, parse_dates=["date"]) if sp.exists() else pd.DataFrame()
+    ok = valid_dates(sig)
+    excluded = sorted(set(rec["date"]) - ok)
+    rec, sig = rec[rec["date"].isin(ok)], sig[sig["date"].isin(ok)] if len(sig) else sig
+    if rec.empty:
+        write_report(out, rec, sig, pd.DataFrame(), md.rf, zmeta, md.dates, excluded, status)
+        return None
     books = run_books(rec, md.open_returns(), md.rf)
     books.to_csv(out / "books.csv", date_format="%Y-%m-%d", float_format="%.6f")
-    write_report(out, rec, sig, books, md.rf, zmeta, md.dates)
+    write_report(out, rec, sig, books, md.rf, zmeta, md.dates, excluded, status)
     return books
 
 
@@ -211,7 +259,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dir", default=str(DEFAULT_DIR), help="output folder (default ~/QTS/forward/macro_stack)")
     a = ap.parse_args(argv)
-    from .data import build
+    from .data import build, market
     from .signals import asset_signals, macro_signals
     t0 = time.time()
     out = Path(a.dir)
@@ -219,12 +267,24 @@ def main(argv=None):
     md = build()
     _, Z, zmeta = macro_signals(md)
     date, w, diag = stack_today(md, Z, zmeta, asset_signals(md))
-    added = append_targets(out / "targets.csv", date, w)
-    if added:
-        append_signals(out / "signals.csv", date, diag)
-    refresh(out, md, zmeta)
+    spx = market()["close"]["^SPX"]
+    problems = quality_problems(diag, date, spx.last_valid_index())
+    added = False
+    if not problems:
+        added = append_targets(out / "targets.csv", date, w)
+        if added:
+            append_signals(out / "signals.csv", date, diag)
+    stamp = pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M UTC")
+    status = (f"{stamp}, close {date.date()}: " + ("NOT recorded: " + "; ".join(problems) if problems else
+              f"{'recorded' if added else 'already recorded'} (macro data: leading {diag['cov_leading']:.0%}, "
+              f"all {diag['cov_all']:.0%})"))
+    refresh(out, md, zmeta, status)
+    if problems:
+        print(f"[forward_stack] {date.date()} NOT recorded: " + "; ".join(problems))
+        raise SystemExit(1)                              # visible in the Actions run; tomorrow's run tries again
     top = w["leading"].sort_values(ascending=False).head(5)
-    print(f"[forward_stack] {date.date()} {'recorded' if added else 'already recorded'} in {time.time() - t0:.0f}s; "
+    print(f"[forward_stack] {date.date()} {'recorded' if added else 'already recorded'} in {time.time() - t0:.0f}s "
+          f"(leading data {diag['cov_leading']:.0%}, all {diag['cov_all']:.0%}); "
           f"leading stacker top: " + ", ".join(f"{k} {v:.1%}" for k, v in top.items()))
 
 

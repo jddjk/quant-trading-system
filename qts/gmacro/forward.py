@@ -39,6 +39,7 @@ from .options import bs_greeks, bs_price, har_forecast, putwrite
 TICKERS = {"spx": "^SPX", "vix": "^VIX", "irx": "^IRX", "put_index": "^PUT"}
 IV_MULT, SPREAD, ROLL_DAYS, TENOR_DAYS = 0.90, 0.06, 21, 30
 VRP_MIN = 2.0
+MIN_MACRO_COVERAGE = 0.75                       # share of the prior's signals that must have data
 COLUMNS = ["date", "spx", "vix", "irx", "put_index", "har_forecast", "vrp_forecast", "vrp_prev", "gate_vrp2",
            "macro_prior", "macro_prior_prev", "gate_macro", "backfilled", "recorded_at"]
 BOOKS = {"always": None, "VRP>2": "gate_vrp2", "macro prior not bearish": "gate_macro"}
@@ -77,7 +78,11 @@ def macro_prior_spy() -> pd.Series:
     from .signals import macro_signals
     Z = macro_signals(build())[1]
     rules = [(f, s) for f, s in PRIORS[asset_class("SPY")] + EM_EXTRA.get("SPY", []) if f in Z.columns]
-    return sum(s * Z[f].fillna(0.0) for f, s in rules) / len(rules)
+    prior = sum(s * Z[f].fillna(0.0) for f, s in rules) / len(rules)
+    cover = sum(Z[f].notna().astype(float) for f, _ in rules) / len(rules)
+    if cover.iloc[-1] < MIN_MACRO_COVERAGE:
+        print(f"[forward] macro prior: only {cover.iloc[-1]:.0%} of its signals have data today; not recorded")
+    return prior.where(cover >= MIN_MACRO_COVERAGE)     # missing data must not pass for a neutral signal
 
 
 def compute_signals(mkt: pd.DataFrame, macro: pd.Series | None = None) -> pd.DataFrame:

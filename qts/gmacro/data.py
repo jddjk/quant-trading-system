@@ -35,29 +35,48 @@ def _fresh(p, max_age_h):
     return p.exists() and (time.time() - p.stat().st_mtime) < max_age_h * 3600
 
 
-def _fred_one(sid: str) -> pd.Series | None:
-    for i in range(3):
+FRED_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; qts-research)", "Accept": "text/csv,*/*"}
+
+
+def _fred_one(sid: str, tries: int = 5) -> pd.Series | None:
+    last = None
+    for i in range(tries):
         try:
-            r = requests.get(FRED_URL.format(sid), timeout=60)
+            r = requests.get(FRED_URL.format(sid), headers=FRED_HEADERS, timeout=60)
+            if r.status_code == 429:                         # rate limited: honour Retry-After
+                time.sleep(min(60.0, float(r.headers.get("Retry-After", 5 * (i + 1)))))
+                last = RuntimeError("HTTP 429")
+                continue
             r.raise_for_status()
             s = pd.read_csv(io.StringIO(r.text), index_col=0, parse_dates=True, na_values=".").iloc[:, 0]
             return s.astype(float).dropna().rename(sid)
         except Exception as e:  # noqa: BLE001 - one missing series must not stop the study
             last = e
-            time.sleep(2 * (i + 1))
+            time.sleep(min(30.0, 2.0 * 2 ** i))
     print(f"[gmacro] FRED {sid} unavailable: {last}")
     return None
 
 
 def fred_obs(max_age_h: float = 24.0) -> dict[str, pd.Series]:
-    """FRED series on their observation dates (not yet shifted by the publication lag)."""
+    """FRED series on their observation dates (not yet shifted by the publication lag).
+
+    Fetched a few at a time (QTS_FRED_WORKERS, default 3), with a second, sequential pass for the failures:
+    FRED rate-limits bursts, notably from cloud runners. Series that still fail keep the previous cached copy.
+    QTS_FRED_REFRESH=1 refetches even when the cache is fresh (the cache then serves only as that fallback)."""
     p = CACHE / "fred_obs.pkl"
-    if _fresh(p, max_age_h):
+    if _fresh(p, max_age_h) and not os.environ.get("QTS_FRED_REFRESH"):
         return pd.read_pickle(p)
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(int(os.environ.get("QTS_FRED_WORKERS", "3"))) as ex:
         got = dict(zip(FRED, ex.map(_fred_one, FRED)))
+    retry = [k for k, v in got.items() if v is None or not len(v)]
+    if retry:
+        time.sleep(10)
+        for k in retry:
+            got[k] = _fred_one(k)
     out = {k: v for k, v in got.items() if v is not None and len(v)}
-    if p.exists() and len(out) < len(FRED):            # keep yesterday's copy of anything that failed today
+    missing = [k for k in FRED if k not in out]
+    print(f"[gmacro] FRED: {len(out)}/{len(FRED)} series fetched" + (f"; missing {', '.join(missing)}" if missing else ""))
+    if p.exists() and missing:                          # keep yesterday's copy of anything that failed today
         old = pd.read_pickle(p)
         out = {**{k: v for k, v in old.items() if k not in out}, **out}
     CACHE.mkdir(parents=True, exist_ok=True)

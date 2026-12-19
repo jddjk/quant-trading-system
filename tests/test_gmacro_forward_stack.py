@@ -99,3 +99,22 @@ def test_compare_helpers(tmp_path):
     assert t.loc["a", "bench"] == 0.0 and t.loc["a", "excess"] == pytest.approx(t.loc["a", "ret"])
     assert list(t.index) == ["a", "b"]                     # sorted by return
     assert C.read_forward(tmp_path / "missing") == dict(signals=None, books=None, targets=None, report=None)
+
+
+def test_quality_gate_refuses_missing_macro_data_and_stale_prices():
+    d = pd.Timestamp("2027-01-05")
+    good = dict(cov_leading=1.0, cov_all=0.95, w_trend=0.5, claims_yoy=0.3)
+    assert FS.quality_problems(good, d, d) == []
+    bad = dict(cov_leading=1 / 12, cov_all=0.3, claims_yoy=np.nan, sentiment=np.nan, w_trend=0.0)
+    msgs = FS.quality_problems(bad, d, d)
+    assert len(msgs) == 2 and "claims_yoy" in msgs[0] and "w_trend" not in msgs[0]
+    assert "incomplete download" in FS.quality_problems(good, d, d + pd.Timedelta(days=1))[0]
+
+
+def test_rows_recorded_during_a_data_outage_are_not_used(tmp_path):
+    sig = pd.DataFrame({"date": pd.to_datetime(["2027-01-04", "2027-01-05", "2027-01-06"]),
+                        "w_trend": [0.0, 0.4, 0.4], "score_top": ["", "", ""],
+                        "a": [np.nan, 1.0, 1.0], "b": [np.nan, 0.5, np.nan], "c": [0.2, 0.1, 0.3], "d": [np.nan, 1, 1],
+                        "cov_leading": [np.nan, np.nan, 0.75]})
+    ok = FS.valid_dates(sig)
+    assert ok == {pd.Timestamp("2027-01-05"), pd.Timestamp("2027-01-06")}   # first row: 1 of 4 signals
