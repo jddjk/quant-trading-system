@@ -138,6 +138,12 @@ def main(argv=None):
     g = sub.add_parser("gui", help="open the dashboard in your browser (http://localhost:8501)")
     g.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     g.add_argument("--port", type=int, default=8501)
+    sv = sub.add_parser("service", help="background model runner (hidden, low priority, paper only)")
+    sv.add_argument("--home", default=None, help="data folder (default ~/QTS)")
+    svg = sv.add_mutually_exclusive_group()
+    svg.add_argument("--start", action="store_true")
+    svg.add_argument("--stop", action="store_true")
+    svg.add_argument("--run", action="store_true", help=argparse.SUPPRESS)
     dk = sub.add_parser("app", help="desktop app: dashboard in its own window; --install shortcuts; --autostart")
     dk.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     dk.add_argument("--port", type=int, default=8501)
@@ -182,7 +188,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     import os
     local_paper = a.cmd == "paper" and not os.environ.get("GITHUB_ACTIONS")
-    if a.cmd in ("autopilot", "broker", "gui", "app", "preview", "lookup", "intel", "letf") or local_paper:   # local runs keep their own accounts, separate from the repository's
+    if a.cmd in ("autopilot", "broker", "gui", "app", "service", "preview", "lookup", "intel", "letf") or local_paper:   # local runs keep their own accounts, separate from the repository's
         import os
         from pathlib import Path
         os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))
@@ -247,11 +253,18 @@ def main(argv=None):
         app = Path(__file__).resolve().parent / "gui" / "app.py"
         subprocess.run([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(a.port),
                         "--browser.gatherUsageStats", "false"], cwd=str(Path(__file__).resolve().parent.parent))
+    elif a.cmd == "service":
+        from .service import main as _service
+        _service(["--start"] if a.start else ["--stop"] if a.stop else ["--run"] if a.run else [])
     elif a.cmd == "app":
         from .desktop import main as _desktop
         _desktop(["--port", str(a.port)] + (["--background"] if a.background else []) +
                  (["--install"] if a.install else []) + (["--autostart", a.autostart] if a.autostart else []))
     elif a.cmd == "autopilot":
+        from .service import status as _svc
+        if _svc():
+            sys.exit("The background model runner is already running (Settings tab, or `qts service --stop`); "
+                     "two schedulers would process the same accounts twice.")
         from datetime import date
         from .autopilot import run
         h, m = (int(x) for x in a.at.split(":"))

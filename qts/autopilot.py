@@ -189,13 +189,24 @@ class StreamSupervisor:
             self.proc.terminate()
 
 
+def on_battery() -> bool:
+    """True when a laptop runs on battery (the hourly re-evaluation then waits for the charger)."""
+    try:
+        import psutil
+        b = psutil.sensors_battery()
+        return bool(b is not None and not b.power_plugged)
+    except Exception:
+        return False
+
+
 def refresh_step(strategies: list[str], log, now: datetime | None = None) -> None:
     """Hourly: re-evaluate candidates / targets at live prices (during the US session), and the intel report."""
     from .fees import settings as _s
     cfg = _s()
     cwd = None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent)
     ny = (now or datetime.now(NY)).astimezone(NY)
-    if cfg.get("hourly_refresh", True) and ny.weekday() < 5 and (9, 30) <= (ny.hour, ny.minute) <= (16, 15) and strategies:
+    if cfg.get("hourly_refresh", True) and ny.weekday() < 5 and (9, 30) <= (ny.hour, ny.minute) <= (16, 15) \
+            and strategies and not (cfg.get("skip_on_battery", True) and on_battery()):
         args = ["preview", "--provisional"] + sum((["--strategy", s] for s in strategies), [])
         p = subprocess.run(_cmd(args), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
         log.info("hourly re-evaluation " + ("done" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
@@ -233,7 +244,7 @@ def next_guard(now: datetime, every_min: int = 30) -> datetime:
 
 
 def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), clock=None, sleeper=time.sleep,
-        broker: tuple | None = None, preview: list[str] | None = None):
+        broker: tuple | None = None, preview: list[str] | None = None, awake: bool = True):
     from .config import ROOT
     clock = clock or (lambda: datetime.now(NY))
     (ROOT / "logs").mkdir(parents=True, exist_ok=True)
@@ -250,7 +261,8 @@ def run(until: date, strategies: list[str], at: tuple[int, int] = (16, 45), cloc
     if broker:
         log.info(f"Broker step: {broker[1]} -> {broker[0]} every weekday at {broker[2][0]:02d}:{broker[2][1]:02d} "
                  f"New York (sends orders only while armed: `qts broker arm`)")
-    keep_awake(log)
+    if awake:
+        keep_awake(log)
 
     base = list(strategies)
 

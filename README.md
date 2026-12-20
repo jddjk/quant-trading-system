@@ -23,7 +23,8 @@ account against real market data every US trading day, and publish their own tra
 | **[reports/SUMMARY.md](reports/SUMMARY.md)** | **Interim summary: all strategies in one table + recommendation** |
 | **[docs/TOSS_SETUP.md](docs/TOSS_SETUP.md)** | **Connect a strategy to your Toss Securities account (safety rules, Korean instrument policy)** |
 | **Desktop app** | **`python -m qts app --install` once: "QTS Dashboard" on the desktop and in the Start menu opens the dashboard in its own window. Settings tab: start with Windows, watchlist, default account, chart interval, updates** |
-| Dashboard | `python -m qts gui`: progress, holdings with reasons, ranked candidates, orders; ticker search (TradingView chart, every model's rank, rank among ~1,600 US stocks with reasons, filings); full rankings; all research reports. Tickers link to TradingView and show the full name on hover |
+| Dashboard | `python -m qts gui`: progress, holdings with reasons, ranked candidates, orders; ticker search (TradingView chart, every model's rank, rank among ~1,600 US stocks with reasons, filings); full rankings; all research reports; market / model / sector heatmaps. Tickers link to TradingView and show the full name on hover; the magnifier opens a ticker over the page (no reload). Stocks outside the 100-stock lists get on-demand what-if model scores |
+| Background runner | `python -m qts service --start` (or Settings tab): the autopilot without a window at low priority, paper only: daily paper step, hourly model re-evaluation in the US session, intel, screens; optional start with Windows |
 | **[docs/LOCAL_AUTOPILOT.md](docs/LOCAL_AUTOPILOT.md)** | **Run paper trading automatically on your own computer** |
 | **[reports/V5_AND_DEEP.md](reports/V5_AND_DEEP.md)** | **Plan v5 (made realistic) and the deep-learning strategies** |
 | **[reports/RISK_TIERS.md](reports/RISK_TIERS.md)** | **The three leveraged-ETF risk tiers compared (returns, drawdowns, crises)** |

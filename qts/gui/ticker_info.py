@@ -43,6 +43,28 @@ def model_ranks(t: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def rankings_stamp() -> float:
+    """Latest modification time of the files model_ranks reads (a cache key for the dashboard)."""
+    m = 0.0
+    for d, f in ((ROOT / "previews", "latest.csv"), (PAPER_DIR, "candidates.csv")):
+        if d.exists():
+            for x in d.iterdir():
+                p = x / f
+                if p.exists():
+                    m = max(m, p.stat().st_mtime)
+    return m
+
+
+def extra_ranks(t: str) -> tuple[pd.DataFrame, dict | None]:
+    """On-demand model scores for a stock outside the 100-stock lists (qts.paper.extra_rank), if computed."""
+    from ..paper.extra_rank import cached
+    c = cached(t)
+    if not c:
+        return pd.DataFrame(), None
+    rows = [dict(strategy=s, **v) for s, v in c.get("strategies", {}).items()]
+    return pd.DataFrame(rows), c
+
+
 def full_model_ranking(strategy: str) -> tuple[pd.DataFrame | None, str]:
     """All stocks of one strategy's latest ranking, rank order, with the reasons."""
     from ..paper.lookup import ranking

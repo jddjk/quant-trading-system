@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -134,7 +135,7 @@ def refresh(prices: bool = False, sec: bool = False, out: Path | None = None) ->
 def start_background(prices: bool = True, sec: bool = True, log: Path | None = None) -> subprocess.Popen | None:
     """Start a refresh in its own process (the dashboard and the autopilot do not wait for it)."""
     lock = SD.DATA / "screen.lock"
-    if lock.exists() and (pd.Timestamp.now() - pd.Timestamp(lock.stat().st_mtime, unit="s")).total_seconds() < 4 * 3600:
+    if lock.exists() and time.time() - lock.stat().st_mtime < 4 * 3600:
         return None
     SD.DATA.mkdir(parents=True, exist_ok=True)
     lock.write_text("running")

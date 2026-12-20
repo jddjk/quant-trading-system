@@ -38,7 +38,7 @@ def test_html_table_links_names_and_format(monkeypatch):
                        "why": ["<b>x</b>", "y"]})
     h = TK.html_table(df, {"weight": "{:.1%}"})
     assert 'title="Apple Inc. | open the chart on TradingView"' in h
-    assert "NYSE%3ABRK.B" in h and 'href="?t=BRK-B"' in h
+    assert "NYSE%3ABRK.B" in h and 'data-t="BRK-B"' in h
     assert "5.0%" in h and ">-<" in h                       # formatted, NaN shown as '-'
     assert "&lt;b&gt;x&lt;/b&gt;" in h                      # cell text is escaped
     assert 'data-v="0.05"' in h                             # raw value kept for sorting
@@ -119,3 +119,55 @@ def test_desktop_commands(tmp_path):
     assert DK._q("it's") == "'it''s'"                        # PowerShell single-quote escaping
     p = DK.icon(tmp_path / "x.ico")
     assert p.exists() and p.stat().st_size > 0
+
+
+def test_treemap_areas_and_bounds():
+    import numpy as np
+    from qts.gui import heatmap as HM
+    r = HM.squarify([6, 6, 4, 3, 2, 2, 1], 0, 0, 6, 4)
+    areas = [(x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in r]
+    assert np.allclose(areas, [6, 6, 4, 3, 2, 2, 1])
+    assert all(0 <= x0 <= x1 <= 6 + 1e-9 and 0 <= y0 <= y1 <= 4 + 1e-9 for x0, y0, x1, y1 in r)
+    df = pd.DataFrame(dict(ticker=list("ABCDE"), group=["x", "x", "y", "y", "z"], size=[5, 3, 4, 0, 2],
+                           value=[0.1, -0.1, 0.0, 0.2, 0.05]))
+    t = HM.treemap(df, "group", "size")
+    assert set(t["ticker"]) == {"A", "B", "C", "E"}                  # zero size dropped
+    for _, row in t.iterrows():                                        # each block inside its group frame
+        assert row.gx0 - 1e-9 <= row.x0 <= row.x1 <= row.gx1 + 1e-9
+        assert row.gy0 - 1e-9 <= row.y0 <= row.y1 <= row.gy1 + 1e-9
+    HM.chart(t, "value")                                               # builds an Altair spec
+    h = HM.tv_heatmap("SPX500", "Perf.W", "dark", 600)
+    assert "embed-widget-stock-heatmap.js" in h and '"blockColor": "Perf.W"' in h
+
+
+def test_extra_rank_cache_and_reader(tmp_path, monkeypatch):
+    import json
+    from qts.gui import ticker_info as TI
+    from qts.paper import extra_rank as XR
+    monkeypatch.setattr(XR, "OUT", tmp_path)
+    assert TI.extra_ranks("ZZZ")[1] is None
+    (tmp_path / "ZZZ.json").write_text(json.dumps({"as_of": "2026-12-18", "generated": "2026-12-19T00:00:00+00:00",
+        "strategies": {"v5_deep_100": {"found": True, "rank": 7, "of": 101, "p_top": 0.3, "p_bottom": 0.1,
+                                       "mu": 0.01, "cvar": 0.1, "weight": 0.0, "signals": "x"},
+                       "base_regime_qqq": {"found": False, "why": "no ranking"}}}))
+    X, meta = TI.extra_ranks("zzz")
+    assert meta["as_of"] == "2026-12-18" and len(X) == 2
+    assert int(X.loc[X["strategy"] == "v5_deep_100", "rank"].iloc[0]) == 7
+    assert not XR.running("ZZZ")
+    (tmp_path / "ZZZ.running").write_text("x")
+    assert XR.running("ZZZ")
+
+
+def test_service_status_and_autopilot_detection(tmp_path, monkeypatch):
+    from qts import service as SV
+    monkeypatch.setattr(SV, "LOCK", tmp_path / "service.json")
+    assert SV.status() is None
+    (tmp_path / "service.json").write_text('{"pid": 999999999, "started": "x", "models": []}')
+    assert SV.status() is None                                         # stale lock: process gone
+    assert isinstance(SV.other_autopilots(), list)
+    assert SV.models()                                                 # default list when unset
+
+
+def test_battery_check_never_raises():
+    from qts.autopilot import on_battery
+    assert on_battery() in (True, False)

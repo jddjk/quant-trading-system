@@ -194,6 +194,24 @@ def set_autostart(mode: str) -> str:
     return autostart_status()
 
 
+SERVICE_LNK = "QTS Models (background).lnk"
+
+
+def service_autostart() -> bool:
+    return sys.platform == "win32" and (folders()["startup"] / SERVICE_LNK).exists()
+
+
+def set_service_autostart(on: bool) -> bool:
+    if sys.platform != "win32":
+        raise SystemExit("Autostart is Windows-only for now")
+    p = folders()["startup"] / SERVICE_LNK
+    if on:
+        make_shortcut(p, "-m qts service --start", "QTS background model runner")
+    else:
+        p.unlink(missing_ok=True)
+    return service_autostart()
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="qts app")

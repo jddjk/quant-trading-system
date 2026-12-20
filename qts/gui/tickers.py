@@ -9,13 +9,13 @@
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import io
 import json
 import math
 import re
 import time
-import uuid
 from functools import lru_cache
 from pathlib import Path
 
@@ -155,8 +155,8 @@ def ticker_cell(t: str, link_lookup: bool = True) -> str:
     s = (f'<a class="qtk" href="{html.escape(tv_url(t))}" target="_blank" rel="noopener" title="{tip}">'
          f'{html.escape(t)}</a>')
     if link_lookup:
-        s += (f' <a class="qlk" href="?t={html.escape(t)}" target="_self" title="look up {html.escape(t)} in this '
-              'dashboard">&#128269;</a>')
+        s += (f' <a class="qlk qts-look" href="#" data-t="{html.escape(t)}" title="chart, ranks and reasons for '
+              f'{html.escape(t)} (opens over this page)">&#128269;</a>')
     return s
 
 
@@ -164,9 +164,8 @@ def html_table(df: pd.DataFrame, fmt: dict | None = None, ticker_cols=("ticker",
                filter_box: bool = True, link_lookup: bool = True, wrap_cols=("why", "signals", "reasons", "flags",
                "red flags", "AI summary", "note", "meaning")) -> str:
     """Sortable (click a header), filterable HTML table. Ticker cells link to TradingView with the full name on
-    hover, plus a magnifier that opens the ticker in this dashboard's lookup."""
+    hover, plus a magnifier that opens the ticker in this dashboard (a popup, without reloading the page)."""
     fmt = fmt or {}
-    tid = "q" + uuid.uuid4().hex[:8]
     head = "".join(f'<th data-c="{i}">{html.escape(str(c))}</th>' for i, c in enumerate(df.columns))
     body = []
     for row in df.itertuples(index=False):
@@ -186,6 +185,7 @@ def html_table(df: pd.DataFrame, fmt: dict | None = None, ticker_cols=("ticker",
                 txt = html.escape(txt)
             cells.append(f"<td{cls}{sv}>{txt}</td>")
         body.append("<tr>" + "".join(cells) + "</tr>")
+    tid = "q" + hashlib.md5((head + "".join(body) + str(height)).encode()).hexdigest()[:10]  # same table, same html
     filt = (f'<input class="qf" id="{tid}f" placeholder="filter rows (ticker, name, reason...)">'
             if filter_box else "")
     return f"""
