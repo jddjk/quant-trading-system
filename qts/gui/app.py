@@ -30,7 +30,7 @@ def _fresh_modules():
               qts.research.stock_screen, qts.service, qts.desktop, qts.fees):
         try:
             mt = Path(m.__file__).stat().st_mtime
-            if getattr(m, "_qts_mtime", mt) != mt:
+            if getattr(m, "_qts_mtime", None) != mt:     # unknown (loaded before this check existed) or changed
                 importlib.reload(m)
             m._qts_mtime = mt
         except Exception:
