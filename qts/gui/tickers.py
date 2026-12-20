@@ -101,6 +101,26 @@ def name_of(t: str) -> str:
     return names().get(str(t).upper(), "")
 
 
+def resolve(text: str, names_map: dict | None = None) -> str:
+    """What the user typed -> a ticker: an exact ticker wins, else the company whose name starts with the text
+    (shortest name first, so 'nvidia' -> NVDA, 'apple' -> AAPL), else the text itself as a ticker."""
+    q = str(text or "").strip().lstrip("/").strip()
+    if not q:
+        return ""
+    nm = names_map if names_map is not None else names()
+    up = q.upper().replace(".", "-") if q.upper() not in nm else q.upper()
+    if up in nm:
+        return up
+    low = q.lower()
+    hits = [(len(n), t) for t, n in nm.items() if n and n.lower().startswith(low)]
+    if not hits:
+        words = [(len(n), t) for t, n in nm.items() if n and f" {low}" in f" {n.lower()}"]
+        hits = words
+    if hits:
+        return sorted(hits)[0][1]
+    return q.upper() if re.fullmatch(r"\^?[A-Za-z0-9][A-Za-z0-9.\-=]{0,9}", q) else ""   # unknown, ticker-like
+
+
 def tv_symbol(t: str) -> str:
     t = str(t).upper().strip()
     if t in INDEX_TV:

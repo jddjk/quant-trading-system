@@ -80,6 +80,18 @@ def backtests() -> pd.DataFrame:
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
+def best_strategy(candidates: list[str], fallback: str = "v7_adaptive_fee") -> str:
+    """The candidate with the best backtest Sharpe AFTER the 0.25% Toss commission (reports/STRATEGY_MENU.md)."""
+    a = REPO / "reports" / "all_strategies_after_fees.csv"
+    if a.exists():
+        t = pd.read_csv(a, index_col=0)
+        t.index = [MIX_ALIASES.get(n, n) for n in t.index]
+        t = t[t.index.isin(candidates)].sort_values("sharpe", ascending=False)
+        if len(t):
+            return str(t.index[0])
+    return fallback if fallback in candidates else (candidates[0] if candidates else fallback)
+
+
 def paper_record(name: str, paper_dirs: list[Path] | None = None) -> dict:
     for d in paper_dirs or [PAPER_DIR, REPO / "paper"]:
         p = d / name / "ledger.csv"

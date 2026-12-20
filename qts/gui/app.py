@@ -18,6 +18,26 @@ from qts.brokers.policy import POLICIES
 from qts.config import PAPER_DIR, ROOT
 from qts.gui import ticker_info as TI
 from qts.gui import tickers as TK
+
+
+def _fresh_modules():
+    """Reload dashboard helper modules whose file changed since this server loaded them (after git pull or an
+    update the server keeps running; without this, new code in app.py meets old helper modules)."""
+    import importlib
+    import qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank, qts.research.stock_screen, \
+        qts.service, qts.desktop, qts.fees
+    for m in (TK, TI, qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank,
+              qts.research.stock_screen, qts.service, qts.desktop, qts.fees):
+        try:
+            mt = Path(m.__file__).stat().st_mtime
+            if getattr(m, "_qts_mtime", mt) != mt:
+                importlib.reload(m)
+            m._qts_mtime = mt
+        except Exception:
+            pass
+
+
+_fresh_modules()
 from qts.universe import TICKER_THEME
 
 st.set_page_config(page_title="QTS dashboard", layout="wide")
@@ -269,55 +289,62 @@ def ticker_panel(t: str, acct_name: str, key: str):
 # ----------------------------------------------------------------------------- sidebar
 st.sidebar.title("QTS")
 _names = name_map()
-TAB_CHART = "Chart & ticker"
-TABS = [TAB_CHART, "My real account", "Candidates & targets", "Heatmaps", "Leveraged ETF screener", "Market intel",
+TABS = ["My real account", "Candidates & targets", "Heatmaps", "Leveraged ETF screener", "Market intel",
         "Ticker lookup & rankings", "Simulation overview", "Holdings & reasons", "Orders & trades",
         "Compare accounts", "Forward research", "Research results", "Models", "Settings"]
+from qts.fees import save_settings as _save_cfg, settings as _side_cfg
+
+if "open_t" not in st.session_state:                  # ticker tabs survive a restart (saved in settings.json)
+    _c0 = _side_cfg()
+    st.session_state["open_t"] = [str(x) for x in (_c0.get("open_tickers") or []) if TK.resolve(str(x), {}) == x][:12]
+    st.session_state["act_t"] = _c0.get("active_ticker") if _c0.get("active_ticker") in st.session_state["open_t"] \
+        else (st.session_state["open_t"][0] if st.session_state["open_t"] else None)
+    st.session_state["show_t"] = bool(_c0.get("show_ticker_panel", True))
+
+
+def _save_tabs():
+    _save_cfg(open_tickers=st.session_state["open_t"], active_ticker=st.session_state.get("act_t"),
+              show_ticker_panel=st.session_state.get("show_t", True))
+
+
+def _open_ticker(t: str | None):
+    """Open (or switch to) a ticker tab at the top of the page; works from any callback."""
+    t = (t or "").strip().upper()
+    if not t:
+        return
+    o = [x for x in st.session_state["open_t"] if x != t]
+    st.session_state["open_t"] = (o + [t])[-12:]
+    st.session_state["act_t"] = t
+    st.session_state["_act_prev"] = t
+    st.session_state["show_t"] = True
+    _save_tabs()
+
+
 _old_t = st.query_params.get("t")                     # old ?t=XYZ links still work
 if _old_t and st.session_state.get("_qp_seen") != _old_t:
     st.session_state["_qp_seen"] = _old_t
-    st.session_state["_goto"] = _old_t.strip().upper()
-
-
-def _remember(t: str):
-    r = [x for x in st.session_state.get("recent", []) if x != t]
-    st.session_state["recent"] = ([t] + r)[:12]
-
-
-_goto = st.session_state.pop("_goto", None)           # set by the popup's "open in tab" and the watchlist
+    _open_ticker(_old_t)
+_goto = st.session_state.pop("_goto", None)           # set by the popup's "open as a tab"
 if _goto:
-    st.session_state["search"] = _goto
-    st.session_state["tab"] = TAB_CHART
-    _remember(_goto)
+    _open_ticker(_goto)
 
 
-def _go_chart():
-    t = st.session_state.get("search")
-    if t:
-        st.session_state["search"] = t.strip().upper()
-        st.session_state["tab"] = TAB_CHART
-        _remember(st.session_state["search"])
+def _on_search():
+    q = st.session_state.get("search")
+    t = TK.resolve(q, _names)
+    if q and not t:
+        st.session_state["_nomatch"] = q
+    _open_ticker(t)
+    st.session_state["search"] = None                  # empty again for the next search, like a search engine
 
 
-_opts = sorted(set(_names) | ({st.session_state["search"]} if st.session_state.get("search") else set()))
-st.sidebar.selectbox("Search a ticker or company", _opts, index=None, key="search", accept_new_options=True,
-                     on_change=_go_chart, placeholder="e.g. NVDA or nvidia",
-                     format_func=lambda x: f"{x} · {_names.get(x, '')}" if _names.get(x) else x,
-                     help="Opens the Chart & ticker tab: chart, model ranks, all-stock screen rank with its "
-                     "reasons, filings and news. The magnifier next to a ticker in any table opens the same "
-                     "panel over the page, without leaving the tab.")
-from qts.fees import settings as _side_cfg
 _watch = list(_side_cfg().get("watchlist") or [])
 if _watch:
     def _pick_watch():
-        v = st.session_state.get("wl-pick")
-        if v:
-            st.session_state["search"] = v
-            st.session_state["tab"] = TAB_CHART
-            _remember(v)
+        _open_ticker(st.session_state.get("wl-pick"))
         st.session_state["wl-pick"] = None
     st.sidebar.pills("Watchlist", _watch, key="wl-pick", on_change=_pick_watch,
-                     help="Click to open; add or remove with the star button in a ticker's panel.")
+                     help="Click to open it as a tab at the top; add or remove with the star in a ticker's panel.")
 with st.sidebar.expander("Connections"):
     from qts.config import user_env as _ue
     for _lbl, _ok, _how in (
@@ -331,9 +358,16 @@ accs = accounts()
 if not accs:
     st.warning(f"No paper accounts in {PAPER_DIR}. Start the autopilot (docs/LOCAL_AUTOPILOT.md) and come back.")
     st.stop()
-_pref = _side_cfg().get("dashboard_account") or "v5_deep_100"
-default = accs.index(_pref) if _pref in accs else (accs.index("v5_deep_100") if "v5_deep_100" in accs else 0)
-acct = st.sidebar.selectbox("Strategy account", accs, index=default)
+from qts.gui.models import best_strategy as _best
+_pref = _side_cfg().get("dashboard_account")
+if _pref not in accs:
+    _pref = _best(accs)
+if st.session_state.get("acct-sel") not in accs:
+    st.session_state["acct-sel"] = _pref
+acct = st.sidebar.selectbox("Strategy account", accs, key="acct-sel",
+                            on_change=lambda: _save_cfg(dashboard_account=st.session_state["acct-sel"]),
+                            help=f"Remembered for next time. Default: {_best(accs)}, the best backtest Sharpe after "
+                                 "the 0.25% Toss commission (reports/STRATEGY_MENU.md).")
 A = PAPER_DIR / acct
 state = json.loads((A / "state.json").read_text())
 ledger = csv(A / "ledger.csv", parse_dates=["date"])
@@ -364,6 +398,15 @@ export default function(component) {
   window.__qtsPick = component.setTriggerValue;
   if (window.__qtsPickBound) return;
   window.__qtsPickBound = true;
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var el = document.activeElement, tag = el ? el.tagName : '';
+    var box = document.querySelector('.st-key-search input');
+    if (box && el === box) { if (!box.value) e.preventDefault(); return; }   // already there: don't type '/'
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
+    if (!box) return;
+    e.preventDefault(); box.focus(); box.click();
+  }, true);
   document.addEventListener('click', function(e) {
     var a = e.target && e.target.closest ? e.target.closest('a.qts-look') : null;
     if (!a) return;
@@ -373,19 +416,19 @@ export default function(component) {
 }
 """
 @st.cache_resource
-def _picker():
+def _picker(js: str):                                 # js as the argument: new code, new registration
     import streamlit.components.v2 as _cv2
-    return _cv2.component("qts_ticker_picker", js=_PICK_JS, isolate_styles=False)
+    return _cv2.component("qts_ticker_picker", js=js, isolate_styles=False)
 
 
 with st.sidebar:
-    _pick = _picker()(key="qts-picker", on_pick_change=lambda: None)
+    _pick = _picker(_PICK_JS)(key="qts-picker", on_pick_change=lambda: None)
 
 
 @st.dialog("Ticker", width="large")
 def ticker_popup(t: str):
     ticker_panel(t, acct, "pop")
-    if st.button("Keep it open in the Chart & ticker tab", key="pop-tab"):
+    if st.button("Open as a tab at the top of the page", key="pop-tab"):
         st.session_state["_goto"] = t
         st.rerun()
 
@@ -394,30 +437,67 @@ _picked = getattr(_pick, "pick", None)
 if _picked:
     _pt = str(_picked).split("|")[0].strip().upper()
     if _pt:
-        _remember(_pt)
         ticker_popup(_pt)
 
-_def_tab = _side_cfg().get("start_tab") or "My real account"
-(tab_chart, tab_real, tab_cand, tab_heat, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all,
- tab_fwd, tab_res, tab_models, tab_set) = st.tabs(TABS, key="tab", bind="query-params",
-                                                   default=_def_tab if _def_tab in TABS else "My real account")
-
-# ----------------------------------------------------------------------------- chart & ticker
-with tab_chart:
-    if tab_chart.open:
-        _rc = st.session_state.get("recent", [])
-        if _rc:
-            def _pick_recent():
-                v = st.session_state.get("recent-pick")
-                if v:
-                    st.session_state["search"] = v
-                st.session_state["recent-pick"] = None
-            st.pills("Recent", _rc, key="recent-pick", on_change=_pick_recent)
-        if st.session_state.get("search"):
-            ticker_panel(st.session_state["search"], acct, "top")
+# ----------------------------------------------------------------------------- search bar + ticker tabs
+_opts = sorted(_names)
+st.selectbox("Search", _opts, index=None, key="search", accept_new_options=True, on_change=_on_search,
+             label_visibility="collapsed", placeholder="Search a ticker or company (press / )",
+             format_func=lambda x: f"{x} · {_names.get(x, '')}" if _names.get(x) else x)
+if st.session_state.get("_nomatch"):
+    st.toast(f"No ticker or company matches '{st.session_state.pop('_nomatch')}'")
+if st.session_state["open_t"]:
+    def _on_act():
+        v = st.session_state.get("act_t")
+        if v is None:                                   # clicking the active tab again: keep it, toggle the panel
+            st.session_state["act_t"] = st.session_state.get("_act_prev")
+            st.session_state["show_t"] = not st.session_state.get("show_t", True)
         else:
-            st.info("Search a ticker or company in the sidebar, or pick one from the watchlist. The magnifier next to "
-                    "a ticker in any table opens it over the page; 'Keep it open' brings it here.")
+            st.session_state["_act_prev"] = v
+            st.session_state["show_t"] = True
+        _save_tabs()
+
+    def _close(t):
+        o = st.session_state["open_t"]
+        i = o.index(t) if t in o else 0
+        st.session_state["open_t"] = [x for x in o if x != t]
+        rest = st.session_state["open_t"]
+        st.session_state["act_t"] = rest[min(i, len(rest) - 1)] if rest else None
+        st.session_state["_act_prev"] = st.session_state["act_t"]
+        _save_tabs()
+
+    def _close_all():
+        st.session_state["open_t"], st.session_state["act_t"] = [], None
+        _save_tabs()
+
+    def _toggle():
+        st.session_state["show_t"] = not st.session_state.get("show_t", True)
+        _save_tabs()
+
+    if st.session_state.get("act_t") not in st.session_state["open_t"]:
+        st.session_state["act_t"] = st.session_state["open_t"][-1]
+    st.session_state.setdefault("_act_prev", st.session_state["act_t"])
+    _tb1, _tb2, _tb3, _tb4 = st.columns([7, 1, 1, 1], vertical_alignment="center", gap="small")
+    _tb1.segmented_control("Open tickers", st.session_state["open_t"], key="act_t", on_change=_on_act,
+                           label_visibility="collapsed",
+                           format_func=lambda x: f"{x} · {_names.get(x, '')[:18]}" if _names.get(x) else x)
+    _a = st.session_state["act_t"]
+    _shown = st.session_state.get("show_t", True)
+    _tb2.button("Hide" if _shown else "Show", key="tk-toggle", on_click=_toggle, width="stretch",
+                icon=":material/expand_less:" if _shown else ":material/expand_more:",
+                help="Collapse or expand the chart panel (clicking the selected ticker does the same)")
+    _tb3.button("Close", key="tk-close", on_click=_close, args=(_a,), width="stretch", icon=":material/close:",
+                help=f"Close the {_a} tab")
+    _tb4.button("All", key="tk-closeall", on_click=_close_all, width="stretch", icon=":material/clear_all:",
+                help="Close all ticker tabs")
+    if st.session_state.get("show_t", True) and _a:
+        with st.container(border=True):
+            ticker_panel(_a, acct, "top")
+
+_def_tab = _side_cfg().get("start_tab") or "My real account"
+(tab_real, tab_cand, tab_heat, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all,
+ tab_fwd, tab_res, tab_models, tab_set) = st.tabs(TABS, key="tab", bind="query-params",
+                                                  default=_def_tab if _def_tab in TABS else "My real account")
 
 # ----------------------------------------------------------------------------- heatmaps
 with tab_heat:
@@ -617,8 +697,10 @@ with tab_look:
         st.caption(f"Strategy: **{acct}** (change it in the sidebar). The model ranks stocks against each other for the "
                    "next 20 trading days and rebalances weekly; it has no target prices.")
         st.subheader("Look up a ticker")
-        st.caption("Same as the search box in the sidebar (which also finds companies by name).")
-        tk = st.text_input("Ticker", "", key="look-t", placeholder="e.g. NVDA").strip().upper()
+        st.caption("Opens the ticker as a tab at the top of the page, like the search bar (which also finds "
+                   "companies by name; press / to jump to it).")
+        tk = st.text_input("Ticker", "", key="look-t", placeholder="e.g. NVDA",
+                           on_change=lambda: _open_ticker(TK.resolve(st.session_state.get("look-t"), _names))).strip().upper()
         if tk:
             r = lookup(tk, acct)
             if r["found"]:
@@ -640,7 +722,7 @@ with tab_look:
                     st.write("; ".join(extra))
                 st.caption(f"Source: {r['source']}. 'vs average stock' means relative to the other stocks in the list, "
                            "not an absolute price forecast.")
-            ticker_panel(tk, acct, "look")
+            st.caption(f"{tk}'s chart and every model's rank are open at the top of the page.")
 
         st.subheader("Full rankings")
         S_all = screen_now()
@@ -1532,14 +1614,13 @@ with tab_set:
 
         st.subheader("Preferences")
         p1, p2, p3 = st.columns(3)
-        acc_pref = p1.selectbox("Default strategy account", accs, index=accs.index(acct), key="set-acct",
-                                help="Shown when the dashboard opens")
+        p1.caption(f"Strategy account: the sidebar choice is remembered (now {acct}).")
         ivs = {"D": "daily", "W": "weekly", "60": "1 hour", "15": "15 minutes"}
         iv = p2.selectbox("Chart interval", list(ivs), format_func=ivs.get, key="set-iv",
                           index=list(ivs).index(cfg2.get("chart_interval", "D")) if cfg2.get("chart_interval", "D") in ivs else 0)
         wl_txt = p3.text_input("Watchlist (comma-separated)", ", ".join(cfg2.get("watchlist") or []), key="set-wl")
-        start_tab = p1.selectbox("Tab shown when the dashboard opens", TABS[1:], key="set-tab",
-                                 index=TABS[1:].index(cfg2.get("start_tab")) if cfg2.get("start_tab") in TABS[1:] else 0)
+        start_tab = p1.selectbox("Tab shown when the dashboard opens", TABS, key="set-tab",
+                                 index=TABS.index(cfg2.get("start_tab")) if cfg2.get("start_tab") in TABS else 0)
         q1, q2, q3 = st.columns(3)
         hr = q1.toggle("Hourly re-evaluation in the US session", bool(cfg2.get("hourly_refresh", True)), key="set-hr")
         it_on = q2.toggle("Hourly market-intel report", bool(cfg2.get("intel_enabled")), key="set-intel")
@@ -1552,7 +1633,7 @@ with tab_set:
                             index=ai_models.index(cfg2.get("intel_ai_model")) if cfg2.get("intel_ai_model") in ai_models else 0,
                             help="Haiku is about 40x cheaper than Opus, less thorough")
         if st.button("Save preferences", key="set-save2", type="primary"):
-            _sv2(dashboard_account=acc_pref, start_tab=start_tab, chart_interval=iv, hourly_refresh=hr, intel_enabled=it_on,
+            _sv2(start_tab=start_tab, chart_interval=iv, hourly_refresh=hr, intel_enabled=it_on,
                  stock_screen_monthly=scr, intel_ai_max=int(ai_max), intel_ai_model=ai_m,
                  watchlist=[t.strip().upper() for t in wl_txt.split(",") if t.strip()])
             st.success("saved (the autopilot picks it up within a minute)")

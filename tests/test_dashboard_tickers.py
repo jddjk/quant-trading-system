@@ -171,3 +171,23 @@ def test_service_status_and_autopilot_detection(tmp_path, monkeypatch):
 def test_battery_check_never_raises():
     from qts.autopilot import on_battery
     assert on_battery() in (True, False)
+
+
+def test_search_resolves_names_and_rejects_junk():
+    from qts.gui import tickers as TK
+    nm = {"NVDA": "NVIDIA Corporation", "AAPL": "Apple Inc.", "APLE": "Apple Hospitality REIT, Inc.",
+          "SM": "SM Energy Company", "BRK-B": "Berkshire Hathaway Inc."}
+    assert TK.resolve("nvidia", nm) == "NVDA"
+    assert TK.resolve("apple", nm) == "AAPL"                  # shortest matching name first
+    assert TK.resolve("/sm energy", nm) == "SM"
+    assert TK.resolve("brk.b", nm) == "BRK-B"
+    assert TK.resolve("hathaway", nm) == "BRK-B"              # word inside the name
+    assert TK.resolve("zzzz", nm) == "ZZZZ"                   # unknown but ticker-like: kept
+    assert TK.resolve("foo bar baz", nm) == "" and TK.resolve("", nm) == ""
+
+
+def test_best_strategy_after_fees():
+    from qts.gui.models import best_strategy
+    assert best_strategy(["v5_deep_100", "v7_adaptive_fee", "v5_deep_ens_100"]) == "v7_adaptive_fee"
+    assert best_strategy(["v5_deep_100", "v5_deep_ens_100"]) == "v5_deep_ens_100"
+    assert best_strategy([]) == "v7_adaptive_fee"
