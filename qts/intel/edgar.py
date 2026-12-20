@@ -27,7 +27,8 @@ class SecSetupError(RuntimeError):
 
 
 def UA() -> str:
-    ua = os.environ.get("SEC_USER_AGENT", "").strip()
+    from ..config import user_env
+    ua = user_env("SEC_USER_AGENT")
     if "@" not in ua:
         raise SecSetupError('SEC requires a contact in the User-Agent. Set it once: setx SEC_USER_AGENT '
                             '"Your Name your@email.com" (then open a new window). See docs/INTEL.md.')

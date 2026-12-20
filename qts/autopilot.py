@@ -201,11 +201,26 @@ def refresh_step(strategies: list[str], log, now: datetime | None = None) -> Non
         log.info("hourly re-evaluation " + ("done" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
         p = subprocess.run(_cmd(["letf"]), capture_output=True, text=True, env=os.environ.copy(), cwd=cwd)
         log.info("leveraged-ETF screen " + ("updated" if p.returncode == 0 else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+    if cfg.get("stock_screen_monthly", True):
+        screen_step(log)
     if cfg.get("intel_enabled"):
         p = subprocess.run(_cmd(["intel", "--hours", "1"]), capture_output=True, text=True, env=os.environ.copy(),
                            cwd=cwd)
         log.info("intel report " + ((p.stdout.strip().splitlines() or ["done"])[-1] if p.returncode == 0
                                     else f"failed: {(p.stdout + p.stderr)[-200:]}"))
+
+
+def screen_step(log) -> None:
+    """Once a month (after the month closes): refresh the all-US stock screen in the background. Only on PCs that
+    already have the stock data (python -m qts.research.stock_data prices / sec)."""
+    try:
+        from .research import stock_screen as SS
+        if (SS.SD.DATA / "prices").exists() and SS.stale():
+            p = SS.start_background(prices=True, sec=True)
+            if p is not None:
+                log.info(f"stock screen: monthly refresh started in the background (log {SS.SD.DATA / 'screen_refresh.log'})")
+    except Exception as e:                                   # never stop the autopilot for the screen
+        log.info(f"stock screen refresh not started: {e}")
 
 
 def next_hour(now: datetime) -> datetime:

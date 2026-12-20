@@ -510,6 +510,23 @@ def latest_picks(x: pd.DataFrame, names: pd.Series, n: int = 25) -> pd.DataFrame
                          "e_p": p["e_p"], "f_score": p["f_score"], "flags": p["trap"]})
 
 
+SCREEN_COLS = ["month", "date", "ticker", "cik", "close", "mcap", "dv", "end", "available", "revenue", "ebit",
+               "net_income", "ebit_ev", "fcf_p", "e_p", "b_m", "value", "value_rank", "quality", "f_score", "z2",
+               "int_cover", "accrual", "share_growth_adj", "mom", "trap", "n_flags"] + FLAGS   # mscore: the flag
+
+
+def screen_snapshot(x: pd.DataFrame, companies: pd.DataFrame, names: pd.Series) -> pd.DataFrame:
+    """Latest month of the panel with the numbers behind each rank (read by the dashboard's stock screen)."""
+    last = x[x["month"] == x["month"].max()]
+    s = last[[c for c in SCREEN_COLS if c in last]].copy()
+    s["month"] = s["month"].astype(str)
+    s["sic"] = companies["sic"].reindex(s["cik"]).to_numpy()
+    s["company"] = names.reindex(s["cik"]).to_numpy()
+    for c in FLAGS:
+        s[c] = s[c].astype(float)
+    return s.reset_index(drop=True)
+
+
 def report(res: pd.DataFrame, flags: pd.DataFrame, blow: pd.DataFrame, byflag: pd.DataFrame,
            picks: pd.DataFrame, info: dict) -> str:
     keep = ["strategy", "cagr", "gross_cagr", "spy_cagr", "vol", "sharpe", "mdd", "vs_bench", "t_vs_bench",
@@ -572,6 +589,7 @@ def main(argv=None):
     (out / "VALUE_STOCKS_RESULTS.md").write_text(report(res, flags, blow, byflag, picks, info), encoding="utf-8")
     x[["month", "ticker", "cik", "mcap", "value", "trap", "quality", "fwd", "fwd12"] + FLAGS].to_parquet(
         SD.DATA / "panel.parquet")
+    screen_snapshot(x, companies, names).to_parquet(SD.DATA / "screen.parquet")
     print(f"[value_stocks] wrote {out}", flush=True)
     return res
 

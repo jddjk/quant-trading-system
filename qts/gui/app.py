@@ -6,13 +6,18 @@ choice and the hold list. Orders themselves are only sent by the autopilot / `qt
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from qts.brokers.policy import POLICIES
 from qts.config import PAPER_DIR, ROOT
+from qts.gui import ticker_info as TI
+from qts.gui import tickers as TK
 from qts.universe import TICKER_THEME
 
 st.set_page_config(page_title="QTS dashboard", layout="wide")
@@ -74,13 +79,162 @@ def pct(x):
     return "" if x is None or pd.isna(x) else f"{x * 100:+.2f}%"
 
 
+def table(df: pd.DataFrame | None, fmt: dict | None = None, height: int = 520, **kw):
+    """Sortable, filterable table; tickers link to TradingView and show the full name on hover."""
+    if df is None or not len(df):
+        st.caption("no rows")
+        return
+    st.html(TK.html_table(df, fmt, height=height, **kw), unsafe_allow_javascript=True)
+
+
+@st.cache_data(ttl=6 * 3600)
+def name_map() -> dict:
+    return TK.names()
+
+
+@st.cache_data(ttl=3600)
+def stock_screen(mtime: float):
+    from qts.research import stock_screen as SS
+    return SS.load()
+
+
+def screen_now():
+    from qts.research import stock_screen as SS
+    return stock_screen(SS.SCREEN.stat().st_mtime) if SS.SCREEN.exists() else None
+
+
+def ui_theme() -> str:
+    try:
+        return st.context.theme.type or "dark"
+    except Exception:
+        return "dark"
+
+
+SCREEN_FMT = {"mcap $B": "{:,.1f}", "close": "{:,.2f}", "EBIT/EV": "{:.1%}", "FCF yield": "{:.1%}",
+              "E/P": "{:.1%}", "B/M": "{:.2f}", "value pct": "{:.0%}", "quality pct": "{:.0%}",
+              "momentum pct": "{:.0%}", "F-score": "{:.0f}", "Z''": "{:.1f}", "12-1m return": "{:+.0%}",
+              "warning signs": "{:.0f}"}
+
+
+def screen_view(s: pd.DataFrame) -> pd.DataFrame:
+    v = s.assign(**{"mcap $B": s["mcap"] / 1e9})
+    return v[["rank", "ticker", "company", "sector", "verdict", "mcap $B", "close", "ebit_ev", "fcf_p", "e_p", "b_m",
+              "value_pct", "quality_pct", "momentum_pct", "f_score", "z2", "mom", "trap", "warning_signs",
+              "reasons"]].rename(columns={
+        "ebit_ev": "EBIT/EV", "fcf_p": "FCF yield", "e_p": "E/P", "b_m": "B/M", "value_pct": "value pct",
+        "quality_pct": "quality pct", "momentum_pct": "momentum pct", "f_score": "F-score", "z2": "Z''",
+        "mom": "12-1m return", "trap": "warning signs", "warning_signs": "which"})
+
+
+def ticker_panel(t: str, acct_name: str, key: str):
+    """Chart, ranks and reasons for one ticker from every source the dashboard has."""
+    t = t.strip().upper()
+    nm = name_map().get(t, "")
+    S = screen_now()
+    sr = TI.screen_row(t, S)
+    links = [f"[TradingView chart]({TK.tv_url(t)})", f"[Yahoo Finance]({TK.yahoo_url(t)})"]
+    if sr.get("found") and pd.notna(sr.get("cik")):
+        links.append(f"[SEC filings]({TK.sec_url(sr['cik'])})")
+    st.markdown(f"### {t}" + (f" · {nm}" if nm else "") + "  \n" + " · ".join(links))
+    from qts.fees import save_settings as _svw, settings as _sw
+    wl = list(_sw().get("watchlist") or [])
+    if t in wl:
+        if st.button(f"★ Remove {t} from watchlist", key=f"wl-rm-{key}"):
+            _svw(watchlist=[x for x in wl if x != t])
+            st.rerun()
+    elif st.button(f"☆ Add {t} to watchlist", key=f"wl-add-{key}"):
+        _svw(watchlist=wl + [t])
+        st.rerun()
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        from qts.fees import settings as _sc
+        components.html(TK.tv_widget(t, ui_theme(), 520, _sc().get("chart_interval", "D")), height=530)
+    with c2:
+        st.markdown("**Model rank** (each strategy ranks its ~100 stocks; 1 = most attractive for the next 20 days)")
+        mr = TI.model_ranks(t)
+        mr = mr.dropna(subset=["rank"]) if "rank" in mr else mr
+        if len(mr):
+            mr = mr.assign(rank=mr["rank"].map(lambda r: f"{r:.0f}") + " / " + mr["of"].map(lambda o: f"{o:.0f}"))
+            st.dataframe(mr[["strategy", "rank", "p_top", "mu", "weight", "verdict"]].style.format(
+                {"p_top": "{:.0%}", "mu": "{:+.2%}", "weight": "{:.1%}"}, na_rep="-"), hide_index=True,
+                width="stretch", column_config={"p_top": "P(top 20%)", "mu": "E[20d vs avg]",
+                                                "weight": "would hold"})
+            r0 = mr[mr["strategy"] == acct_name]
+            why = (r0 if len(r0) else mr).iloc[0]["why"]
+            if why:
+                st.caption(f"Why ({(r0 if len(r0) else mr).iloc[0]['strategy']}): {why}")
+        else:
+            st.caption("Not in the models' 100-stock lists (qts/universe.py), so they never buy it.")
+        st.markdown("**All-US stock screen** (value + warning signs; reports/value/VALUE_STOCKS.md)")
+        if sr.get("found"):
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Cheapness rank", f"#{sr['rank']:,.0f}", help=f"of {sr['of']:,.0f} stocks; 1 = cheapest by "
+                      "EBIT/EV, FCF yield, earnings yield and book/market")
+            m2.metric("Warning signs", f"{sr['trap']:.0f} of 8", help="0-1 = clean; 3+ = value-trap risk")
+            m3.metric("Quality pct", f"{sr['quality_pct']:.0%}")
+            st.write(f"**{sr['verdict']}** · rank {sr['rank']:,.0f} of {sr['of']:,.0f} · {sr['sector']} · market cap ${sr['mcap'] / 1e9:,.1f}B · "
+                     f"data {sr['month']} (10-K period {pd.Timestamp(sr['end']).date()})")
+            st.caption(sr["reasons"])
+        else:
+            st.caption(sr["why"])
+        lr = TI.letf_row(t)
+        if lr:
+            st.markdown(f"**Leveraged-ETF screener**: rank {lr['rank']} / {lr['of']} · {lr['leverage']}x "
+                        f"{lr['name']} · trend {lr['trend']} ({lr['trend_age_days']} days) · 1-month expectation "
+                        f"{lr['exp_1m']:+.1%}, P(up) {lr['p_up_1m']:.0%}" + (" · on the shortlist" if lr.get(
+                            "shortlist") else ""))
+        pos = TI.positions(t)
+        if len(pos):
+            st.markdown("**Held in paper accounts:** " + ", ".join(f"{a} ({s:.4g} sh)" for a, s in
+                                                                    zip(pos["account"], pos["shares"])))
+    F, news = TI.intel(t)
+    if len(F) or news:
+        st.markdown("**Market intel** (latest hourly report)")
+        if news:
+            st.write(f"News score {news['score']:+.2f} from {news['n']} articles"
+                     + (f" - \"{news['headline']}\"" if news.get("headline") else ""))
+        if len(F):
+            table(F[[c for c in ("form", "meaning", "tone", "status", "risk_score", "url") if c in F]], height=220,
+                  filter_box=False)
+
+
 # ----------------------------------------------------------------------------- sidebar
 st.sidebar.title("QTS")
+_names = name_map()
+_qp = st.query_params.get("t")
+if _qp and st.session_state.get("_qp_seen") != _qp:
+    st.session_state["search"] = _qp.strip().upper()
+    st.session_state["_qp_seen"] = _qp
+_opts = sorted(set(_names) | ({st.session_state["search"]} if st.session_state.get("search") else set()))
+st.sidebar.selectbox("Search a ticker or company", _opts, index=None, key="search", accept_new_options=True,
+                     placeholder="e.g. NVDA or nvidia", format_func=lambda x: f"{x} · {_names.get(x, '')}"
+                     if _names.get(x) else x, help="Chart, model ranks, all-stock screen rank with its reasons, "
+                     "filings and news. Also: click the magnifier next to any ticker in a table.")
+from qts.fees import settings as _side_cfg
+_watch = list(_side_cfg().get("watchlist") or [])
+if _watch:
+    def _pick_watch():
+        v = st.session_state.get("wl-pick")
+        if v:
+            st.session_state["search"] = v
+        st.session_state["wl-pick"] = None
+    st.sidebar.pills("Watchlist", _watch, key="wl-pick", on_change=_pick_watch,
+                     help="Click to open; add or remove with the star button in a ticker's panel.")
+with st.sidebar.expander("Connections"):
+    from qts.config import user_env as _ue
+    for _lbl, _ok, _how in (
+            ("SEC contact (market intel, stock screen)", "@" in _ue("SEC_USER_AGENT"), "setx SEC_USER_AGENT"),
+            ("Claude API key (AI filing summaries)", bool(_ue("ANTHROPIC_API_KEY")), "setx ANTHROPIC_API_KEY"),
+            ("Alpaca key (real-time news)", bool(_ue("APCA_API_KEY_ID")), "docs/TOSS_SETUP.md"),
+            ("Toss API key (real account)", bool(_ue("TOSS_CLIENT_ID")), "docs/TOSS_SETUP.md")):
+        st.write(("✅ " if _ok else "⚪ ") + _lbl + ("" if _ok else f"  \n`{_how}`"))
+    st.caption("Values are never shown. TradingView charts need no account.")
 accs = accounts()
 if not accs:
     st.warning(f"No paper accounts in {PAPER_DIR}. Start the autopilot (docs/LOCAL_AUTOPILOT.md) and come back.")
     st.stop()
-default = accs.index("v5_deep_100") if "v5_deep_100" in accs else 0
+_pref = _side_cfg().get("dashboard_account") or "v5_deep_100"
+default = accs.index(_pref) if _pref in accs else (accs.index("v5_deep_100") if "v5_deep_100" in accs else 0)
 acct = st.sidebar.selectbox("Strategy account", accs, index=default)
 A = PAPER_DIR / acct
 state = json.loads((A / "state.json").read_text())
@@ -106,9 +260,19 @@ else:
         ks.write_text("set from dashboard")
         st.rerun()
 
-tab_real, tab_cand, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all, tab_fwd = st.tabs(
-    ["My real account", "Candidates & targets", "Leveraged ETF screener", "Market intel", "Ticker lookup & what-if",
-     "Simulation overview", "Holdings & reasons", "Orders & trades", "Compare accounts", "Forward research"])
+if st.session_state.get("search"):
+    with st.container(border=True):
+        ticker_panel(st.session_state["search"], acct, "top")
+        if st.button("Close", key="search-close"):
+            st.session_state.pop("search", None)
+            st.query_params.clear()
+            st.rerun()
+
+(tab_real, tab_cand, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all, tab_fwd,
+ tab_res, tab_models, tab_set) = st.tabs(
+    ["My real account", "Candidates & targets", "Leveraged ETF screener", "Market intel", "Ticker lookup & rankings",
+     "Simulation overview", "Holdings & reasons", "Orders & trades", "Compare accounts", "Forward research",
+     "Research results", "Models", "Settings"])
 
 # ----------------------------------------------------------------------------- leveraged ETF screener
 with tab_letf:
@@ -144,11 +308,10 @@ with tab_letf:
         cols = ["rank", "shortlist", "ticker", "leverage", "wrapper", "name", "price", "trend", "trend_age_days",
                 "index_vs_200d", "exp_1m", "p_up_1m", "target_bear", "target_base", "target_bull", "days_base",
                 "days_bull", "trend_alive_1m", "trend_alive_3m", "trend_flip_price", "note"]
-        st.dataframe(V[[c for c in cols if c in V]].style.format({
+        table(V[[c for c in cols if c in V]], {
             "price": "{:,.2f}", "index_vs_200d": "{:+.1%}", "exp_1m": "{:+.1%}", "p_up_1m": "{:.0%}",
             "target_bear": "{:,.2f}", "target_base": "{:,.2f}", "target_bull": "{:,.2f}", "trend_alive_1m": "{:.0%}",
-            "trend_alive_3m": "{:.0%}", "trend_flip_price": "{:,.2f}"}, na_rep="-"),
-            width="stretch", hide_index=True, height=650)
+            "trend_alive_3m": "{:.0%}", "trend_flip_price": "{:,.2f}"}, height=650)
         st.caption("bull / base: the price if the index makes a strong (75th percentile) / typical (median) further "
                    "move in its trend direction before the trend ends, reached in about days_bull / days_base "
                    "trading days (these are PEAKS of past trends, i.e. optimistic). bear: the price if the trend "
@@ -213,17 +376,14 @@ with tab_intel:
             G["AI summary"] = G.get("ai", pd.Series(index=G.index, dtype=object)).map(
                 lambda a: f"[{a['sentiment']}] {a['summary']}" if isinstance(a, dict) else "")
             st.write(f"{len(G)} of {len(F)} new filings")
-            st.dataframe(G.sort_values(["materiality", "risk_score"], ascending=False)[
+            table(G.sort_values(["materiality", "risk_score"], ascending=False)[
                 ["ticker", "company", "sector", "class", "mcap $B", "risk_score", "status", "form", "meaning", "tone",
-                 "red flags", "AI summary", "url"]], width="stretch", hide_index=True, height=600,
-                column_config={"url": st.column_config.LinkColumn("filing"),
-                               "mcap $B": st.column_config.NumberColumn(format="%.1f")})
+                 "red flags", "AI summary", "url"]], {"mcap $B": "{:,.1f}"}, height=600)
         news = {k: v for k, v in (R.get("news") or {}).items() if not k.startswith("_")}
         if news:
             st.markdown("**News on your holdings and candidates**")
-            st.dataframe(pd.DataFrame([dict(ticker=k, score=v["score"], articles=v["n"], headline=v.get("headline"))
-                                       for k, v in news.items()]).sort_values("score"), hide_index=True,
-                         width="stretch")
+            table(pd.DataFrame([dict(ticker=k, score=v["score"], articles=v["n"], headline=v.get("headline"))
+                                for k, v in news.items()]).sort_values("score"), {"score": "{:+.2f}"}, height=360)
         reps = sorted((ROOT / "intel").glob("*/*.md"))[-48:]
         if reps:
             pick = st.selectbox("Past reports", [str(p.relative_to(ROOT / "intel")) for p in reversed(reps)],
@@ -237,22 +397,19 @@ with tab_look:
     st.caption(f"Strategy: **{acct}** (change it in the sidebar). The model ranks stocks against each other for the "
                "next 20 trading days and rebalances weekly; it has no target prices.")
     st.subheader("Look up a ticker")
+    st.caption("Same as the search box in the sidebar (which also finds companies by name).")
     tk = st.text_input("Ticker", "", key="look-t", placeholder="e.g. NVDA").strip().upper()
     if tk:
         r = lookup(tk, acct)
-        if not r["found"]:
-            st.warning(f"{tk}: {r['why']}")
-        else:
+        if r["found"]:
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Rank", f"{r['rank']} / {r['of']}")
+            c1.metric(f"Rank in {acct}", f"{r['rank']} / {r['of']}")
             c2.metric("P(top 20%)", f"{r['p_top']:.0%}", f"P(bottom 20%) {r['p_bottom']:.0%}", delta_color="off")
             c3.metric("Expected 20-day vs average stock", f"{r['mu']:+.2%}")
             if r["low"] is not None:
                 c4.metric("Likely range (~80%)", f"{r['low']:+.1%} .. {r['high']:+.1%}")
             st.write(f"**{r['verdict']}** - {r['lean']}. Theme: {r['theme'] or '-'}. Bad-case loss (CVaR 20%): "
                      f"{r['cvar']:.1%}.")
-            if r["signals"]:
-                st.write(f"Why: {r['signals']}")
             extra = []
             if "flow" in r:
                 extra.append(f"sector flow {float(r['flow']):+.2f}")
@@ -263,6 +420,51 @@ with tab_look:
                 st.write("; ".join(extra))
             st.caption(f"Source: {r['source']}. 'vs average stock' means relative to the other stocks in the list, "
                        "not an absolute price forecast.")
+        ticker_panel(tk, acct, "look")
+
+    st.subheader("Full rankings")
+    S_all = screen_now()
+    src_opts = [f"Model ranking: {acct} (all of its stocks)"] + (
+        [f"All US stocks: value screen ({len(S_all):,} stocks)"] if S_all is not None else [])
+    rsrc = st.radio("Ranking", src_opts, key="rank-src", horizontal=True)
+    if rsrc.startswith("Model"):
+        FR, fsrc = TI.full_model_ranking(acct)
+        if FR is None:
+            st.info(fsrc)
+        else:
+            st.caption(f"{len(FR)} stocks, {fsrc}. The model only scores the 100 stocks in qts/universe.py; for "
+                       "other stocks use the all-US screen. why = model inputs that stand out for that stock.")
+            table(FR, {"weight": "{:.1%}", "p_top": "{:.0%}", "p_bottom": "{:.0%}", "mu": "{:+.2%}",
+                       "cvar": "{:.1%}", "price": "{:,.2f}", "target_20d": "{:,.2f}"}, height=640)
+    else:
+        st.caption(f"Data {S_all['month'].iloc[0]} month end. Every US-listed non-financial stock with price >= $5 and "
+                   "market cap >= $300M, ranked by cheapness (1 = cheapest: mean percentile of EBIT/EV, FCF yield, "
+                   "earnings yield, book/market). warning signs = how many of 8 value-trap signs are on "
+                   "(0-1 clean, 3+ risky). In the 2012-2026 study cheap stocks did NOT beat SPY, but the warning "
+                   "signs flagged 5-18x more blow-ups (reports/value/VALUE_STOCKS.md). A screen, not advice.")
+        f1, f2, f3, f4 = st.columns(4)
+        secs = f1.multiselect("Sector", sorted(x for x in S_all["sector"].unique() if x), key="scr-sec")
+        vd = f2.multiselect("Verdict", ["cheap, clean", "cheap, 2 warning signs", "middle", "expensive"],
+                            key="scr-vd", help="value-trap risk rows match any verdict filter below")
+        mx = f3.slider("Max warning signs", 0, 8, 8, key="scr-mx")
+        mc = f4.number_input("Min market cap ($B)", 0.0, 5000.0, 0.0, 1.0, key="scr-mc")
+        V = S_all
+        if secs:
+            V = V[V["sector"].isin(secs)]
+        if vd:
+            V = V[V["verdict"].map(lambda s: any(s.startswith(x) for x in vd))]
+        V = V[(V["trap"] <= mx) & (V["mcap"] >= mc * 1e9)]
+        st.write(f"{len(V):,} of {len(S_all):,} stocks (rank stays the rank among all {len(S_all):,})")
+        table(screen_view(V), SCREEN_FMT, height=700)
+        from qts.research import stock_screen as SS
+        lock = (SS.SD.DATA / "screen.lock").exists()
+        if st.button("Refresh with new prices and SEC data (about an hour, runs in the background)",
+                     key="scr-refresh", disabled=lock):
+            p_ = SS.start_background(prices=True, sec=True)
+            st.success("started; the table updates when it finishes" if p_ else "a refresh is already running")
+        if lock:
+            st.caption(f"A refresh is running (log: {SS.SD.DATA / 'screen_refresh.log'}).")
+        st.caption("The autopilot refreshes this screen once a month by itself.")
     st.subheader("What if the account had more (or less) money?")
     st.caption("The model's weights don't depend on account size, so more money means the same stocks in the same "
                "proportions, just more shares (and less rounding).")
@@ -332,11 +534,10 @@ with tab_real:
                 show = rows[["symbol", "name", "quantity", "avg_price", "last_price", "value", "pnl", "pnl_pct"] +
                             [c for c in ("pnl_after_fees", "pnl_after_fees_pct") if c in rows] +
                             ["weight", "target_weight", "plan"]]
-                st.dataframe(show.style.format({"quantity": "{:.6g}", "avg_price": "{:,.2f}", "last_price": "{:,.2f}",
-                                                "value": "${:,.2f}", "pnl": "${:,.2f}", "pnl_pct": "{:+.1%}",
-                                                "pnl_after_fees": "${:,.2f}", "pnl_after_fees_pct": "{:+.1%}",
-                                                "weight": "{:.1%}", "target_weight": "{:.1%}"}, na_rep="-"),
-                             width="stretch", hide_index=True)
+                table(show, {"quantity": "{:.6g}", "avg_price": "{:,.2f}", "last_price": "{:,.2f}",
+                             "value": "${:,.2f}", "pnl": "${:,.2f}", "pnl_pct": "{:+.1%}",
+                             "pnl_after_fees": "${:,.2f}", "pnl_after_fees_pct": "{:+.1%}",
+                             "weight": "{:.1%}", "target_weight": "{:.1%}"}, height=420, filter_box=False)
                 st.caption("plan = what the next run would do (approximate; `qts broker plan` shows the exact orders).")
         except Exception as e:
             st.error(f"Could not read the account: {e}")
@@ -436,11 +637,11 @@ with tab_real:
                 if len(rows):
                     cols = ["symbol", "qty", "last", "value", "pnl_today", "pnl_today_pct", "pnl_vs_avg_pct",
                             "sigma_live", "sigma_20d", "exp_1d", "var95_1d", "es95_1d", "reward_risk"]
-                    st.dataframe(rows[[c for c in cols if c in rows]].style.format({
+                    table(rows[[c for c in cols if c in rows]], {
                         "last": "{:,.2f}", "value": "${:,.0f}", "pnl_today": "${:,.0f}", "pnl_today_pct": "{:+.1%}",
                         "pnl_vs_avg_pct": "{:+.1%}", "sigma_live": "{:.0%}", "sigma_20d": "{:.0%}",
                         "exp_1d": "${:,.2f}", "var95_1d": "${:,.0f}", "es95_1d": "${:,.0f}",
-                        "reward_risk": "{:+.3f}"}, na_rep="-"), width="stretch", hide_index=True)
+                        "reward_risk": "{:+.3f}"}, height=420, filter_box=False)
                 if S.get("breaker"):
                     st.error(f"Catastrophe breaker: {S['breaker']}")
                 st.caption("Expected returns are historical averages for the model's current state, not forecasts "
@@ -648,10 +849,11 @@ with tab_hold:
             h["rank"] = pd.to_numeric(h["rank"], errors="coerce")
             h = h.rename(columns={"p_top": "P(top 20%)", "mu": "E[20d excess]", "cvar": "CVaR 20%",
                                   "signals": "why (model inputs that stand out)"})
-        st.dataframe(h.sort_values("weight", ascending=False).style.format({
-            "price": "{:,.2f}", "value $": "{:,.0f}", "weight": "{:.1%}", "P&L since buy": "{:+.1%}",
-            "P(top 20%)": "{:.0%}", "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "avg_buy_price": "{:,.2f}",
-            "rank": "{:.0f}", "shares": "{:.4f}"}, na_rep="-"), width="stretch", height=600)
+        h = h.sort_values("weight", ascending=False).rename_axis("ticker").reset_index()
+        h.insert(1, "name", h["ticker"].map(lambda x: _names.get(x, "")))
+        table(h, {"price": "{:,.2f}", "value $": "{:,.0f}", "weight": "{:.1%}", "P&L since buy": "{:+.1%}",
+                  "P(top 20%)": "{:.0%}", "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "avg_buy_price": "{:,.2f}",
+                  "rank": "{:.0f}", "shares": "{:.4f}"}, height=600)
         st.caption("P(top 20%) = model probability that the stock lands in the best two deciles over the next 20 "
                    "trading days; E[20d excess] = expected return relative to the average stock; CVaR = expected loss "
                    "in the worst 20% of outcomes. Reasons refer to the last decision.")
@@ -698,13 +900,11 @@ with tab_cand:
                                                "would_hold_weight": "would hold", "signals": "why",
                                                "flow": "sector flow", "news": "news", "news_n": "articles",
                                                "news_headline": "strongest headline"})
-        st.dataframe(show.style.format({"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}",
-                                        "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "would hold": "{:.1%}",
-                                        "sector flow": "{:+.2f}", "news": "{:+.2f}", "price": "{:,.2f}",
-                                        "live price": "{:,.2f}", "entry (limit)": "{:,.2f}", "target 20d": "{:,.2f}",
-                                        "to target": "{:+.1%}", "good case": "{:,.2f}", "bad case": "{:,.2f}"},
-                                       na_rep="-"),
-                     width="stretch", height=600, hide_index=True)
+        table(show, {"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}",
+                     "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "would hold": "{:.1%}",
+                     "sector flow": "{:+.2f}", "news": "{:+.2f}", "price": "{:,.2f}",
+                     "live price": "{:,.2f}", "entry (limit)": "{:,.2f}", "target 20d": "{:,.2f}",
+                     "to target": "{:+.1%}", "good case": "{:,.2f}", "bad case": "{:,.2f}"}, height=600)
         st.caption("entry (limit) = the limit price the system would place (0.2% above the last price). target 20d = "
                    "price x (1 + model's expected 20-day return). good / bad case = roughly the best 10% / worst 20% "
                    "outcomes. to target = remaining move from the live price.")
@@ -712,14 +912,12 @@ with tab_cand:
         if tp.exists():
             st.markdown("**What the strategy would hold now** (with exit / re-entry levels for trend-followed ETFs)")
             T = pd.read_csv(tp)
-            st.dataframe(T.style.format({"weight": "{:.1%}", "price": "{:,.2f}", "exit_level": "{:,.2f}"}, na_rep="-"),
-                         width="stretch", hide_index=True)
+            table(T, {"weight": "{:.1%}", "price": "{:,.2f}", "exit_level": "{:,.2f}"}, height=360, filter_box=False)
         if ep.exists():
             st.markdown("**Leveraged ETF themes**: held when above the 200-day average with positive momentum")
             E_ = pd.read_csv(ep)
-            st.dataframe(E_.style.format({"price": "{:,.2f}", "ma200": "{:,.2f}", "vs_ma200": "{:+.1%}",
-                                          "momentum": "{:+.1%}", "weight": "{:.1%}"}), width="stretch",
-                         hide_index=True)
+            table(E_, {"price": "{:,.2f}", "ma200": "{:,.2f}", "vs_ma200": "{:+.1%}", "momentum": "{:+.1%}",
+                       "weight": "{:.1%}"}, height=360, filter_box=False)
         if ov:
             st.caption("sector flow: money concentrating in the stock's group with outperformance (+) or heavy selling "
                        "(-), -1..+1. news: headline sentiment of the last 7 days, -1..+1 (live only, not backtested). "
@@ -748,10 +946,9 @@ with tab_cand:
             "p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)", "mu": "E[20d excess]", "cvar": "CVaR 20%",
             "G": "upside/downside", "alpha": "score", "target_weight": "target weight", "signals": "why"})
         st.caption(f"Decision of {c['decision_date'].iloc[0]}: {len(c)} candidates ranked by the model's score")
-        st.dataframe(show.style.format({"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}", "E[20d excess]": "{:+.2%}",
-                                        "CVaR 20%": "{:.2%}", "upside/downside": "{:.2f}", "score": "{:+.4f}",
-                                        "target weight": "{:.1%}"}),
-                     width="stretch", height=700, hide_index=True)
+        table(show, {"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}", "E[20d excess]": "{:+.2%}",
+                     "CVaR 20%": "{:.2%}", "upside/downside": "{:.2f}", "score": "{:+.4f}",
+                     "target weight": "{:.1%}"}, height=700)
         st.caption("The optimizer does not simply take the top ranks: it balances the score against volatility, "
                    "tail risk (CVaR), correlation with other holdings, trading costs and the 5-10% per-stock cap.")
 
@@ -759,7 +956,7 @@ with tab_cand:
 with tab_orders:
     st.subheader("Simulated trades")
     if trades is not None and len(trades):
-        st.dataframe(trades.iloc[::-1], width="stretch", height=300)
+        table(trades.iloc[::-1], {"price": "{:,.2f}"}, height=300)
     else:
         st.write("none yet")
     for p in sorted(STATE_DIR.glob(f"*__{acct}__last_plan.json")) if STATE_DIR.exists() else []:
@@ -920,3 +1117,185 @@ with tab_fwd:
             if ms["report"]:
                 with st.expander("Full record report"):
                     st.markdown(ms["report"])
+
+# ----------------------------------------------------------------------------- research results
+with tab_res:
+    from qts.gui import research as RS
+    st.caption("Every research report: published ones in the repository's reports/ folder (git pull to update) and "
+               "local runs in ~/QTS/research. New studies appear here automatically. Tables with tickers link to "
+               "TradingView; hover a ticker for its full name. Live forward records are in the Forward research tab.")
+    rroots = RS.roots()
+    rr = rroots[st.radio("Reports from", list(rroots), key="res-root", horizontal=True)]
+    cat = RS.catalog(rr)
+    if cat.empty:
+        st.info("No reports here yet.")
+    else:
+        topics = ["All"] + sorted(cat["topic"].unique())
+        tsel = st.selectbox("Topic", topics, key="res-topic")
+        cv = cat if tsel == "All" else cat[cat["topic"] == tsel]
+        st.dataframe(cv, hide_index=True, width="stretch", height=min(420, 38 + 35 * len(cv)),
+                     column_config={"updated": st.column_config.DatetimeColumn(format="YYYY-MM-DD HH:mm"),
+                                    "tables": st.column_config.NumberColumn("CSV tables beside it")})
+        pick = st.selectbox("Open report", list(cv["file"]), key="res-pick",
+                            format_func=lambda f: f"{cv.set_index('file').loc[f, 'title']}  ({f})")
+        md = rr / pick
+        with st.container(border=True):
+            for kind, val in RS.pieces(md):
+                if kind == "img":
+                    st.image(val)
+                else:
+                    st.markdown(val)
+        tabs_ = RS.tables(md)
+        if tabs_:
+            st.markdown("**Tables beside this report**")
+            tpick = st.selectbox("Table", [p.name for p in tabs_], key="res-csv")
+            T_ = pd.read_csv(md.parent / tpick)
+            if len(T_) > 3000:
+                st.caption(f"{len(T_):,} rows; showing the first 3,000.")
+                T_ = T_.head(3000)
+            table(T_, height=520)
+
+# ----------------------------------------------------------------------------- models
+with tab_models:
+    from qts.gui import models as MD
+
+    @st.cache_data(ttl=3600)
+    def _model_catalog():
+        return MD.catalog()
+    M_ = _model_catalog()
+    st.caption("Every registered strategy (model). Backtest numbers are from the published reports (walk-forward, "
+               "2016-2026); paper = the simulated account on this PC since it started. Past results do not "
+               "promise future ones. A strategy name is permanent: changing one means registering a new name.")
+    f1, f2, f3 = st.columns([2, 1, 1])
+    fams = f1.multiselect("Family", list(dict.fromkeys(M_["family"])), key="mdl-fam")
+    nolev = f2.checkbox("No leverage only", key="mdl-nolev")
+    feeonly = f3.checkbox("Fee-aware only", key="mdl-fee")
+    V_ = M_
+    if fams:
+        V_ = V_[V_["family"].isin(fams)]
+    if nolev:
+        V_ = V_[~V_["leveraged"]]
+    if feeonly:
+        V_ = V_[V_["fee_aware"]]
+    cols = ["strategy", "family", "leveraged", "fee_aware", "bt_cagr", "bt_sharpe", "bt_mdd", "paper_since",
+            "paper_return", "description"]
+    st.dataframe(V_[[c for c in cols if c in V_]], hide_index=True, width="stretch", height=420,
+                 column_config={"bt_cagr": st.column_config.NumberColumn("backtest CAGR", format="percent"),
+                                "bt_sharpe": st.column_config.NumberColumn("Sharpe", format="%.2f"),
+                                "bt_mdd": st.column_config.NumberColumn("max drawdown", format="percent"),
+                                "paper_return": st.column_config.NumberColumn("paper return", format="percent"),
+                                "description": st.column_config.TextColumn("what it does", width="large")})
+    pick = st.selectbox("Details", list(V_["strategy"]), key="mdl-pick",
+                        index=list(V_["strategy"]).index(acct) if acct in list(V_["strategy"]) else 0)
+    if pick:
+        r = M_.set_index("strategy").loc[pick]
+        with st.container(border=True):
+            st.markdown(f"### {pick}  \n**{r['family']}**: {r['family_idea']}")
+            st.write(r["description"])
+            b1, b2, b3, b4 = st.columns(4)
+            b1.metric("Backtest CAGR", "-" if pd.isna(r.get("bt_cagr")) else f"{r['bt_cagr']:.1%}")
+            b2.metric("Sharpe", "-" if pd.isna(r.get("bt_sharpe")) else f"{r['bt_sharpe']:.2f}")
+            b3.metric("Max drawdown", "-" if pd.isna(r.get("bt_mdd")) else f"{r['bt_mdd']:.0%}")
+            b4.metric("Paper since start", "-" if pd.isna(r.get("paper_return")) else f"{r['paper_return']:+.1%}",
+                      None if pd.isna(r.get("paper_since")) else f"since {r['paper_since']}", delta_color="off")
+            st.caption(("Uses 2x/3x ETFs or margin: needs the account policy kr_retail_leveraged_index (Korean "
+                        "leveraged-ETF course and deposit). " if r["leveraged"] else "No leverage. ")
+                       + ("Toss's 0.25% commission is in its decisions. " if r["fee_aware"] else
+                          "Fees are deducted afterwards, not in its decisions. ")
+                       + (f"Backtest source: {r['bt_source']}. " if pd.notna(r.get("bt_source")) else "")
+                       + (f"Report: {r['report']}" if r["report"] else ""))
+            rp = MD.REPO / str(r["report"]) if r["report"] else None
+            if rp is not None and rp.exists():
+                with st.expander(f"Open {r['report']}"):
+                    from qts.gui import research as RS
+                    for kind, val in RS.pieces(rp):
+                        st.image(val) if kind == "img" else st.markdown(val)
+
+# ----------------------------------------------------------------------------- settings
+with tab_set:
+    from qts import desktop as DK
+    from qts.fees import save_settings as _sv2, settings as _st2
+    cfg2 = _st2()
+    st.subheader("App")
+    win = sys.platform == "win32"
+    a1, a2 = st.columns(2)
+    with a1:
+        st.markdown("**Start with Windows**")
+        @st.cache_data(ttl=60)
+        def _auto_status():
+            try:
+                return DK.autostart_status() if win else "off"
+            except Exception:
+                return "off"
+        cur = _auto_status()
+        modes = {"off": "Don't start", "window": "Open the QTS window when I sign in",
+                 "background": "Start in the background (open it later from the shortcut)"}
+        mode = st.radio("When I sign in to Windows", list(modes), index=list(modes).index(cur),
+                        format_func=modes.get, key="set-auto", disabled=not win)
+        if win and mode != cur and st.button("Apply", key="set-auto-go"):
+            st.success(f"Start with Windows: {modes[DK.set_autostart(mode)]}")
+            _auto_status.clear()
+        if not win:
+            st.caption("Windows only for now.")
+    with a2:
+        st.markdown("**Shortcuts**")
+        st.caption("Adds 'QTS Dashboard' to the desktop and the Start menu. It opens this dashboard in its own "
+                   "window (Edge app mode) and starts the server if needed.")
+        if st.button("Create desktop and Start-menu shortcuts", key="set-sc", disabled=not win):
+            made = DK.install()
+            st.success("created: " + ", ".join(str(p) for p in made) if made else "nothing created")
+        if st.button("Open the data folder", key="set-open"):
+            try:
+                os.startfile(str(DK.HOME)) if win else st.code(str(DK.HOME))
+            except Exception as e:
+                st.error(str(e))
+        if st.button("Check for updates (git pull)", key="set-pull",
+                     help="Fetches the latest code and the GitHub bot's paper accounts. Restart QTS afterwards."):
+            import subprocess
+            r_ = subprocess.run(["git", "pull", "--ff-only"], cwd=str(DK.REPO), capture_output=True, text=True)
+            (st.success if r_.returncode == 0 else st.error)((r_.stdout + r_.stderr)[-800:] or "done")
+        if st.button("Quit QTS (stop the dashboard server)", key="set-quit", type="secondary"):
+            st.warning("Stopping. Close this window; the shortcut starts it again.")
+            import threading
+            threading.Timer(1.0, lambda: os._exit(0)).start()
+
+    st.subheader("Preferences")
+    p1, p2, p3 = st.columns(3)
+    acc_pref = p1.selectbox("Default strategy account", accs, index=accs.index(acct), key="set-acct",
+                            help="Shown when the dashboard opens")
+    ivs = {"D": "daily", "W": "weekly", "60": "1 hour", "15": "15 minutes"}
+    iv = p2.selectbox("Chart interval", list(ivs), format_func=ivs.get, key="set-iv",
+                      index=list(ivs).index(cfg2.get("chart_interval", "D")) if cfg2.get("chart_interval", "D") in ivs else 0)
+    wl_txt = p3.text_input("Watchlist (comma-separated)", ", ".join(cfg2.get("watchlist") or []), key="set-wl")
+    q1, q2, q3 = st.columns(3)
+    hr = q1.toggle("Hourly re-evaluation in the US session", bool(cfg2.get("hourly_refresh", True)), key="set-hr")
+    it_on = q2.toggle("Hourly market-intel report", bool(cfg2.get("intel_enabled")), key="set-intel")
+    scr = q3.toggle("Monthly all-stock screen refresh", bool(cfg2.get("stock_screen_monthly", True)), key="set-scr")
+    r1, r2 = st.columns(2)
+    ai_max = r1.number_input("AI filing summaries per report (max)", 0, 100, int(cfg2.get("intel_ai_max", 15)),
+                             key="set-aimax")
+    ai_models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+    ai_m = r2.selectbox("AI model for filing summaries", ai_models, key="set-aimodel",
+                        index=ai_models.index(cfg2.get("intel_ai_model")) if cfg2.get("intel_ai_model") in ai_models else 0,
+                        help="Haiku is about 40x cheaper than Opus, less thorough")
+    if st.button("Save preferences", key="set-save2", type="primary"):
+        _sv2(dashboard_account=acc_pref, chart_interval=iv, hourly_refresh=hr, intel_enabled=it_on,
+             stock_screen_monthly=scr, intel_ai_max=int(ai_max), intel_ai_model=ai_m,
+             watchlist=[t.strip().upper() for t in wl_txt.split(",") if t.strip()])
+        st.success("saved (the autopilot picks it up within a minute)")
+        st.rerun()
+    st.caption("Commission, news weight and the risk monitor are set in My real account; the kill switch is in "
+               "the sidebar.")
+
+    st.subheader("Connections")
+    from qts.config import user_env as _ue2
+    conn = [("SEC contact (market intel, stock screen)", "@" in _ue2("SEC_USER_AGENT"),
+             'setx SEC_USER_AGENT "Your Name your@email.com"'),
+            ("Claude API key (AI filing summaries)", bool(_ue2("ANTHROPIC_API_KEY")),
+             'setx ANTHROPIC_API_KEY "your-key"  (console.anthropic.com)'),
+            ("Alpaca key (real-time news)", bool(_ue2("APCA_API_KEY_ID")), "docs/TOSS_SETUP.md"),
+            ("Toss API key (real account)", bool(_ue2("TOSS_CLIENT_ID")), "docs/TOSS_SETUP.md")]
+    st.dataframe(pd.DataFrame([dict(connection=a, status="set" if b else "not set", how=("" if b else c))
+                               for a, b, c in conn]), hide_index=True, width="stretch")
+    st.caption("Values are never shown here. Set keys in a terminal with setx; QTS reads new values without "
+               "reopening windows.")

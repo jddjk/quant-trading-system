@@ -15,6 +15,26 @@ PAPER_DIR = ROOT / "paper"
 REPORTS_DIR = ROOT / "reports"
 
 
+def user_env(name: str) -> str:
+    """An environment variable, or on Windows the value saved with `setx` after this process started
+    (HKCU\\Environment), so windows opened before `setx` (dashboard, autopilot) still see it."""
+    v = os.environ.get(name, "").strip()
+    if not v and sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+                v = str(winreg.QueryValueEx(k, name)[0]).strip()
+        except OSError:
+            v = ""
+    return v
+
+
+# contact / API settings read by SEC EDGAR clients and the optional AI summaries
+for _n in ("SEC_USER_AGENT", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+    if not os.environ.get(_n) and user_env(_n):
+        os.environ[_n] = user_env(_n)
+
+
 @dataclass(frozen=True)
 class RegimeBand:
     equity: float

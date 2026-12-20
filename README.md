@@ -22,7 +22,8 @@ account against real market data every US trading day, and publish their own tra
 | **[reports/LEVERAGED_FUNDS.md](reports/LEVERAGED_FUNDS.md)** | **TQQQ, QLD, UPRO, SOXL... vs our strategies; monthly investing (DCA); 40-year simulation; what 130%/220% means** |
 | **[reports/SUMMARY.md](reports/SUMMARY.md)** | **Interim summary: all strategies in one table + recommendation** |
 | **[docs/TOSS_SETUP.md](docs/TOSS_SETUP.md)** | **Connect a strategy to your Toss Securities account (safety rules, Korean instrument policy)** |
-| Dashboard | `python -m qts gui`: progress, holdings with reasons, ranked candidates, orders |
+| **Desktop app** | **`python -m qts app --install` once: "QTS Dashboard" on the desktop and in the Start menu opens the dashboard in its own window. Settings tab: start with Windows, watchlist, default account, chart interval, updates** |
+| Dashboard | `python -m qts gui`: progress, holdings with reasons, ranked candidates, orders; ticker search (TradingView chart, every model's rank, rank among ~1,600 US stocks with reasons, filings); full rankings; all research reports. Tickers link to TradingView and show the full name on hover |
 | **[docs/LOCAL_AUTOPILOT.md](docs/LOCAL_AUTOPILOT.md)** | **Run paper trading automatically on your own computer** |
 | **[reports/V5_AND_DEEP.md](reports/V5_AND_DEEP.md)** | **Plan v5 (made realistic) and the deep-learning strategies** |
 | **[reports/RISK_TIERS.md](reports/RISK_TIERS.md)** | **The three leveraged-ETF risk tiers compared (returns, drawdowns, crises)** |

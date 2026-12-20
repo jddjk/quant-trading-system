@@ -22,6 +22,9 @@ docs/VERSION_HISTORY.md. Remote runner: _agent/README.md.
 - Long research runs (qts/gmacro grids, options, macro regimes): `_agent\research.bat` on this PC (own worktree of
   origin/main, outputs in `%USERPROFILE%\QTS\research`); copy only results meant to be published into `reports/`.
 - Live trading (`qts broker ... --execute`, arming a broker, Toss keys) is the user's action only. Never run it.
+- Research results belong in `reports/<topic>/` (a Markdown report plus its CSVs; a `ticker` column gets chart links):
+  the dashboard's Research results tab lists them automatically. Results the dashboard should show as live data
+  (rankings, signals) go under `~/QTS` and get a reader in `qts/gui/` (no Streamlit there, so it can be tested).
 - New strategies: add them through the registry without changing existing ones (docs/STRATEGIES.md); register
   fee-aware variants (0.25% Toss commission) rather than editing published ones.
 

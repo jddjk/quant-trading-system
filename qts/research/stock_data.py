@@ -58,10 +58,14 @@ def listed_symbols() -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------------------------- prices
-def fetch_prices(chunk: int = 150, pause: float = 2.0) -> None:
-    """Daily split-adjusted close, total-return close, volume and split events, one parquet per chunk."""
+def fetch_prices(chunk: int = 150, pause: float = 2.0, fresh: bool = False) -> None:
+    """Daily split-adjusted close, total-return close, volume and split events, one parquet per chunk.
+    Existing chunks are kept (resume after an interruption); fresh=True downloads everything again into a new
+    folder and swaps it in only when done, so the old prices stay usable meanwhile."""
+    import shutil
     import yfinance as yf
-    out = DATA / "prices"
+    final = DATA / "prices"
+    out = DATA / "prices_new" if fresh else final
     out.mkdir(parents=True, exist_ok=True)
     u = listed_symbols()
     u.to_csv(DATA / "listed.csv", index=False)
@@ -103,6 +107,16 @@ def fetch_prices(chunk: int = 150, pause: float = 2.0) -> None:
         p.to_parquet(f)
         print(f"[stocks] chunk {k + 1}/{len(parts)}: {p.ticker.nunique()} tickers, {len(p)} rows", flush=True)
         time.sleep(pause)
+    if fresh:
+        done = len(list(out.glob("chunk_*.parquet")))
+        if done < 0.9 * len(parts):
+            raise SystemExit(f"[stocks] only {done}/{len(parts)} chunks downloaded; kept the old prices")
+        old = DATA / "prices_old"
+        shutil.rmtree(old, ignore_errors=True)
+        if final.exists():
+            final.rename(old)
+        out.rename(final)
+        shutil.rmtree(old, ignore_errors=True)
 
 
 def load_prices() -> pd.DataFrame:
@@ -114,14 +128,8 @@ def load_prices() -> pd.DataFrame:
 
 # --------------------------------------------------------------------------------------------- SEC
 def _ua() -> str:
-    ua = os.environ.get("SEC_USER_AGENT", "").strip()
-    if not ua and sys.platform == "win32":                    # set with setx after this window opened
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
-                ua = str(winreg.QueryValueEx(k, "SEC_USER_AGENT")[0]).strip()
-        except OSError:
-            ua = ""
+    from ..config import user_env
+    ua = user_env("SEC_USER_AGENT")
     if "@" not in ua:
         raise SystemExit('SEC requires a contact in the User-Agent. Run once: setx SEC_USER_AGENT '
                          '"Your Name your@email.com" (docs/INTEL.md).')

@@ -138,6 +138,12 @@ def main(argv=None):
     g = sub.add_parser("gui", help="open the dashboard in your browser (http://localhost:8501)")
     g.add_argument("--home", default=None, help="data folder (default ~/QTS)")
     g.add_argument("--port", type=int, default=8501)
+    dk = sub.add_parser("app", help="desktop app: dashboard in its own window; --install shortcuts; --autostart")
+    dk.add_argument("--home", default=None, help="data folder (default ~/QTS)")
+    dk.add_argument("--port", type=int, default=8501)
+    dk.add_argument("--background", action="store_true", help="start the dashboard server only, no window")
+    dk.add_argument("--install", action="store_true", help="create desktop and Start-menu shortcuts")
+    dk.add_argument("--autostart", choices=["on", "off", "background"], help="open QTS when you sign in")
     ap_ = sub.add_parser("autopilot", help="run paper trading every US trading day until --until")
     ap_.add_argument("--until", required=True, help="last trading day to process, YYYY-MM-DD")
     ap_.add_argument("--strategy", action="append", default=[], help="repeatable; default: all active")
@@ -176,7 +182,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     import os
     local_paper = a.cmd == "paper" and not os.environ.get("GITHUB_ACTIONS")
-    if a.cmd in ("autopilot", "broker", "gui", "preview", "lookup", "intel", "letf") or local_paper:   # local runs keep their own accounts, separate from the repository's
+    if a.cmd in ("autopilot", "broker", "gui", "app", "preview", "lookup", "intel", "letf") or local_paper:   # local runs keep their own accounts, separate from the repository's
         import os
         from pathlib import Path
         os.environ.setdefault("QTS_HOME", a.home or str(Path.home() / "QTS"))
@@ -241,6 +247,10 @@ def main(argv=None):
         app = Path(__file__).resolve().parent / "gui" / "app.py"
         subprocess.run([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(a.port),
                         "--browser.gatherUsageStats", "false"], cwd=str(Path(__file__).resolve().parent.parent))
+    elif a.cmd == "app":
+        from .desktop import main as _desktop
+        _desktop(["--port", str(a.port)] + (["--background"] if a.background else []) +
+                 (["--install"] if a.install else []) + (["--autostart", a.autostart] if a.autostart else []))
     elif a.cmd == "autopilot":
         from datetime import date
         from .autopilot import run
