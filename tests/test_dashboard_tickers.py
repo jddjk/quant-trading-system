@@ -191,3 +191,69 @@ def test_best_strategy_after_fees():
     assert best_strategy(["v5_deep_100", "v7_adaptive_fee", "v5_deep_ens_100"]) == "v7_adaptive_fee"
     assert best_strategy(["v5_deep_100", "v5_deep_ens_100"]) == "v5_deep_ens_100"
     assert best_strategy([]) == "v7_adaptive_fee"
+
+
+def test_fund_leverage_and_single_stock_from_name():
+    from qts.gui import funds as FU
+    assert FU.leverage_from_name("Direxion Daily Semiconductor Bull 3X Shares") == 3
+    assert FU.leverage_from_name("Direxion Daily Semiconductor Bear 3X Shares") == -3
+    assert FU.leverage_from_name("ProShares UltraPro Short QQQ") == -3
+    assert FU.leverage_from_name("ProShares UltraShort S&P500") == -2
+    assert FU.leverage_from_name("ProShares Ultra QQQ") == 2
+    assert FU.leverage_from_name("ProShares Short S&P500") == -1
+    assert FU.leverage_from_name("iShares Short Treasury Bond ETF") is None      # not an inverse fund
+    assert FU.leverage_from_name("iPath Series B S&P 500 VIX Short-Term Futures ETN") is None
+    assert FU.leverage_from_name("SPDR S&P 500 ETF Trust") is None
+    nm = {"NVDA": "NVIDIA", "TSLA": "Tesla", "MSTR": "Strategy", "NVDL": "x", "TSLL": "x"}
+    assert FU.stock_from_name("GraniteShares 2x Long NVDA Daily ETF", "NVDL", nm) == "NVDA"
+    assert FU.stock_from_name("Direxion Daily TSLA Bull 2X Shares", "TSLL", nm) == "TSLA"
+    assert FU.stock_from_name("Defiance Daily Target 2X Long MSTR ETF", "MSTX", nm) == "MSTR"
+    assert FU.stock_from_name("Direxion Daily Semiconductor Bull 3X Shares", "SOXL", nm) is None
+
+
+def test_fund_look_through_follows_the_underlying(tmp_path, monkeypatch):
+    from qts.gui import funds as FU
+    names = {"SOXL": "Direxion Daily Semiconductor Bull 3X ETF", "SOXX": "iShares Semiconductor ETF",
+             "NVDL": "GraniteShares 2x Long NVDA Daily ETF", "NVDA": "NVIDIA Corporation", "AAPL": "Apple Inc.",
+             "GDXU": "MicroSectors Gold Miners 3X Leveraged ETN", "GDX": "VanEck Gold Miners ETF",
+             "VXX": "iPath Series B S&P 500 VIX Short-Term Futures ETN", "QQQ": "Invesco QQQ Trust"}
+    flags = {"SOXL": "Y", "SOXX": "Y", "NVDL": "Y", "NVDA": "N", "AAPL": "N", "GDXU": "Y", "GDX": "Y", "VXX": "N",
+             "QQQ": "Y"}
+    calls = []
+    fake = {"SOXL": [dict(ticker="DREYFUS", name="Dreyfus Govt Cash Mgmt", weight=0.4)],
+            "SOXX": [dict(ticker="NVDA", name="NVIDIA", weight=0.09), dict(ticker="AVGO", name="Broadcom", weight=0.08)],
+            "GDX": [dict(ticker="NEM", name="Newmont", weight=0.11)],
+            "GDXU": [dict(ticker="GDX", name="VanEck Gold Miners", weight=0.78),
+                     dict(ticker="GDXJ", name="VanEck Junior", weight=0.22)]}
+
+    def yahoo(t):
+        calls.append(t)
+        return dict(holdings=fake.get(t, []), n_total=None, source="fake", as_of="", sectors={}, assets={})
+    monkeypatch.setattr(FU, "_yahoo", yahoo)
+    monkeypatch.setattr(FU, "_ssga", lambda t: None)
+    monkeypatch.setattr(FU, "CACHE", tmp_path)
+
+    c = FU.look_through("SOXL", names, flags)                    # leveraged catalog -> SOXX's holdings
+    assert c["fund"] and c["leverage"] == 3 and c["underlying"] == "SOXX" and c["rows_from"] == "SOXX"
+    assert [r["ticker"] for r in c["rows"]] == ["NVDA", "AVGO"] and abs(c["rows"][0]["exposure"] - 0.27) < 1e-9
+    assert "swaps" in c["note"]
+    c = FU.look_through("SOXS", names | {"SOXS": "Direxion Daily Semiconductor Bear 3X ETF"}, flags | {"SOXS": "Y"})
+    assert c["leverage"] == -3 and c["rows"][0]["exposure"] < 0
+    c = FU.look_through("NVDL", names, flags)                    # single stock, from the name
+    assert c["underlying"] == "NVDA" and c["rows"] == [dict(ticker="NVDA", name="NVIDIA Corporation", weight=1.0,
+                                                            exposure=2.0)]
+    c = FU.look_through("GDXU", names, flags)                    # ETN holding another ETF -> that ETF's holdings
+    assert c["wrapper"] == "ETN" and c["underlying"] == "GDX" and c["rows"][0]["ticker"] == "NEM"
+    c = FU.look_through("VXX", names, flags)                     # ETN not flagged as ETF in the directory
+    assert c["fund"] and c["wrapper"] == "ETN" and c["underlying"] == "^VIX"
+    c = FU.look_through("QQQ", names, flags)                     # plain index fund: its own holdings, no exposure
+    assert c["underlying"] is None and c["rows_from"] == "QQQ"
+    assert FU.look_through("AAPL", names, flags)["fund"] is False
+    n = len(calls)
+    FU.look_through("SOXL", names, flags)                        # cached for a day
+    assert len(calls) == n
+
+
+def test_tv_symbol_for_foreign_and_crypto():
+    assert TK.tv_symbol("AEM.TO") == "TSX:AEM" and TK.tv_symbol("0700.HK") == "HKEX:700"
+    assert TK.tv_symbol("BTC-USD") == "BITSTAMP:BTCUSD"

@@ -17,6 +17,7 @@ import streamlit.components.v1 as components
 from qts.brokers.policy import POLICIES
 from qts.config import PAPER_DIR, ROOT
 from qts.gui import ticker_info as TI
+from qts.gui import funds as FU
 from qts.gui import tickers as TK
 
 
@@ -25,8 +26,8 @@ def _fresh_modules():
     update the server keeps running; without this, new code in app.py meets old helper modules)."""
     import importlib
     import qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank, qts.research.stock_screen, \
-        qts.service, qts.desktop, qts.fees
-    for m in (TK, TI, qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank,
+        qts.service, qts.desktop, qts.fees, qts.letf_screen.catalog
+    for m in (TK, TI, FU, qts.letf_screen.catalog, qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank,
               qts.research.stock_screen, qts.service, qts.desktop, qts.fees):
         try:
             mt = Path(m.__file__).stat().st_mtime
@@ -249,6 +250,9 @@ def ticker_panel(t: str, acct_name: str, key: str):
             why = (r0 if len(r0) else mr).iloc[0]["why"]
             if why:
                 st.caption(f"Why ({(r0 if len(r0) else mr).iloc[0]['strategy']}): {why}")
+        elif FU.classify(t)["fund"]:
+            st.caption("An ETF / ETN: the stock models rank single stocks only, so they do not score it. See its "
+                       "holdings below (each one can be opened and ranked).")
         else:
             st.caption("Not in the models' 100-stock lists (qts/universe.py), so the accounts never buy it. "
                        "What the models would say if it were in the list:")
@@ -263,6 +267,8 @@ def ticker_panel(t: str, acct_name: str, key: str):
             st.write(f"**{sr['verdict']}** · rank {sr['rank']:,.0f} of {sr['of']:,.0f} · {sr['sector']} · market cap ${sr['mcap'] / 1e9:,.1f}B · "
                      f"data {sr['month']} (10-K period {pd.Timestamp(sr['end']).date()})")
             st.caption(sr["reasons"])
+        elif FU.classify(t)["fund"]:
+            st.caption("ETF / ETN: the stock screen covers single stocks only; its holdings are listed below.")
         else:
             st.caption(sr["why"])
         lr = TI.letf_row(t)
@@ -275,6 +281,7 @@ def ticker_panel(t: str, acct_name: str, key: str):
         if len(pos):
             st.markdown("**Held in paper accounts:** " + ", ".join(f"{a} ({s:.4g} sh)" for a, s in
                                                                     zip(pos["account"], pos["shares"])))
+    fund_box(t, key)
     F, news = TI.intel(t)
     if len(F) or news:
         st.markdown("**Market intel** (latest hourly report)")
@@ -284,6 +291,121 @@ def ticker_panel(t: str, acct_name: str, key: str):
         if len(F):
             table(F[[c for c in ("form", "meaning", "tone", "status", "risk_score", "url") if c in F]], height=220,
                   filter_box=False)
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fund_info(t: str, ver: float = 0) -> dict:            # ver: the funds module's mtime, so new code re-reads
+    return FU.look_through(t)
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def closes(tickers: tuple, period: str = "6mo") -> pd.DataFrame:
+    """Daily closes (Yahoo) for a handful of tickers, not forward-filled (markets close on different days);
+    empty when offline."""
+    try:
+        import yfinance as yf
+        d = yf.download(list(tickers), period=period, auto_adjust=True, progress=False)["Close"]
+        if isinstance(d, pd.Series):
+            d = d.to_frame(tickers[0])
+        return d
+    except Exception:
+        return pd.DataFrame()
+
+
+def _chg(px: pd.DataFrame, x: str, n: int):
+    """x's change over its own last n trading days (each series on its own calendar)."""
+    s = px[x].dropna() if x in px else pd.Series(dtype=float)
+    return s.iloc[-1] / s.iloc[-1 - n] - 1 if len(s) > n else None
+
+
+def _go(x: str):
+    """Open x as a ticker tab at the top of the page (works inside the popup too)."""
+    st.session_state["_goto"] = x
+    st.rerun()
+
+
+def fund_box(t: str, key: str):
+    """ETF / ETN / leveraged product: what it tracks and holds, each holding one click from its chart."""
+    try:
+        with st.spinner(f"Looking up what {t} holds..."):
+            f = fund_info(t, getattr(FU, "_qts_mtime", 0))
+    except Exception as e:
+        st.caption(f"Fund holdings unavailable: {e}")
+        return
+    if not f.get("fund"):
+        return
+    L, und, own = f.get("leverage"), f.get("underlying"), f.get("own") or {}
+    lev = L is not None and L != 1
+    bits = [f.get("wrapper") or "ETF"]
+    if lev:
+        bits.append(f"{L:g}x daily" + (" (inverse)" if L < 0 else ""))
+    if f.get("tracks"):
+        bits.append(f"tracks {f['tracks']}")
+    if own.get("category"):
+        bits.append(own["category"])
+    if own.get("family"):
+        bits.append(own["family"])
+    st.markdown(f"**Fund look-through: what {t} holds** · " + " · ".join(bits))
+    warn = []
+    if f.get("wrapper") == "ETN":
+        warn.append("ETN: an unsecured note from the issuing bank, not a pool of assets; holders can lose money if "
+                    "the issuer fails or calls the notes, even when the index rises.")
+    if lev:
+        warn.append("Daily-reset leverage: over more than a day the return drifts from "
+                    f"{L:g}x the underlying (volatility decay); the exposure column is per $1 of {t}.")
+    if warn:
+        st.caption(" ".join(warn))
+    if und:
+        if st.button(f"Open the underlying {und} as a tab", key=f"fu-und-{key}-{t}", icon=":material/call_split:",
+                     help=f"the underlying {t} follows: {f.get('underlying_name') or und}"):
+            _go(und)
+        st.caption(f"Underlying: **{und}** {f.get('underlying_name') or ''}" + (f" · {f['note']}" if f.get("und_holdings")
+                                                                                  else ""))
+    rows = pd.DataFrame(f.get("rows") or [])
+    src = (f.get("und_holdings") or own)
+    if rows.empty:
+        st.caption(("No holdings published for this fund. " + (own.get("description") or "")[:400]).strip())
+        return
+    rows = rows.sort_values("weight", ascending=False, na_position="last").reset_index(drop=True)
+    top = [x for x in rows["ticker"].head(40)]
+    px = closes(tuple(sorted(set(top) | {t} | ({und} if und else set()))))
+    if len(px) > 22:
+        rows["1d"] = rows["ticker"].map(lambda x: _chg(px, x, 1))
+        rows["1m"] = rows["ticker"].map(lambda x: _chg(px, x, 21))
+    rows["name"] = [n or TK.name_of(x) for x, n in zip(rows["ticker"], rows["name"])]
+    cols = ["ticker", "name", "weight"] + (["exposure"] if lev else []) + [c for c in ("1d", "1m") if c in rows]
+    n_tot = src.get("n_total") or len(rows)
+    if f.get("rows_from") != t and not f.get("und_holdings"):
+        st.caption(f"{t} follows a single underlying, **{f.get('rows_from')}** (a stock, coin or index): its exposure "
+                   f"per $1 of {t} below. Click the magnifier for its chart, ranks and reasons.")
+    else:
+        st.caption(f"Holdings of **{f.get('rows_from')}** from {src.get('source', '?')}"
+                   + (f", as of {src['as_of']}" if src.get("as_of") else "")
+                   + f" · {len(rows)} shown of {n_tot}" + (f" · price changes for the top {len(top)}" if
+                                                          len(rows) > len(top) else "")
+                   + ". Click a ticker's magnifier for its chart, ranks and reasons.")
+    table(rows[cols], fmt={"weight": "{:.2%}", "exposure": "${:+.3f}", "1d": "{:+.2%}", "1m": "{:+.2%}"},
+          height=min(420, 60 + 34 * len(rows)), filter_box=len(rows) > 15)
+    opts = top[:15]
+    pick = st.pills(f"Chart a holding of {f.get('rows_from')} here", opts, key=f"fu-pick-{key}-{t}",
+                    selection_mode="single")
+    if pick:
+        from qts.fees import settings as _scf
+        if st.button(f"Open {pick} ({TK.name_of(pick) or pick}) as a tab at the top", key=f"fu-open-{key}-{t}",
+                     icon=":material/open_in_new:"):
+            _go(pick)
+        components.html(TK.tv_widget(pick, ui_theme(), 420, _scf().get("chart_interval", "D")), height=430)
+    rel = [x for x in [t, und] + top[:5] if x and x in px and px[x].notna().sum() > 30]
+    if len(rel) > 1:
+        r3 = px[list(dict.fromkeys(rel))].ffill().iloc[-63:]
+        st.markdown(f"**Last 3 months, growth of $1:** {t} vs " + (f"its underlying {und} and " if und and und in rel
+                                                                    else "") + "its largest holdings")
+        line(r3 / r3.bfill().iloc[0], height=280)
+    if src.get("sectors"):
+        sec = pd.Series(src["sectors"]).sort_values(ascending=False)
+        sec = sec[sec > 0.001]
+        if len(sec) > 1:
+            st.caption("Sector mix: " + " · ".join(f"{k.replace('_', ' ')} {v:.0%}" for k, v in sec.items()))
 
 
 # ----------------------------------------------------------------------------- sidebar

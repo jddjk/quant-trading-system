@@ -28,7 +28,8 @@ LISTS = {"nasdaq": "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt
 # otherlisted.txt exchange codes -> TradingView prefixes (NYSE American and NYSE Arca are "AMEX" on TradingView)
 TV_EXCHANGE = {"Q": "NASDAQ", "N": "NYSE", "A": "AMEX", "P": "AMEX", "Z": "CBOE", "V": "IEX"}
 INDEX_TV = {"^VIX": "TVC:VIX", "^GSPC": "SP:SPX", "^NDX": "NASDAQ:NDX", "^IXIC": "NASDAQ:IXIC", "^DJI": "DJ:DJI",
-            "^TNX": "TVC:TNX", "^IRX": "TVC:IRX", "^RUT": "TVC:RUT", "^VIX3M": "CBOE:VIX3M", "DX-Y.NYB": "TVC:DXY"}
+            "^TNX": "TVC:TNX", "^IRX": "TVC:IRX", "^RUT": "TVC:RUT", "^VIX3M": "CBOE:VIX3M", "DX-Y.NYB": "TVC:DXY",
+            "BTC-USD": "BITSTAMP:BTCUSD", "ETH-USD": "BITSTAMP:ETHUSD"}
 _SUFFIX = re.compile(r"\s*[-,]?\s*(common stock|common shares|ordinary shares|class [a-c] (common stock|ordinary "
                      r"shares|shares)|american depositary shares?|depositary shares?|shares of beneficial interest|"
                      r"units?)\b.*$", re.I)
@@ -121,10 +122,21 @@ def resolve(text: str, names_map: dict | None = None) -> str:
     return q.upper() if re.fullmatch(r"\^?[A-Za-z0-9][A-Za-z0-9.\-=]{0,9}", q) else ""   # unknown, ticker-like
 
 
+# Yahoo suffix of non-US listings (held by ETFs) -> TradingView exchange
+SUFFIX_TV = {"TO": "TSX", "V": "TSXV", "L": "LSE", "T": "TSE", "HK": "HKEX", "TW": "TWSE", "KS": "KRX", "KQ": "KRX",
+             "AX": "ASX", "DE": "XETR", "PA": "EURONEXT", "AS": "EURONEXT", "BR": "EURONEXT", "MI": "MIL",
+             "SW": "SIX", "MC": "BME", "ST": "OMXSTO", "CO": "OMXCOP", "HE": "OMXHEX", "OL": "OSL", "SS": "SSE",
+             "SZ": "SZSE", "NS": "NSE", "BO": "BSE", "JO": "JSE", "SA": "BMFBOVESPA", "MX": "BMV"}
+
+
 def tv_symbol(t: str) -> str:
     t = str(t).upper().strip()
     if t in INDEX_TV:
         return INDEX_TV[t]
+    m = re.fullmatch(r"([A-Z0-9\-]+)\.([A-Z]{1,2})", t)
+    if m and m.group(2) in SUFFIX_TV:
+        base = m.group(1).lstrip("0") if m.group(2) == "HK" else m.group(1)
+        return f"{SUFFIX_TV[m.group(2)]}:{base.replace('-', '.')}"
     base = t.replace("-", ".")
     ex = TV_EXCHANGE.get(_maps()[1].get(t, ""), "")
     return f"{ex}:{base}" if ex else base
