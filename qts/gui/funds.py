@@ -148,8 +148,10 @@ def _ssga(t: str) -> dict | None:
         v = str(v)
         if v.startswith("As of"):
             asof = v.replace("As of", "").strip()
-    rows = [dict(ticker=str(k).replace(".", "-"), name=str(n).title(), weight=float(w) / 100)
-            for k, n, w in zip(df["Ticker"].map(lambda v: str(v).strip()), df["Name"], df["Weight"])]
+    sec = df["Sector"].map(lambda v: str(v).strip()) if "Sector" in df else pd.Series("", index=df.index)
+    rows = [dict(ticker=str(k).replace(".", "-"), name=str(n).title(), weight=float(w) / 100,
+                 **({"sector": s} if s not in ("", "nan", "-") else {}))
+            for k, n, w, s in zip(df["Ticker"].map(lambda v: str(v).strip()), df["Name"], df["Weight"], sec)]
     return dict(holdings=rows, n_total=len(rows), source="State Street (full daily holdings)", as_of=asof,
                 sectors={}, assets={})
 

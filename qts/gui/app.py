@@ -26,9 +26,11 @@ def _fresh_modules():
     update the server keeps running; without this, new code in app.py meets old helper modules)."""
     import importlib
     import qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank, qts.research.stock_screen, \
-        qts.service, qts.desktop, qts.fees, qts.letf_screen.catalog
+        qts.service, qts.desktop, qts.fees, qts.letf_screen.catalog, qts.gui.signal_lab, qts.gui.macro, \
+        qts.gui.marketwatch, qts.gui.panels_market
     for m in (TK, TI, FU, qts.letf_screen.catalog, qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank,
-              qts.research.stock_screen, qts.service, qts.desktop, qts.fees):
+              qts.research.stock_screen, qts.service, qts.desktop, qts.fees, qts.gui.signal_lab, qts.gui.macro,
+              qts.gui.marketwatch, qts.gui.panels_market):
         try:
             mt = Path(m.__file__).stat().st_mtime
             if getattr(m, "_qts_mtime", None) != mt:     # unknown (loaded before this check existed) or changed
@@ -465,7 +467,8 @@ def fund_box(t: str, key: str):
 # ----------------------------------------------------------------------------- sidebar
 st.sidebar.title("QTS")
 _names = name_map()
-TABS = ["My real account", "Candidates & targets", "Heatmaps", "Leveraged ETF screener", "Market intel",
+TABS = ["My real account", "Candidates & targets", "Heatmaps", "Market breadth & flows", "Macro", "Signal lab",
+        "Leveraged ETF screener", "Market intel",
         "Ticker lookup & rankings", "Simulation overview", "Holdings & reasons", "Orders & trades",
         "Compare accounts", "Forward research", "Research results", "Models", "Settings"]
 from qts.fees import save_settings as _save_cfg, settings as _side_cfg
@@ -717,8 +720,8 @@ if st.session_state["open_t"]:
             ticker_panel(_a, acct, "top")
 
 _def_tab = _side_cfg().get("start_tab") or "My real account"
-(tab_real, tab_cand, tab_heat, tab_letf, tab_intel, tab_look, tab_over, tab_hold, tab_orders, tab_all,
- tab_fwd, tab_res, tab_models, tab_set) = st.tabs(TABS, key="tab", bind="query-params",
+(tab_real, tab_cand, tab_heat, tab_breadth, tab_macro, tab_lab, tab_letf, tab_intel, tab_look, tab_over, tab_hold,
+ tab_orders, tab_all, tab_fwd, tab_res, tab_models, tab_set) = st.tabs(TABS, key="tab", bind="query-params",
                                                   default=_def_tab if _def_tab in TABS else "My real account")
 
 # ----------------------------------------------------------------------------- heatmaps
@@ -841,6 +844,22 @@ with tab_letf:
                        "after 1 / 3 months.")
         else:
             st.info("No screen yet: click Update now, or run `python -m qts letf`.")
+
+# ----------------------------------------------------------------------------- breadth, macro, signal lab
+from types import SimpleNamespace as _NS
+_H = _NS(table=table, go=_go, theme=ui_theme)
+with tab_breadth:
+    if tab_breadth.open:
+        from qts.gui import panels_market as PM
+        PM.breadth_tab(_H)
+with tab_macro:
+    if tab_macro.open:
+        from qts.gui import panels_market as PM
+        PM.macro_tab(_H)
+with tab_lab:
+    if tab_lab.open:
+        from qts.gui import panels_market as PM
+        PM.signal_lab_tab(_H)
 
 # ----------------------------------------------------------------------------- market intel
 with tab_intel:
