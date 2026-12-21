@@ -257,3 +257,44 @@ def test_fund_look_through_follows_the_underlying(tmp_path, monkeypatch):
 def test_tv_symbol_for_foreign_and_crypto():
     assert TK.tv_symbol("AEM.TO") == "TSX:AEM" and TK.tv_symbol("0700.HK") == "HKEX:700"
     assert TK.tv_symbol("BTC-USD") == "BITSTAMP:BTCUSD"
+
+
+def test_extra_rank_levels_queue_and_fund_conflicts(tmp_path, monkeypatch):
+    import json
+    import math
+    from qts.data.base import Panel
+    from qts.paper import extra_rank as XR
+    lv = XR.levels(100.0, 0.02, 0.1, 0.25, 0.01)                 # same formulas as qts.paper.preview
+    assert lv["target_20d"] == 103.0 and lv["entry_limit"] == 100.2 and lv["bad_case_20d"] == 75.0
+    assert lv["good_case_20d"] == round(100 * math.exp(0.03 + 0.128), 2) and lv["expected_20d"] == 0.03
+    assert XR.levels(float("nan"), 0.02, 0.1, 0.25, 0.01)["target_20d"] is None
+
+    monkeypatch.setattr(XR, "OUT", tmp_path)
+    monkeypatch.setattr(XR, "WORKER", tmp_path / "_worker.json")
+    (tmp_path / "AAA.queued").write_text(json.dumps(["s1", "s2"]))
+    (tmp_path / "BBB.queued").write_text(json.dumps(["s2", "s3"]))
+    assert XR.queued("AAA") and not XR.started("AAA")
+    t, s = XR.take_queue()
+    assert sorted(t) == ["AAA", "BBB"] and sorted(s) == ["s1", "s2", "s3"]
+    assert XR.started("AAA") and XR.running("AAA") and not XR.queued("AAA")
+    assert not XR.worker_alive()
+
+    idx = pd.date_range("2026-01-01", periods=3)
+    def panel(cols):
+        f = pd.DataFrame(1.0, index=idx, columns=cols)
+        return Panel(**{k: f.copy() for k in Panel.FIELDS})
+    class MD:
+        stocks, bonds, extra = panel(["AAPL"]), panel(["SHY", "TLT"]), panel(["SOXL", "TQQQ"])
+    assert XR.conflicts(MD, ["SOXL", "PLUG", "TLT", "AAPL"]) == {"SOXL", "TLT"}
+    assert list(XR._without(MD.extra, ["SOXL"]).close.columns) == ["TQQQ"]
+    assert XR._without(MD.extra, ["PLUG"]) is MD.extra
+
+
+def test_candidate_rows_get_price_levels():
+    from qts.gui import ticker_info as TI
+    df = pd.DataFrame([dict(strategy="a", rank=5, mu=0.02, sigma_h=0.1, cvar=0.2, price=None, target_20d=None,
+                            good_case_20d=None, bad_case_20d=None, entry_limit=None, expected_20d=None)])
+    assert TI.fill_levels(df)["target_20d"].isna().all()           # no price anywhere: left empty
+    out = TI.fill_levels(df, price=50.0)
+    assert out["price"].iloc[0] == 50.0                            # mu + the list's drift (clipped to -2%..+3%)
+    assert 50 * (1 + 0.02 - 0.02) - 0.01 <= out["target_20d"].iloc[0] <= 50 * (1 + 0.02 + 0.03) + 0.01

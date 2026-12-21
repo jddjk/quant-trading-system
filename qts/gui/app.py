@@ -160,56 +160,111 @@ def screen_view(s: pd.DataFrame) -> pd.DataFrame:
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def model_ranks(t: str, stamp: float) -> pd.DataFrame:
-    return TI.model_ranks(t)
+    px = last_prices((t,))
+    return TI.model_ranks(t, float(px.get(t)) if t in px and pd.notna(px.get(t)) else None)
 
 
-def _extra_models() -> list[str]:
+def _extra_models(first: str | None = None) -> list[str]:
+    """Every strategy that ranks stocks: the selected account first, then the background runner's models."""
     from qts.service import models as _m
-    have = set(accounts())
-    return [m for m in _m() if m in have] or accs[:3]
+    have = [s for s in TI.strategies_with_rankings() if s in set(accounts())] or accs
+    order = ([first] if first else []) + _m() + have
+    return [s for s in dict.fromkeys(order) if s in have]
 
 
-def extra_rank_box(t: str, key: str):
-    """Model scores for a stock outside the 100-stock lists: computed on demand in the background, cached."""
-    from qts.paper import extra_rank as XR
+def _verdict(rank, weight) -> str:
+    if pd.notna(weight) and weight > 0:
+        return f"selected: would hold {weight:.1%}"
+    if pd.notna(rank) and rank <= 40:
+        return "candidate (top 40), not picked"
+    return "not attractive now"
+
+
+def all_ranks(t: str) -> tuple[pd.DataFrame, str, dict | None]:
+    """Every model's rank and price levels for t: from the lists (kind 'list') or the what-if scores ('whatif')."""
+    mr = model_ranks(t, TI.rankings_stamp())
+    mr = mr.dropna(subset=["rank"]) if "rank" in mr else mr
+    if len(mr):
+        return mr, "list", None
     X, meta = TI.extra_ranks(t)
+    if len(X) and "found" in X:
+        X = X[X["found"] == True].copy()
+        if len(X):
+            X["verdict"] = [_verdict(r, w) for r, w in zip(X["rank"], X["weight"])]
+            X = X.rename(columns={"signals": "why"})
+    return X, "whatif", meta
+
+
+RANK_COLS = {"strategy": "strategy", "rank": "rank", "p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)",
+             "expected_20d": "E[20d return]", "price": "price", "target_20d": "20d target",
+             "good_case_20d": "good case", "bad_case_20d": "bad case", "weight": "would hold", "verdict": "verdict"}
+
+
+def rank_table(df: pd.DataFrame, acct_name: str, height: int | None = None):
+    """All models' rank, probabilities and price levels; the selected account's row first."""
+    d = df.copy()
+    d["_o"] = (d["strategy"] != acct_name).astype(int)
+    d = d.sort_values(["_o", "rank"])
+    d["rank"] = d["rank"].map(lambda r: f"{r:.0f}") + " / " + d["of"].map(lambda o: f"{o:.0f}")
+    cols = [c for c in RANK_COLS if c in d]
+    st.dataframe(d[cols].style.format({"p_top": "{:.0%}", "p_bottom": "{:.0%}", "expected_20d": "{:+.1%}",
+                                       "price": "${:,.2f}", "target_20d": "${:,.2f}", "good_case_20d": "${:,.2f}",
+                                       "bad_case_20d": "${:,.2f}", "weight": "{:.1%}"}, na_rep="-"),
+                 hide_index=True, width="stretch", height=height or min(38 + 35 * len(d), 460),
+                 column_config={k: v for k, v in RANK_COLS.items()})
+
+
+def rank_summary(df: pd.DataFrame, kind: str, acct_name: str):
+    """The selected account's rank and 20-day target as metrics (all models are in the table below)."""
+    r0 = df[df["strategy"] == acct_name]
+    r = (r0 if len(r0) else df.sort_values("rank")).iloc[0]
+    parts = [f"Rank **{r['rank']:.0f} / {r['of']:.0f}**" + (" (what-if)" if kind == "whatif" else "")]
+    if pd.notna(r.get("target_20d")) and pd.notna(r.get("price")):
+        parts.append(f"20-day target **\\${r['target_20d']:,.2f}** ({r['target_20d'] / r['price'] - 1:+.1%} from "
+                     f"\\${r['price']:,.2f})")
+        if pd.notna(r.get("good_case_20d")) and pd.notna(r.get("bad_case_20d")):
+            parts.append(f"good / bad case \\${r['good_case_20d']:,.2f} / \\${r['bad_case_20d']:,.2f}")
+    parts.append(f"P(top 20%) {r['p_top']:.0%}, P(bottom 20%) {r['p_bottom']:.0%}")
+    if pd.notna(r.get("weight")):
+        parts.append(f"would hold **{r['weight']:.1%}**")
+    st.markdown("  \n".join(parts))
+    st.caption(f"{r['strategy']}: {r.get('verdict', '')}" + (f" · why: {r['why']}" if r.get("why") else ""))
+
+
+def extra_rank_box(t: str, key: str, acct_name: str):
+    """What-if scores for a ticker outside the 100-stock lists: every model, computed in the background (one queued
+    low-priority worker), shown model by model as they finish, cached until the next close."""
+    from qts.paper import extra_rank as XR
+    want = _extra_models(acct_name)
+    meta = XR.cached(t)
     fresh = bool(meta) and (pd.Timestamp.now(tz="UTC") - pd.Timestamp(meta["generated"])).total_seconds() < 20 * 3600
-    if XR.running(t):
-        st.info(f"Scoring {t} with the models in the background (low priority, a few minutes; up to ~10 if a "
-                "model needs its periodic refit). This box updates by itself.")
-        @st.fragment(run_every=15)
-        def _wait():
-            if not XR.running(t):
-                st.rerun()
-        _wait()
-    elif not fresh and meta is None:
-        if st.session_state.get(f"xr-auto-{t}") is None:
-            st.session_state[f"xr-auto-{t}"] = XR.start_background(t, _extra_models())
-            st.rerun(scope="fragment") if key == "pop" else st.rerun()
-    if meta and meta.get("error"):
-        st.caption(f"Model score: {meta['error']}")
-    elif len(X):
-        ok = X[X.get("found", False) == True] if "found" in X else X.iloc[0:0]
-        if len(ok):
-            v = ok.assign(rank=ok["rank"].map(lambda r: f"{r:.0f}") + " / " + ok["of"].map(lambda o: f"{o:.0f}"))
-            st.dataframe(v[["strategy", "rank", "p_top", "p_bottom", "mu", "cvar", "weight"]].style.format(
-                {"p_top": "{:.0%}", "p_bottom": "{:.0%}", "mu": "{:+.2%}", "cvar": "{:.1%}", "weight": "{:.1%}"},
-                na_rep="-"), hide_index=True, width="stretch",
-                column_config={"p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)", "mu": "E[20d vs avg]",
-                               "cvar": "bad case", "weight": "would hold"})
-            w = ok.sort_values("rank").iloc[0]
-            if w.get("signals"):
-                st.caption(f"Why ({w['strategy']}): {w['signals']}")
-        bad = X[X.get("found", True) == False] if "found" in X else X.iloc[0:0]
-        for _, b in bad.iterrows():
-            st.caption(f"{b['strategy']}: {b.get('why', '')}")
-        st.caption(f"What-if scores as of the {meta['as_of']} close: the stock added to each model's list for one "
-                   f"decision (rank among the list plus this stock). The real accounts never buy it; 'would hold' "
-                   f"is the weight the optimizer would give it.")
-    if not XR.running(t) and st.button("Recompute now" if meta else "Score it with the models",
-                                       key=f"xr-go-{key}-{t}"):
-        XR.start_background(t, _extra_models())
-        st.rerun(scope="fragment") if key == "pop" else st.rerun()
+    missing = [] if (meta or {}).get("error") else [s for s in want if s not in ((meta or {}).get("strategies") or {})]
+    if not XR.running(t) and (not fresh or missing) and st.session_state.get(f"xr-auto-{t}") is None:
+        st.session_state[f"xr-auto-{t}"] = XR.start_background(t, want if not fresh else missing)
+
+    @st.fragment(run_every=15)                       # re-reads the cache file only: cheap
+    def _view():
+        X, _, meta = all_ranks(t)
+        busy = XR.running(t)
+        if busy:
+            pend = (meta or {}).get("pending")
+            state = (f"{len(pend)} to go" if pend and XR.started(t) else "queued, starting shortly")
+            st.info(f"Scoring {t} with {len(want)} models in the background (low priority, about a minute per "
+                    f"model; longer when one needs its periodic refit): {state}. Rows appear as models finish.")
+        if meta and meta.get("error"):
+            st.caption(f"Model score: {meta['error']}")
+        if len(X):
+            rank_table(X, acct_name)
+            st.caption(f"What-if scores as of the {meta['as_of']} close: {t} added to each model's 100-stock list "
+                       "for one decision (rank among the list plus this stock), with the same price levels as the "
+                       "daily preview. The real accounts never buy it.")
+        for s_, v in ((meta or {}).get("strategies") or {}).items() if not (meta or {}).get("error") else []:
+            if not v.get("found"):
+                st.caption(f"{s_}: {v.get('why', '')}")
+        if not busy and st.button("Recompute now" if meta else "Score it with the models", key=f"xr-go-{key}-{t}"):
+            XR.start_background(t, want)
+            st.rerun(scope="fragment")
+    _view()
 
 
 def ticker_panel(t: str, acct_name: str, key: str):
@@ -237,26 +292,13 @@ def ticker_panel(t: str, acct_name: str, key: str):
         from qts.fees import settings as _sc
         components.html(TK.tv_widget(t, ui_theme(), 520, _sc().get("chart_interval", "D")), height=530)
     with c2:
-        st.markdown("**Model rank** (each strategy ranks its ~100 stocks; 1 = most attractive for the next 20 days)")
-        mr = model_ranks(t, TI.rankings_stamp())
-        mr = mr.dropna(subset=["rank"]) if "rank" in mr else mr
-        if len(mr):
-            mr = mr.assign(rank=mr["rank"].map(lambda r: f"{r:.0f}") + " / " + mr["of"].map(lambda o: f"{o:.0f}"))
-            st.dataframe(mr[["strategy", "rank", "p_top", "mu", "weight", "verdict"]].style.format(
-                {"p_top": "{:.0%}", "mu": "{:+.2%}", "weight": "{:.1%}"}, na_rep="-"), hide_index=True,
-                width="stretch", column_config={"p_top": "P(top 20%)", "mu": "E[20d vs avg]",
-                                                "weight": "would hold"})
-            r0 = mr[mr["strategy"] == acct_name]
-            why = (r0 if len(r0) else mr).iloc[0]["why"]
-            if why:
-                st.caption(f"Why ({(r0 if len(r0) else mr).iloc[0]['strategy']}): {why}")
-        elif FU.classify(t)["fund"]:
-            st.caption("An ETF / ETN: the stock models rank single stocks only, so they do not score it. See its "
-                       "holdings below (each one can be opened and ranked).")
+        st.markdown("**Model rank** (1 = most attractive for the next 20 days; every model below the chart)")
+        R, R_kind, _ = all_ranks(t)
+        if len(R):
+            rank_summary(R, R_kind, acct_name)
         else:
-            st.caption("Not in the models' 100-stock lists (qts/universe.py), so the accounts never buy it. "
-                       "What the models would say if it were in the list:")
-            extra_rank_box(t, key)
+            st.caption("Not in the models' 100-stock lists (qts/universe.py), so the accounts never buy it. What "
+                       "every model would say if it were in the list is computed below.")
         st.markdown("**All-US stock screen** (value + warning signs; reports/value/VALUE_STOCKS.md)")
         if sr.get("found"):
             m1, m2, m3 = st.columns(3)
@@ -281,6 +323,18 @@ def ticker_panel(t: str, acct_name: str, key: str):
         if len(pos):
             st.markdown("**Held in paper accounts:** " + ", ".join(f"{a} ({s:.4g} sh)" for a, s in
                                                                     zip(pos["account"], pos["shares"])))
+    if len(R) and R_kind == "list":
+        st.markdown(f"**All models: rank, 20-day target and price levels for {t}** (ranked against each model's "
+                    "100-stock list)")
+        rank_table(R, acct_name)
+        st.caption("20d target = price x (1 + expected 20-day return: the model's excess return plus the list's "
+                   "typical drift); good case = about the 90th percentile, bad case = the tail loss (CVaR). Rows "
+                   "from a decision's candidate list use the latest close. 'would hold' = weight in that account.")
+    else:
+        st.markdown(f"**All models: what-if rank, 20-day target and price levels for {t}**"
+                    + (" (an ETF / ETN scored by stock models: read the ranks loosely)" if FU.classify(t)["fund"]
+                       else ""))
+        extra_rank_box(t, key, acct_name)
     fund_box(t, key)
     F, news = TI.intel(t)
     if len(F) or news:
@@ -442,6 +496,19 @@ def _open_ticker(t: str | None):
     _save_tabs()
 
 
+def _close_tab(t: str):
+    """Close one ticker tab; the neighbour becomes active. Run before the tab bar is drawn (or in a callback)."""
+    o = st.session_state["open_t"]
+    if t not in o:
+        return
+    i = o.index(t)
+    st.session_state["open_t"] = rest = [x for x in o if x != t]
+    if st.session_state.get("act_t") == t or st.session_state.get("act_t") not in rest:
+        st.session_state["act_t"] = rest[min(i, len(rest) - 1)] if rest else None
+    st.session_state["_act_prev"] = st.session_state["act_t"]
+    _save_tabs()
+
+
 _old_t = st.query_params.get("t")                     # old ?t=XYZ links still work
 if _old_t and st.session_state.get("_qp_seen") != _old_t:
     st.session_state["_qp_seen"] = _old_t
@@ -518,8 +585,8 @@ else:
 _PICK_JS = """
 export default function(component) {
   window.__qtsPick = component.setTriggerValue;
-  if (window.__qtsPickBound) return;
-  window.__qtsPickBound = true;
+  if (window.__qtsPickBound2) return;                  // versioned: an open page binds the new handlers once
+  window.__qtsPickBound2 = window.__qtsPickBound = true;
   document.addEventListener('keydown', function(e) {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
     var el = document.activeElement, tag = el ? el.tagName : '';
@@ -529,7 +596,43 @@ export default function(component) {
     if (!box) return;
     e.preventDefault(); box.focus(); box.click();
   }, true);
+  // ticker tabs: an x on each tab (shown on hover) closes it
+  var css = document.createElement('style');
+  css.textContent = '.st-key-act_t button .qts-x{display:inline-flex;align-items:center;justify-content:center;' +
+    'width:18px;height:18px;margin:0 -6px 0 6px;border-radius:50%;font-size:14px;line-height:1;opacity:0;' +
+    'transition:opacity .12s,background .12s;cursor:pointer}' +
+    '.st-key-act_t button:hover .qts-x{opacity:.7}' +
+    '.st-key-act_t button .qts-x:hover{opacity:1;background:rgba(128,128,128,.35)}';
+  document.head.appendChild(css);
+  function decorate() {
+    document.querySelectorAll('.st-key-act_t button').forEach(function(b) {
+      var label = (b.innerText || '').replace('\u00d7', '').trim();
+      var t = label.split(' \u00b7 ')[0].trim();
+      if (!t) return;
+      var x = b.querySelector('.qts-x');
+      if (x && x.dataset.t === t) return;
+      if (!x) { x = document.createElement('span'); x.className = 'qts-x'; x.textContent = '\u00d7'; b.appendChild(x); }
+      x.dataset.t = t; x.title = 'Close ' + t;
+    });
+  }
+  var queued = false;
+  new MutationObserver(function() {
+    if (queued) return; queued = true;
+    requestAnimationFrame(function() { queued = false; decorate(); });
+  }).observe(document.body, {childList: true, subtree: true});
+  decorate();
+  ['pointerdown', 'mousedown', 'mouseup', 'pointerup'].forEach(function(ev) {
+    document.addEventListener(ev, function(e) {
+      if (e.target && e.target.closest && e.target.closest('.qts-x')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  });
   document.addEventListener('click', function(e) {
+    var x = e.target && e.target.closest ? e.target.closest('.qts-x') : null;
+    if (x) {
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      if (window.__qtsPick) window.__qtsPick('close', x.dataset.t + '|' + Date.now());
+      return;
+    }
     var a = e.target && e.target.closest ? e.target.closest('a.qts-look') : null;
     if (!a) return;
     e.preventDefault(); e.stopPropagation();
@@ -544,7 +647,10 @@ def _picker(js: str):                                 # js as the argument: new 
 
 
 with st.sidebar:
-    _pick = _picker(_PICK_JS)(key="qts-picker", on_pick_change=lambda: None)
+    _pick = _picker(_PICK_JS)(key="qts-picker", on_pick_change=lambda: None, on_close_change=lambda: None)
+_closed = getattr(_pick, "close", None)                # the x on a ticker tab
+if _closed:
+    _close_tab(str(_closed).split("|")[0].strip().upper())
 
 
 @st.dialog("Ticker", width="large")
@@ -580,13 +686,7 @@ if st.session_state["open_t"]:
         _save_tabs()
 
     def _close(t):
-        o = st.session_state["open_t"]
-        i = o.index(t) if t in o else 0
-        st.session_state["open_t"] = [x for x in o if x != t]
-        rest = st.session_state["open_t"]
-        st.session_state["act_t"] = rest[min(i, len(rest) - 1)] if rest else None
-        st.session_state["_act_prev"] = st.session_state["act_t"]
-        _save_tabs()
+        _close_tab(t)
 
     def _close_all():
         st.session_state["open_t"], st.session_state["act_t"] = [], None
@@ -817,7 +917,8 @@ with tab_look:
     if tab_look.open:
         from qts.paper.lookup import lookup, ranking, what_if
         st.caption(f"Strategy: **{acct}** (change it in the sidebar). The model ranks stocks against each other for the "
-                   "next 20 trading days and rebalances weekly; it has no target prices.")
+                   "next 20 trading days and rebalances weekly; its 20-day price targets come from that expected "
+                   "return (price x (1 + expected 20-day return)).")
         st.subheader("Look up a ticker")
         st.caption("Opens the ticker as a tab at the top of the page, like the search bar (which also finds "
                    "companies by name; press / to jump to it).")
@@ -833,7 +934,9 @@ with tab_look:
                 if r["low"] is not None:
                     c4.metric("Likely range (~80%)", f"{r['low']:+.1%} .. {r['high']:+.1%}")
                 st.write(f"**{r['verdict']}** - {r['lean']}. Theme: {r['theme'] or '-'}. Bad-case loss (CVaR 20%): "
-                         f"{r['cvar']:.1%}.")
+                         f"{r['cvar']:.1%}." + (f" 20-day target ${r['target_20d']:,.2f} from ${r['price']:,.2f} "
+                                                 f"(good case ${r['good_case_20d']:,.2f}, bad case "
+                                                 f"${r['bad_case_20d']:,.2f})." if r.get("target_20d") else ""))
                 extra = []
                 if "flow" in r:
                     extra.append(f"sector flow {float(r['flow']):+.2f}")

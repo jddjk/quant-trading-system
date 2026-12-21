@@ -50,6 +50,9 @@ def lookup(ticker: str, strategy: str = "v5_deep_100") -> dict:
                mu=mu, sigma_h=sig, low=mu - 1.28 * sig if math.isfinite(sig) else None,
                high=mu + 1.28 * sig if math.isfinite(sig) else None, cvar=float(r.get("cvar", float("nan"))),
                weight=float(r.get("weight", 0.0) or 0.0), signals=str(r.get("signals", "") or ""))
+    for k in ("price", "entry_limit", "target_20d", "good_case_20d", "bad_case_20d", "expected_20d"):
+        if k in r and pd.notna(r[k]):
+            out[k] = float(r[k])
     for k in ("flow", "news", "news_n", "news_headline"):
         if k in r and pd.notna(r[k]):
             out[k] = r[k]

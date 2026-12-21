@@ -26,7 +26,7 @@ def strategies_with_rankings() -> list[str]:
     return sorted(s)
 
 
-def model_ranks(t: str) -> pd.DataFrame:
+def model_ranks(t: str, price: float | None = None) -> pd.DataFrame:
     from ..paper.lookup import lookup
     rows = []
     for s in strategies_with_rankings():
@@ -38,9 +38,46 @@ def model_ranks(t: str) -> pd.DataFrame:
         if not r.get("found"):
             continue
         rows.append(dict(strategy=s, rank=r["rank"], of=r["of"], p_top=r["p_top"], p_bottom=r["p_bottom"],
-                         mu=r["mu"], weight=r["weight"], verdict=r["verdict"], why=r["signals"],
-                         source=r["source"]))
-    return pd.DataFrame(rows)
+                         mu=r["mu"], cvar=r.get("cvar"), sigma_h=r.get("sigma_h"), weight=r["weight"],
+                         verdict=r["verdict"], why=r["signals"], source=r["source"],
+                         **{k: r.get(k) for k in LEVELS}))
+    return fill_levels(pd.DataFrame(rows), price)
+
+
+LEVELS = ("price", "expected_20d", "entry_limit", "target_20d", "good_case_20d", "bad_case_20d")
+
+
+def fill_levels(df: pd.DataFrame, price: float | None = None) -> pd.DataFrame:
+    """Price levels for rows from a decision's candidate list (no prices there), as the daily preview computes
+    them: the latest close a preview has for the stock (else `price`, e.g. the last quote) and the preview's typical
+    20-day drift of the list (else 1%)."""
+    if df.empty or "target_20d" not in df or df["target_20d"].notna().all():
+        return df
+    from ..paper.extra_rank import levels
+    have = df.dropna(subset=["price"])
+    if len(have):
+        price = float(have["price"].iloc[0])
+    if price is None or not price == price:
+        return df
+    drift = 0.01
+    pv = ROOT / "previews"
+    for s in list(have["strategy"]) + (sorted(x.name for x in pv.iterdir()) if pv.exists() else []):
+        m = pv / s / "meta.json"
+        if m.exists():
+            try:
+                drift = float(json.loads(m.read_text()).get("universe_drift_20d", drift))
+                break
+            except Exception:
+                pass
+    df = df.copy()
+    for i in df.index[df["target_20d"].isna()]:
+        x = df.loc[i]
+        if pd.notna(x["mu"]):
+            lv = levels(price, float(x["mu"]), float(x["sigma_h"]) if pd.notna(x.get("sigma_h")) else 0.0,
+                        float(x["cvar"]) if pd.notna(x.get("cvar")) else 0.0, drift)
+            for k in LEVELS:
+                df.at[i, k] = lv[k]
+    return df
 
 
 def rankings_stamp() -> float:
