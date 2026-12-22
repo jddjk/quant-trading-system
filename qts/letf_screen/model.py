@@ -69,10 +69,10 @@ def load(max_age_h: float = 6.0) -> dict:
     return dict(px=px, rf=rf, regime=regime)
 
 
-def states(px: pd.DataFrame, regime: pd.Series) -> pd.DataFrame:
+def states(px: pd.DataFrame, regime: pd.Series, underlyings: list[str] | None = None) -> pd.DataFrame:
     """Long table (date, underlying): trend direction, age, distance to MA, vol, and realised outcomes."""
     rows = []
-    for u in UNDERLYINGS:
+    for u in (UNDERLYINGS if underlyings is None else underlyings):
         if u not in px:
             continue
         s = px[u].dropna()
@@ -141,6 +141,55 @@ def product_log_return(r_idx, L, sigma, days, rf):
     return L * r_idx - 0.5 * L * (L - 1) * sigma ** 2 * t - (L - 1) * rf * t - FEE * t
 
 
+def product_row(p: str, meta: dict, s, hist: pd.DataFrame, hist_rem: pd.DataFrame, reg: str, r_f: float,
+                price: float) -> dict:
+    """One product's screen row: s = its underlying's state today (a row of states()), hist / hist_rem = the pooled
+    past situations whose outcomes are known, meta = underlying, name, asset_class, leverage, wrapper."""
+    u, L = meta["underlying"], meta["leverage"]
+    favourable = bool(s.up) if L > 0 else not bool(s.up)
+    m_rem = matched(hist_rem, bool(s.up), s.age_bin, reg)
+    m_1m = matched(hist, bool(s.up), s.age_bin, reg)
+    sig = float(s.vol)
+    qe = np.nanpercentile(m_rem["z_ext"], [25, 50, 75])          # size of the further move in the trend direction
+    qt = np.nanpercentile(m_rem["t_ext"], [25, 50, 75])          # days until the peak / trough
+    sgn = 1.0 if s.up else -1.0
+    exit_move = np.log1p(-float(s.dist) / (1 + float(s.dist)))    # index back to its 200-day average
+    cont = {k: (sgn * z * sig, d) for k, z, d in (("weak", qe[0], qt[0]), ("base", qe[1], qt[1]),
+                                                  ("strong", qe[2], qt[2]))}
+    brk = (exit_move, 5)
+    P = lambda mv: product_log_return(mv[0], L, sig, max(mv[1], 1), r_f)                   # noqa: E731
+    if favourable:      # the trend works for this product: bull = strong continuation, bear = trend breaks
+        scen = {"bull": (P(cont["strong"]), cont["strong"][1]), "base": (P(cont["base"]), cont["base"][1]),
+                "bear": (P(brk), brk[1])}
+    else:               # the trend works against it: bull = the trend flips, bear = strong continuation
+        scen = {"bull": (P(brk), brk[1]), "base": (P(cont["base"]), cont["base"][1]),
+                "bear": (P(cont["strong"]), cont["strong"][1])}
+    # one-month expected return from the matched history (realised variance for the decay term)
+    r1 = m_1m["z1m"].values * sig
+    var1 = m_1m["rv1m"].values / np.maximum(m_1m["vol"].values ** 2, 1e-6) * sig ** 2   # scaled realised var
+    prod1 = L * r1 - 0.5 * L * (L - 1) * var1 - ((L - 1) * r_f + FEE) * H1M / 252
+    prod1 = prod1[np.isfinite(prod1)]
+    exp1m = float(np.mean(np.expm1(prod1))) if len(prod1) else np.nan
+    p_up = float(np.mean(prod1 > 0)) if len(prod1) else np.nan
+    bear1m = float(np.expm1(np.nanpercentile(prod1, 25))) if len(prod1) else np.nan
+    bull1m = float(np.expm1(np.nanpercentile(prod1, 75))) if len(prod1) else np.nan
+    sd1m = float(np.std(np.expm1(prod1))) if len(prod1) else np.nan
+    exit_price = price * np.exp(P(brk)) if price == price else np.nan
+    surv = lambda k: float(np.mean(m_rem["rem_days"] >= k))                            # noqa: E731
+    return dict(
+        ticker=p, underlying=u, name=meta["name"], asset_class=meta["asset_class"], leverage=L,
+        wrapper=meta["wrapper"], price=price, trend="up" if s.up else "down", favourable=favourable,
+        trend_age_days=int(s.age), index_vs_200d=float(s.dist), index_vol=sig, regime=reg,
+        exp_1m=exp1m, p_up_1m=p_up, bear_1m=bear1m, bull_1m=bull1m,
+        target_bear=price * np.exp(scen["bear"][0]), target_base=price * np.exp(scen["base"][0]),
+        target_bull=price * np.exp(scen["bull"][0]),
+        days_bear=int(scen["bear"][1]), days_base=int(scen["base"][1]), days_bull=int(scen["bull"][1]),
+        trend_alive_1m=surv(21), trend_alive_3m=surv(63), trend_flip_price=exit_price,
+        index_move_base=float(np.expm1(cont["base"][0])), index_move_bull=float(np.expm1(cont["strong"][0])),
+        matched_days=len(m_rem), vol_1m=sd1m,
+        score=(exp1m / max(sd1m, 0.01)) if exp1m == exp1m else np.nan)
+
+
 def screen(data: dict | None = None, asof=None, hist_until=None, price_now: pd.Series | None = None) -> pd.DataFrame:
     data = data or load()
     px, rf, regime = data["px"], data["rf"], data["regime"]
@@ -155,56 +204,14 @@ def screen(data: dict | None = None, asof=None, hist_until=None, price_now: pd.S
     r_f = float(rf.get(asof, 0.03))
     out = []
     for p, meta in PRODUCTS.items():
-        u, L = meta["underlying"], meta["leverage"]
+        u = meta["underlying"]
         if u not in now.index:
             continue
-        s = now.loc[u]
-        favourable = bool(s.up) if L > 0 else not bool(s.up)
-        m_rem = matched(hist_rem, bool(s.up), s.age_bin, reg)
-        m_1m = matched(hist, bool(s.up), s.age_bin, reg)
-        sig = float(s.vol)
-        qe = np.nanpercentile(m_rem["z_ext"], [25, 50, 75])          # size of the further move in the trend direction
-        qt = np.nanpercentile(m_rem["t_ext"], [25, 50, 75])          # days until the peak / trough
-        sgn = 1.0 if s.up else -1.0
-        exit_move = np.log1p(-float(s.dist) / (1 + float(s.dist)))    # index back to its 200-day average
-        cont = {k: (sgn * z * sig, d) for k, z, d in (("weak", qe[0], qt[0]), ("base", qe[1], qt[1]),
-                                                      ("strong", qe[2], qt[2]))}
-        brk = (exit_move, 5)
-        P = lambda mv: product_log_return(mv[0], L, sig, max(mv[1], 1), r_f)                   # noqa: E731
-        if favourable:      # the trend works for this product: bull = strong continuation, bear = trend breaks
-            scen = {"bull": (P(cont["strong"]), cont["strong"][1]), "base": (P(cont["base"]), cont["base"][1]),
-                    "bear": (P(brk), brk[1])}
-        else:               # the trend works against it: bull = the trend flips, bear = strong continuation
-            scen = {"bull": (P(brk), brk[1]), "base": (P(cont["base"]), cont["base"][1]),
-                    "bear": (P(cont["strong"]), cont["strong"][1])}
-        # one-month expected return from the matched history (realised variance for the decay term)
-        r1 = m_1m["z1m"].values * sig
-        var1 = m_1m["rv1m"].values / np.maximum(m_1m["vol"].values ** 2, 1e-6) * sig ** 2   # scaled realised var
-        prod1 = L * r1 - 0.5 * L * (L - 1) * var1 - ((L - 1) * r_f + FEE) * H1M / 252
-        prod1 = prod1[np.isfinite(prod1)]
-        exp1m = float(np.mean(np.expm1(prod1))) if len(prod1) else np.nan
-        p_up = float(np.mean(prod1 > 0)) if len(prod1) else np.nan
-        bear1m = float(np.expm1(np.nanpercentile(prod1, 25))) if len(prod1) else np.nan
-        bull1m = float(np.expm1(np.nanpercentile(prod1, 75))) if len(prod1) else np.nan
-        sd1m = float(np.std(np.expm1(prod1))) if len(prod1) else np.nan
         if price_now is not None and p in price_now and price_now.get(p) == price_now.get(p):
             price = float(price_now.get(p))
         else:
             price = float(px[p].get(asof, np.nan)) if p in px else np.nan
-        exit_price = price * np.exp(P(brk)) if price == price else np.nan
-        surv = lambda k: float(np.mean(m_rem["rem_days"] >= k))                            # noqa: E731
-        out.append(dict(
-            ticker=p, underlying=u, name=meta["name"], asset_class=meta["asset_class"], leverage=L,
-            wrapper=meta["wrapper"], price=price, trend="up" if s.up else "down", favourable=favourable,
-            trend_age_days=int(s.age), index_vs_200d=float(s.dist), index_vol=sig, regime=reg,
-            exp_1m=exp1m, p_up_1m=p_up, bear_1m=bear1m, bull_1m=bull1m,
-            target_bear=price * np.exp(scen["bear"][0]), target_base=price * np.exp(scen["base"][0]),
-            target_bull=price * np.exp(scen["bull"][0]),
-            days_bear=int(scen["bear"][1]), days_base=int(scen["base"][1]), days_bull=int(scen["bull"][1]),
-            trend_alive_1m=surv(21), trend_alive_3m=surv(63), trend_flip_price=exit_price,
-            index_move_base=float(np.expm1(cont["base"][0])), index_move_bull=float(np.expm1(cont["strong"][0])),
-            matched_days=len(m_rem), vol_1m=sd1m,
-            score=(exp1m / max(sd1m, 0.01)) if exp1m == exp1m else np.nan))
+        out.append(product_row(p, meta, now.loc[u], hist, hist_rem, reg, r_f, price))
     df = pd.DataFrame(out).sort_values("score", ascending=False).reset_index(drop=True)
     # shortlist (validated walk-forward rule): trend-aligned LONG products with a positive expected month, the 5
     # with the least volatile index first (decay grows with volatility squared). Inverse products are ranked and

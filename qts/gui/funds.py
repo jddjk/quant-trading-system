@@ -123,7 +123,8 @@ def classify(t: str, names: dict | None = None, flags: dict | None = None) -> di
         if L is not None:
             out["leverage"] = L
         if s:
-            out.update(underlying=s, underlying_name=names.get(s, ""), tracks=f"one stock ({s})",
+            out.update(underlying=s, underlying_name=names.get(s, ""),
+                       tracks=f"the fund {s}" if flags.get(s) == "Y" else f"one stock ({s})",
                        source="fund name", leverage=out["leverage"] if out["leverage"] is not None else 1.0)
     return out
 
@@ -209,7 +210,7 @@ def holdings(t: str, cache_dir: Path | None = None, max_age: float = TTL, name: 
 
 
 def _is_cashlike(h: dict) -> bool:
-    return bool(re.search(r"money market|treasury bill|cash|t-bill|govt obligations", str(h.get("name", "")), re.I))
+    return bool(re.search(r"money market|treasury bill|cash|t-bill|gov(?:ernmen)?t\.? oblig", str(h.get("name", "")), re.I))
 
 
 def _exposure(w, L) -> float | None:
@@ -219,6 +220,11 @@ def _exposure(w, L) -> float | None:
     except (TypeError, ValueError):
         return None
     return None if w != w else w * (L if L is not None else 1.0)
+
+
+def _row_exposure(h: dict, L) -> float | None:
+    """Exposure per $1 of the product; none for cash / money-market lines (collateral, not a leveraged bet)."""
+    return None if _is_cashlike(h) else _exposure(h.get("weight"), L)
 
 
 def look_through(t: str, names: dict | None = None, flags: dict | None = None,
@@ -248,7 +254,7 @@ def look_through(t: str, names: dict | None = None, flags: dict | None = None,
                      tracks=c["tracks"] or f"mainly {und}", source=c["source"] or "fund holdings")
     mirror = und and (L not in (None, 1.0) or c["wrapper"] == "ETN" or not stock_rows)
     c["rows_from"] = c["ticker"]
-    c["rows"] = [dict(h, exposure=_exposure(h.get("weight"), L)) for h in own.get("holdings", [])]
+    c["rows"] = [dict(h, exposure=_row_exposure(h, L)) for h in own.get("holdings", [])]
     c["note"] = ""
     if mirror:
         uc = classify(und, names, flags)
@@ -257,7 +263,7 @@ def look_through(t: str, names: dict | None = None, flags: dict | None = None,
             if uh.get("holdings"):
                 c["rows_from"] = und
                 c["und_holdings"] = uh
-                c["rows"] = [dict(h, exposure=_exposure(h.get("weight"), L)) for h in uh["holdings"]]
+                c["rows"] = [dict(h, exposure=_row_exposure(h, L)) for h in uh["holdings"]]
                 c["note"] = (f"{c['ticker']} holds swaps, futures or cash rather than the stocks themselves, so these "
                              f"are the holdings of {und}, the fund it tracks" if not stock_rows else
                              f"holdings of {und}, the fund {c['ticker']} tracks")

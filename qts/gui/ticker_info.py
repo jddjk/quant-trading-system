@@ -130,6 +130,57 @@ def letf_row(t: str) -> dict | None:
     return None if h.empty else h.iloc[0].to_dict() | {"of": len(d)}
 
 
+def letf_any(t: str, classify=None, score=None) -> dict | None:
+    """The leveraged-ETF screener's row for t; for a leveraged / inverse product the screener's catalog does not
+    hold (RAMZ, single-stock and theme products), the same row computed on the fly (qts.letf_screen.any_product),
+    with ok=False and the reason when it cannot be scored. None for anything that is not a leveraged product."""
+    r = letf_row(t)
+    if r:
+        return r | {"ok": True, "in_screen": True}
+    if classify is None:
+        from .funds import classify
+    c = classify(t)
+    L, u = c.get("leverage"), c.get("underlying")
+    if not c.get("fund") or L is None or L == 1 or not u:
+        return None
+    if score is None:
+        from ..letf_screen.any_product import score_product as score
+    try:
+        r = score(t, u, L, c.get("name") or t, c.get("wrapper") or "ETF")
+    except Exception as e:
+        r = dict(ok=False, ticker=t, underlying=u, leverage=L, why=f"error: {e}")
+    return r | {"in_screen": False}
+
+
+def letf_text(r: dict) -> str:
+    """One markdown paragraph for a screener row (letf_any)."""
+    L = float(r.get("leverage") or 0)
+    head = f"**Leveraged-ETF screener**: {L:g}x {r.get('underlying', '')}"
+    if not r.get("ok"):
+        return head + f" · not scored: {r.get('why', '')}"
+    if r.get("in_screen"):
+        head = f"**Leveraged-ETF screener**: rank {r['rank']} / {r['of']} · {L:g}x {r.get('name', '')}"
+    elif r.get("would_rank"):
+        head += f" · would rank {r['would_rank']} / {r['of']} by score (not in the screener's list: scored on the fly)"
+    else:
+        head += " · not in the screener's list: scored on the fly"
+    parts = [head, f"{r.get('underlying', '')} trend {r['trend']} ({r['trend_age_days']} days, "
+                   f"{r['index_vs_200d']:+.1%} vs its 200-day average)",
+             f"1-month expectation {r['exp_1m']:+.1%}, P(up) {r['p_up_1m']:.0%}"]
+    px = r.get("price")
+    if px == px and px:
+        parts.append(f"targets bear / base / bull **\\${r['target_bear']:,.2f} / \\${r['target_base']:,.2f} / "
+                     f"\\${r['target_bull']:,.2f}** (base in about {r['days_base']} trading days, from "
+                     f"\\${px:,.2f})")
+        if r.get("trend_flip_price") == r.get("trend_flip_price"):
+            parts.append(f"trend flips near \\${r['trend_flip_price']:,.2f}")
+    if str(r.get("shortlist")).lower() == "true":                # a bool, or numpy's from the screen's CSV
+        parts.append("on the shortlist")
+    if isinstance(r.get("note"), str) and r["note"]:             # an empty note reads back from the CSV as NaN
+        parts.append(r["note"])
+    return " · ".join(parts)
+
+
 def intel(t: str) -> tuple[pd.DataFrame, dict | None]:
     p = ROOT / "intel" / "latest.json"
     if not p.exists():

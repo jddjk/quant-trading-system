@@ -121,12 +121,40 @@ def levels(price: float, mu: float, sigma_h: float, cvar: float, drift: float) -
                 bad_case_20d=r(price * (1 - abs(cvar))))
 
 
+def vol_range(close: pd.Series, price: float, drift: float, h: int = 20) -> dict | None:
+    """No-model price levels for a stock too new for the models: the same levels as the daily preview with no
+    view on the stock (expected 20-day return = the list's typical drift), the spread from its own daily moves.
+    None with under 20 days of history."""
+    r = close.dropna().pct_change().dropna()
+    if len(r) < 20:
+        return None
+    if not (price == price and price > 0):
+        price = float(close.dropna().iloc[-1])
+    sigma_h = float(r.std() * math.sqrt(h))
+    rh = (1 + r).rolling(h).apply(lambda x: x.prod(), raw=True).dropna() - 1 if len(r) > h + 20 else pd.Series(dtype=float)
+    tail = rh[rh <= rh.quantile(0.05)].mean() if len(rh) >= 20 else -1.65 * sigma_h * 1.25
+    return dict(days=int(len(r) + 1), sigma_20d=round(sigma_h, 4), **levels(price, 0.0, sigma_h, float(tail), drift))
+
+
+def _atomic_write(p: Path, text: str):
+    """Write via a temporary file and a rename, so the dashboard never reads a half-written (empty) file."""
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+    tmp.write_text(text)
+    for i in range(20):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:                     # Windows: a reader has the file open for a moment
+            time.sleep(0.05 * (i + 1))
+    tmp.unlink(missing_ok=True)
+
+
 def _write(res: dict, pending: list[str]):
     OUT.mkdir(parents=True, exist_ok=True)
     for t, v in res.items():
         v["generated"] = pd.Timestamp.now(tz="UTC").isoformat()
         v["pending"] = list(pending)
-        (OUT / f"{t}.json").write_text(json.dumps(v, indent=1, default=str))
+        _atomic_write(OUT / f"{t}.json", json.dumps(v, indent=1, default=str))
         rp = OUT / f"{t}.running"
         if rp.exists():
             rp.touch()                                              # still alive
@@ -156,6 +184,7 @@ def score(tickers: list[str], strategies: list[str], max_age_h: float = 12.0) ->
         elif (n := int(md.stocks.close[t].loc[:d].notna().sum())) < MIN_HISTORY:
             res[t]["error"] = (f"only {n} trading days of price history; the models need about a year "
                                f"({MIN_HISTORY}+ days) to compute their inputs")
+            res[t]["vol_range"] = vol_range(md.stocks.close[t].loc[:d], float(px.get(t, float("nan"))), drift)
         old = cached(t) or {}                                      # keep earlier results until each is redone
         if old.get("as_of") == res[t]["as_of"] and "error" not in res[t]:
             res[t]["strategies"] = {k: v for k, v in old.get("strategies", {}).items() if k not in strategies}
@@ -173,8 +202,18 @@ def score(tickers: list[str], strategies: list[str], max_age_h: float = 12.0) ->
 
 
 def cached(ticker: str) -> dict | None:
+    """The saved scores, or None. A file caught mid-write (older workers wrote in place) or damaged is retried
+    briefly, then treated as missing so the dashboard recomputes it instead of failing."""
     p = OUT / f"{ticker.upper()}.json"
-    return json.loads(p.read_text()) if p.exists() else None
+    for i in range(3):
+        if not p.exists():
+            return None
+        try:
+            v = json.loads(p.read_text())
+            return v if isinstance(v, dict) else None
+        except (OSError, ValueError):
+            time.sleep(0.1 * (i + 1))
+    return None
 
 
 def _fresh(p: Path, secs: float = 1800) -> bool:
