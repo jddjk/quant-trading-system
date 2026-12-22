@@ -152,6 +152,70 @@ def letf_any(t: str, classify=None, score=None) -> dict | None:
     return r | {"in_screen": False}
 
 
+def letf_head(r: dict) -> str:
+    """The screener block's one-line heading (the numbers go in letf_tables)."""
+    L = float(r.get("leverage") or 0)
+    if not r.get("ok"):
+        return f"**Leveraged-ETF screener** · {L:g}x {r.get('underlying', '')} · not scored: {r.get('why', '')}"
+    if r.get("in_screen"):
+        where = f"rank **{r['rank']} / {r['of']}**" + (" · on the shortlist" if str(r.get("shortlist")).lower() == "true"
+                                                       else "")
+    elif r.get("would_rank"):
+        where = f"would rank **{r['would_rank']} / {r['of']}** by score (not in the screener's list: scored on the fly)"
+    else:
+        where = "not in the screener's list: scored on the fly"
+    return f"**Leveraged-ETF screener** · {L:g}x {r.get('underlying', '')} · {where}"
+
+
+def letf_tables(r: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(key figures: item / value, price scenarios: scenario / price / vs now / trading days / what happens) for a
+    screener row; empty frames when it was not scored."""
+    if not r.get("ok"):
+        return pd.DataFrame(), pd.DataFrame()
+    u = r.get("underlying", "")
+    pct = lambda v: f"{v:+.1%}" if v == v and v is not None else "-"            # noqa: E731
+    facts = [("Underlying trend", f"{u} {r['trend']} for {r['trend_age_days']} days"),
+             (f"{u} vs its 200-day average", pct(r["index_vs_200d"])),
+             (f"{u} volatility (yearly)", f"{r['index_vol']:.0%}" if r.get("index_vol") == r.get("index_vol") else "-"),
+             ("Expected 1-month return", pct(r["exp_1m"])),
+             ("P(up in 1 month)", f"{r['p_up_1m']:.0%}"),
+             ("1-month range (25th / 75th pct)", f"{pct(r.get('bear_1m', float('nan')))} / "
+                                                 f"{pct(r.get('bull_1m', float('nan')))}")]
+    if r.get("trend_alive_1m") == r.get("trend_alive_1m") and r.get("trend_alive_1m") is not None:
+        facts.append(("Trend still on after 1 / 3 months", f"{r['trend_alive_1m']:.0%} / {r['trend_alive_3m']:.0%}"))
+    if isinstance(r.get("note"), str) and r["note"]:
+        facts.append(("Note", r["note"]))
+    F = pd.DataFrame(facts, columns=["item", "value"])
+    price = r.get("price")
+    if not (price == price and price):
+        return F, pd.DataFrame()
+    fav = bool(r.get("favourable"))
+    what = ({"bull": f"{u}'s trend runs strongly on", "base": f"{u}'s trend runs on as usual",
+             "bear": f"{u}'s trend breaks"} if fav else
+            {"bull": f"{u}'s trend flips", "base": f"{u}'s trend runs on as usual",
+             "bear": f"{u}'s trend runs strongly on"})
+    rows = [dict(scenario=k.capitalize(), price=r[f"target_{k}"], vs_now=r[f"target_{k}"] / price - 1,
+                 days=r.get(f"days_{k}"), what=what[k]) for k in ("bear", "base", "bull")]
+    when = r.get("price_date") or r.get("asof")
+    rows.insert(0, dict(scenario="Now", price=price, vs_now=0.0, days=None,
+                        what=f"last close ({when})" if isinstance(when, str) and when else "last price"))
+    tf = r.get("trend_flip_price")
+    if tf == tf and tf is not None:
+        rows.append(dict(scenario="Trend flips at", price=tf, vs_now=tf / price - 1, days=None,
+                         what=f"{u} back at its 200-day average"))
+    return F, pd.DataFrame(rows)
+
+
+def range_table(vr: dict) -> pd.DataFrame:
+    """The no-model 20-day price range (qts.paper.extra_rank.vol_range) as scenario / price / vs now."""
+    p = vr["price"]
+    rows = [("Now", p, "last close"),
+            ("20-day center", vr["target_20d"], "the list's typical drift; no view on the stock"),
+            ("Good case", vr["good_case_20d"], "about the 90th percentile of its own 20-day moves"),
+            ("Bad case", vr["bad_case_20d"], "average of its worst 5% of 20-day moves")]
+    return pd.DataFrame([dict(scenario=a, price=b, vs_now=b / p - 1, what=c) for a, b, c in rows])
+
+
 def letf_text(r: dict) -> str:
     """One markdown paragraph for a screener row (letf_any)."""
     L = float(r.get("leverage") or 0)

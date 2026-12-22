@@ -257,12 +257,11 @@ def extra_rank_box(t: str, key: str, acct_name: str):
             st.caption(f"Model score: {meta['error']}")
             vr = meta.get("vol_range")
             if vr and vr.get("price"):
-                st.markdown(f"**No-model price range** (from its own {vr['days']} days): 20-day center "
-                            f"\\${vr['target_20d']:,.2f} ({vr['expected_20d']:+.1%}, the list's typical drift, no "
-                            f"view on {t}) · good / bad case \\${vr['good_case_20d']:,.2f} / "
-                            f"\\${vr['bad_case_20d']:,.2f} · 20-day volatility {vr['sigma_20d']:.0%}")
+                st.markdown(f"**No-model 20-day price range for {t}** (from its own {vr['days']} days; 20-day "
+                            f"volatility {vr['sigma_20d']:.0%})")
+                scenario_table(TI.range_table(vr))
                 st.caption("Spread only: the models cannot judge it yet. For a leveraged product the screener's "
-                           "targets above use its underlying's trend instead.")
+                           "scenarios above use its underlying's trend instead.")
         if len(X):
             rank_table(X, acct_name)
             st.caption(f"What-if scores as of the {meta['as_of']} close: {t} added to each model's 100-stock list "
@@ -326,17 +325,13 @@ def ticker_panel(t: str, acct_name: str, key: str):
         with st.spinner(f"Checking {t} against the leveraged-ETF screener..."):
             lr = letf_view(t, _mtime(TI.ROOT / "letf_screen" / "latest.csv"))
         if lr:
-            st.markdown(TI.letf_text(lr))
-            h = lr.get("history") or {}
-            if lr.get("ok") and not lr.get("in_screen") and h.get("proxy"):
-                st.caption(f"{lr['underlying']} has prices only since {h.get('first')}; the screener needs about two "
-                           f"years of its trend history, so its earlier history is a stand-in: {h['source']}. "
-                           "Same method as the screener tab (past situations like this one, daily-reset decay "
-                           "included); read it as a rough guide.")
+            st.markdown(TI.letf_head(lr) + "  (figures below the chart)" * bool(lr.get("ok")))
         pos = TI.positions(t)
         if len(pos):
             st.markdown("**Held in paper accounts:** " + ", ".join(f"{a} ({s:.4g} sh)" for a, s in
                                                                     zip(pos["account"], pos["shares"])))
+    if lr and lr.get("ok"):
+        letf_box(t, lr)
     if len(R) and R_kind == "list":
         st.markdown(f"**All models: rank, 20-day target and price levels for {t}** (ranked against each model's "
                     "100-stock list)")
@@ -363,6 +358,38 @@ def ticker_panel(t: str, acct_name: str, key: str):
 
 def _mtime(p) -> float:
     return p.stat().st_mtime if p.exists() else 0.0
+
+
+def scenario_table(df: pd.DataFrame, height: int | None = None):
+    """Scenario / price / change from now (/ trading days) / what happens, as a compact table."""
+    cfg = {"scenario": st.column_config.TextColumn("scenario"),
+           "price": st.column_config.NumberColumn("price", format="$%.2f"),
+           "vs_now": st.column_config.NumberColumn("vs now", format="%+.1f%%"),
+           "days": st.column_config.TextColumn("days", help="about how many trading days"),
+           "what": st.column_config.TextColumn("what happens")}
+    df = df.assign(vs_now=df["vs_now"] * 100) if "vs_now" in df else df
+    if "days" in df:
+        df = df.assign(days=[f"{d:.0f}" if d == d and d is not None else "" for d in df["days"]])
+    st.dataframe(df, hide_index=True, width="stretch", height=height or (40 + 35 * len(df)),
+                 column_config={k: v for k, v in cfg.items() if k in df})
+
+
+def letf_box(t: str, lr: dict):
+    """The leveraged-ETF screener's figures for t: key numbers and price scenarios, side by side."""
+    F, S = TI.letf_tables(lr)
+    st.markdown(f"**Leveraged-ETF screener: {t}** ({lr.get('leverage', 0):g}x {lr.get('underlying', '')}, "
+                f"as of {lr.get('asof') or 'the latest screen'})")
+    if len(S):
+        scenario_table(S)
+    st.dataframe(F.rename(columns={"item": "key figure"}), hide_index=True, width="stretch",
+                 height=40 + 35 * len(F))
+    h = lr.get("history") or {}
+    note = ("Bear / base / bull = the 25th / 50th / 75th percentile of what followed similar past trends (all "
+            "screener indexes since 1998), turned into this product's price with its daily-reset decay.")
+    if not lr.get("in_screen") and h.get("proxy"):
+        note += (f" {lr['underlying']} has prices only since {h.get('first')}, so its earlier history is a stand-in: "
+                 f"{h['source']}. Read it as a rough guide.")
+    st.caption(note)
 
 
 @st.cache_data(ttl=3600, show_spinner=False)

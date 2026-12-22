@@ -126,3 +126,22 @@ def test_vol_range_for_short_history():
     assert v["days"] == 103 and v["sigma_20d"] == pytest.approx(0.03 * np.sqrt(20), rel=0.25)
     assert v["bad_case_20d"] < v["price"] < v["target_20d"] < v["good_case_20d"]
     assert vol_range(c.iloc[:10], 15.0, 0.02) is None
+
+
+def test_letf_tables_and_range_table():
+    row = dict(ok=True, in_screen=False, ticker="RAMZ", underlying="DRAM", leverage=-2.0, price=15.0, trend="down",
+               favourable=True, trend_age_days=35, index_vs_200d=-0.15, index_vol=0.94, exp_1m=-0.16, p_up_1m=0.26,
+               bear_1m=-0.46, bull_1m=0.02, target_bear=10.3, target_base=18.6, target_bull=28.8, days_bear=5,
+               days_base=9, days_bull=36, trend_flip_price=10.3, trend_alive_1m=0.69, trend_alive_3m=0.37,
+               would_rank=69, of=69, price_date="2026-12-21", note="inverse: decays in bear-market rallies")
+    F, S = TI.letf_tables(row)
+    assert list(S["scenario"]) == ["Now", "Bear", "Base", "Bull", "Trend flips at"]
+    assert S.set_index("scenario").loc["Base", "vs_now"] == pytest.approx(18.6 / 15 - 1)
+    assert "breaks" in S.set_index("scenario").loc["Bear", "what"]           # favourable: bear = trend breaks
+    assert "DRAM down for 35 days" in F["value"].tolist() and "26%" in F["value"].tolist()
+    assert "would rank **69 / 69**" in TI.letf_head(row)
+    F2, S2 = TI.letf_tables(dict(ok=False, why="x"))
+    assert F2.empty and S2.empty
+    R = TI.range_table(dict(price=15.0, target_20d=15.4, good_case_20d=28.3, bad_case_20d=8.0))
+    assert list(R["scenario"]) == ["Now", "20-day center", "Good case", "Bad case"]
+    assert R["vs_now"].iloc[-1] == pytest.approx(8 / 15 - 1)
