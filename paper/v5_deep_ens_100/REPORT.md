@@ -2,10 +2,10 @@
 
 Deep model (RevIN + temporal transformer + market-gated FiLM + cross-stock attention, incremental fine-tuning) blended online with LightGBM by recent realised IC; fully invested + 200-day trend insurance.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-18 |
-**Trading days:** 30 | **Fingerprint:** `f842955f10cf6dbd`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-21 |
+**Trading days:** 31 | **Fingerprint:** `f842955f10cf6dbd`
 
-**NAV: $100,891.37 (+0.89%)** | Cash $507.18
+**NAV: $101,046.34 (+1.05%)** | Cash $440.23
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,51 +17,52 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 0.9% | 8.0% | 17.5% | 0.67 | 1.03 | -7.3% | 1.09 |
-| SPY | -1.1% | -9.0% | 27.5% | -0.10 | -0.16 | -9.4% | -0.96 |
-| QQQ | 3.3% | 32.8% | 40.4% | 0.94 | 1.64 | -11.9% | 2.77 |
-| 60/40 | -0.9% | -7.6% | 15.1% | -0.25 | -0.43 | -5.3% | -1.43 |
-| EW universe | 2.8% | 27.5% | 30.8% | 0.99 | 1.90 | -10.8% | 2.55 |
+| **Strategy** | 1.0% | 9.1% | 17.2% | 0.61 | 0.93 | -7.3% | 1.24 |
+| SPY | -0.2% | -1.6% | 27.2% | 0.09 | 0.14 | -9.4% | -0.17 |
+| QQQ | 3.5% | 33.7% | 39.7% | 0.92 | 1.56 | -11.9% | 2.84 |
+| 60/40 | -0.3% | -2.8% | 15.0% | -0.07 | -0.12 | -5.3% | -0.52 |
+| EW universe | 3.3% | 31.4% | 30.3% | 1.04 | 1.93 | -10.8% | 2.91 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **TRANSITION**
 
 * Triggers: none
-* VIX 17.4, VIX/VIX3M 0.86, SPY vs 200d -0.9%,
-  BOCPD short-run prob 0.03, shift (Mahalanobis^2) 16.4
-* Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 92.9%
+* VIX 17.0, VIX/VIX3M 0.85, SPY vs 200d -0.1%,
+  BOCPD short-run prob 0.04, shift (Mahalanobis^2) 15.2
+* Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 89.8%
 * Model trained through: 2026-11-04
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 614.038 | $81.11 | 49.4% |
-| SO | 30.828 | $91.78 | 2.8% |
-| ON | 39.384 | $71.80 | 2.8% |
-| DDOG | 13.848 | $203.12 | 2.8% |
-| TMO | 3.630 | $712.39 | 2.6% |
-| REGN | 2.501 | $1,029.90 | 2.6% |
-| BKNG | 16.702 | $153.22 | 2.5% |
-| RGTI | 193.368 | $13.21 | 2.5% |
-| MS | 15.134 | $168.21 | 2.5% |
-| HON | 10.956 | $227.50 | 2.5% |
-| VRTX | 4.728 | $524.96 | 2.5% |
-| GD | 6.746 | $367.42 | 2.5% |
-| AMGN | 5.137 | $475.54 | 2.4% |
-| ZS | 8.543 | $284.45 | 2.4% |
-| LULU | 26.606 | $90.66 | 2.4% |
-| UNP | 8.260 | $281.92 | 2.3% |
-| NKE | 73.159 | $31.75 | 2.3% |
-| PFE | 88.109 | $25.79 | 2.3% |
-| ADBE | 10.164 | $205.09 | 2.1% |
-| DE | 2.822 | $622.73 | 1.7% |
-| COP | 11.410 | $129.81 | 1.5% |
-| MDLZ | 16.076 | $63.11 | 1.0% |
-| ISRG | 2.045 | $417.49 | 0.8% |
-| BLK | 0.394 | $1,106.31 | 0.4% |
+| SHY | 621.808 | $81.05 | 49.9% |
+| LMT | 4.898 | $609.81 | 3.0% |
+| SO | 30.828 | $92.14 | 2.8% |
+| ON | 39.384 | $71.07 | 2.8% |
+| TMO | 3.630 | $721.57 | 2.6% |
+| ISRG | 6.029 | $429.90 | 2.6% |
+| REGN | 2.501 | $1,029.86 | 2.5% |
+| MELI | 1.721 | $1,488.75 | 2.5% |
+| MS | 15.134 | $168.40 | 2.5% |
+| GD | 6.746 | $374.88 | 2.5% |
+| HON | 10.956 | $229.60 | 2.5% |
+| VRTX | 4.728 | $524.14 | 2.5% |
+| ZS | 8.543 | $286.19 | 2.4% |
+| QBTS | 232.062 | $10.49 | 2.4% |
+| LULU | 26.606 | $89.94 | 2.4% |
+| NKE | 73.159 | $32.39 | 2.3% |
+| PFE | 88.109 | $26.11 | 2.3% |
+| ADBE | 10.164 | $202.61 | 2.0% |
+| DE | 2.822 | $627.04 | 1.8% |
+| GS | 1.631 | $820.70 | 1.3% |
+| DDOG | 5.668 | $204.14 | 1.1% |
+| MDLZ | 16.076 | $62.71 | 1.0% |
+| AMGN | 2.051 | $470.13 | 1.0% |
+| RGTI | 36.971 | $12.78 | 0.5% |
+| COP | 3.409 | $132.37 | 0.4% |
 
 ## Orders queued for next open
 
-SHY 50.0%, LMT 2.9%, LULU 2.8%, SO 2.5%, ON 2.5%, ZS 2.5%, QBTS 2.5%, MS 2.5%, REGN 2.5%, NKE 2.5%, HON 2.5%, MELI 2.5%, GD 2.5%, TMO 2.5%, ISRG 2.5%, VRTX 2.5%, PFE 2.2%, ADBE 2.1%, DE 1.7%, GS 1.3%, MDLZ 1.3%, DDOG 1.2%, AMGN 1.0%, RGTI 0.5%, COP 0.4%
+none

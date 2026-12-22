@@ -7,41 +7,41 @@ Accounts started on different dates are not directly comparable; compare each to
 
 | Strategy | Since | Days | Return | After 0.25% fee | SPY same period | Sharpe | Max DD | NAV |
 |---|---|---|---|---|---|---|---|---|
-| [v3_alpha_trend_lev130](v3_alpha_trend_lev130/REPORT.md) | 2026-11-06 | 30 | +7.13% | +5.17% | -1.07% | 2.43 | -8.75% | $107,132 |
-| [v3_alpha_trend](v3_alpha_trend/REPORT.md) | 2026-11-06 | 30 | +4.54% | +2.98% | -1.07% | 2.14 | -6.74% | $104,539 |
-| [v7_deep_fee](v7_deep_fee/REPORT.md) | 2026-11-09 | 29 | +4.32% | +3.19% | -3.36% | 1.66 | -6.38% | $104,323 |
-| [base_momentum_12_1](base_momentum_12_1/REPORT.md) | 2026-11-06 | 30 | +2.20% | +0.78% | -1.07% | 0.96 | -7.72% | $102,201 |
-| [v8_deep_ens_220_fee](v8_deep_ens_220_fee/REPORT.md) | 2026-12-16 | 3 | +2.01% | +1.76% | +4.49% | 32.90 | +0.00% | $102,008 |
-| [v4_risk1_130](v4_risk1_130/REPORT.md) | 2026-11-06 | 30 | +1.25% | +0.18% | -1.07% | 0.68 | -8.49% | $101,253 |
-| [v5_deep_ens_100](v5_deep_ens_100/REPORT.md) | 2026-11-06 | 30 | +0.89% | -0.54% | -1.07% | 0.67 | -7.35% | $100,891 |
-| [v5_deep_ens_130](v5_deep_ens_130/REPORT.md) | 2026-11-06 | 30 | +0.84% | -0.20% | -1.07% | 0.54 | -8.24% | $100,837 |
-| [v5_meta_kelly_shift](v5_meta_kelly_shift/REPORT.md) | 2026-11-06 | 30 | +0.52% | -1.82% | -1.07% | 0.58 | -5.50% | $100,517 |
-| [v8_mix_stocks_tqqq](v8_mix_stocks_tqqq/REPORT.md) | 2026-12-16 | 3 | +0.40% | +0.15% | +4.49% | 83.93 | +0.00% | $100,399 |
-| [v8_mix_lev150_tqqq](v8_mix_lev150_tqqq/REPORT.md) | 2026-12-16 | 3 | +0.40% | +0.15% | +4.49% | 83.93 | +0.00% | $100,399 |
-| [v7_adaptive_fee](v7_adaptive_fee/REPORT.md) | 2026-11-09 | 29 | -0.07% | -1.39% | -3.36% | 0.19 | -6.37% | $99,931 |
-| [base_regime_qqq](base_regime_qqq/REPORT.md) | 2026-11-06 | 30 | -0.32% | -1.50% | -1.07% | 0.09 | -6.60% | $99,684 |
-| [macro_trend_tqqq](macro_trend_tqqq/REPORT.md) | 2026-12-16 | 3 | -0.38% | -0.63% | +4.49% | 11.22 | -0.38% | $99,621 |
-| [macro_trend_tqqq_aggr](macro_trend_tqqq_aggr/REPORT.md) | 2026-12-16 | 3 | -0.38% | -0.63% | +4.49% | 11.22 | -0.38% | $99,621 |
-| [v5_deep_100](v5_deep_100/REPORT.md) | 2026-11-06 | 30 | -0.91% | -2.44% | -1.07% | 0.02 | -8.73% | $99,090 |
-| [v1_decile_lgbm](v1_decile_lgbm/REPORT.md) | 2026-11-06 | 30 | -3.34% | -4.59% | -1.07% | -3.08 | -4.84% | $96,656 |
-| [v7_adaptive_fee_lev150](v7_adaptive_fee_lev150/REPORT.md) | 2026-11-09 | 29 | -3.43% | -4.69% | -3.36% | -1.12 | -10.47% | $96,568 |
-| [v2_residual_robust](v2_residual_robust/REPORT.md) | 2026-11-06 | 30 | -3.46% | -4.74% | -1.07% | -3.89 | -4.71% | $96,544 |
-| [v4_risk2_220](v4_risk2_220/REPORT.md) | 2026-11-06 | 30 | -4.85% | -6.11% | -1.07% | -1.35 | -11.28% | $95,146 |
-| [v5_deep_ens_220](v5_deep_ens_220/REPORT.md) | 2026-11-06 | 30 | -5.43% | -6.67% | -1.07% | -1.67 | -11.20% | $94,573 |
-| [v6_adaptive_100](v6_adaptive_100/REPORT.md) | 2026-11-09 | 29 | -6.14% | -7.74% | -3.36% | -3.78 | -7.66% | $93,864 |
-| [v6_adaptive_lev150](v6_adaptive_lev150/REPORT.md) | 2026-11-09 | 29 | -8.27% | -9.78% | -3.36% | -3.81 | -11.22% | $91,733 |
-| [v4_risk3_300](v4_risk3_300/REPORT.md) | 2026-11-06 | 30 | -14.46% | -15.58% | -1.07% | -5.15 | -16.87% | $85,543 |
+| [v3_alpha_trend_lev130](v3_alpha_trend_lev130/REPORT.md) | 2026-11-06 | 31 | +7.28% | +5.30% | -0.19% | 2.37 | -8.75% | $107,284 |
+| [v7_deep_fee](v7_deep_fee/REPORT.md) | 2026-11-09 | 30 | +4.77% | +3.61% | -2.50% | 1.69 | -6.38% | $104,773 |
+| [v3_alpha_trend](v3_alpha_trend/REPORT.md) | 2026-11-06 | 31 | +4.67% | +3.09% | -0.19% | 2.07 | -6.74% | $104,674 |
+| [v8_deep_ens_220_fee](v8_deep_ens_220_fee/REPORT.md) | 2026-12-16 | 4 | +3.35% | +3.10% | +5.42% | 30.54 | +0.00% | $103,353 |
+| [v4_risk1_130](v4_risk1_130/REPORT.md) | 2026-11-06 | 31 | +2.79% | +1.70% | -0.19% | 1.11 | -8.49% | $102,793 |
+| [v5_deep_ens_130](v5_deep_ens_130/REPORT.md) | 2026-11-06 | 31 | +2.21% | +1.16% | -0.19% | 0.93 | -8.24% | $102,213 |
+| [base_momentum_12_1](base_momentum_12_1/REPORT.md) | 2026-11-06 | 31 | +2.08% | +0.65% | -0.19% | 0.83 | -7.72% | $102,076 |
+| [v5_deep_ens_100](v5_deep_ens_100/REPORT.md) | 2026-11-06 | 31 | +1.05% | -0.45% | -0.19% | 0.61 | -7.35% | $101,046 |
+| [v5_meta_kelly_shift](v5_meta_kelly_shift/REPORT.md) | 2026-11-06 | 31 | +1.00% | -1.38% | -0.19% | 0.71 | -5.50% | $100,997 |
+| [v8_mix_stocks_tqqq](v8_mix_stocks_tqqq/REPORT.md) | 2026-12-16 | 4 | +0.54% | +0.29% | +5.42% | 17.89 | +0.00% | $100,537 |
+| [v8_mix_lev150_tqqq](v8_mix_lev150_tqqq/REPORT.md) | 2026-12-16 | 4 | +0.54% | +0.29% | +5.42% | 17.89 | +0.00% | $100,537 |
+| [v7_adaptive_fee](v7_adaptive_fee/REPORT.md) | 2026-11-09 | 30 | +0.10% | -1.22% | -2.50% | 0.16 | -6.37% | $100,104 |
+| [base_regime_qqq](base_regime_qqq/REPORT.md) | 2026-11-06 | 31 | -0.31% | -1.49% | -0.19% | -0.02 | -6.60% | $99,685 |
+| [macro_trend_tqqq](macro_trend_tqqq/REPORT.md) | 2026-12-16 | 4 | -0.45% | -0.70% | +5.42% | -5.39 | -0.45% | $99,547 |
+| [macro_trend_tqqq_aggr](macro_trend_tqqq_aggr/REPORT.md) | 2026-12-16 | 4 | -0.45% | -0.70% | +5.42% | -5.39 | -0.45% | $99,547 |
+| [v5_deep_100](v5_deep_100/REPORT.md) | 2026-11-06 | 31 | -0.95% | -2.54% | -0.19% | -0.05 | -8.73% | $99,053 |
+| [v1_decile_lgbm](v1_decile_lgbm/REPORT.md) | 2026-11-06 | 31 | -3.23% | -4.48% | -0.19% | -3.23 | -4.84% | $96,768 |
+| [v7_adaptive_fee_lev150](v7_adaptive_fee_lev150/REPORT.md) | 2026-11-09 | 30 | -3.27% | -4.52% | -2.50% | -1.13 | -10.47% | $96,735 |
+| [v2_residual_robust](v2_residual_robust/REPORT.md) | 2026-11-06 | 31 | -3.34% | -4.63% | -0.19% | -4.13 | -4.71% | $96,656 |
+| [v4_risk2_220](v4_risk2_220/REPORT.md) | 2026-11-06 | 31 | -3.56% | -4.83% | -0.19% | -0.98 | -11.28% | $96,437 |
+| [v5_deep_ens_220](v5_deep_ens_220/REPORT.md) | 2026-11-06 | 31 | -4.20% | -5.45% | -0.19% | -1.28 | -11.20% | $95,801 |
+| [v6_adaptive_100](v6_adaptive_100/REPORT.md) | 2026-11-09 | 30 | -6.00% | -7.61% | -2.50% | -3.83 | -7.66% | $93,996 |
+| [v6_adaptive_lev150](v6_adaptive_lev150/REPORT.md) | 2026-11-09 | 30 | -8.14% | -9.65% | -2.50% | -3.82 | -11.22% | $91,861 |
+| [v4_risk3_300](v4_risk3_300/REPORT.md) | 2026-11-06 | 31 | -14.28% | -15.41% | -0.19% | -5.08 | -16.87% | $85,717 |
 
 ## Strategy descriptions
 
 * **v3_alpha_trend_lev130**: v3_alpha_trend at 1.3x gross exposure on margin (T-bill + 1.5% financing); 0.65x while the trend filter is on. Higher return target, deeper drawdowns.
-* **v3_alpha_trend**: v1's ML stock selection, fully invested (no regime bands, no bonds); slow insurance: exposure halved into SHY only while SPY and QQQ are both below their 200-day averages. Built from reports/DIAGNOSTICS.md.
 * **v7_deep_fee**: v5_deep_100 with Toss's 0.25% commission in the optimizer (trades less).
-* **base_momentum_12_1**: Baseline: 12-1 momentum top-20 equal weight with the same regime bands (no ML).
+* **v3_alpha_trend**: v1's ML stock selection, fully invested (no regime bands, no bonds); slow insurance: exposure halved into SHY only while SPY and QQQ are both below their 200-day averages. Built from reports/DIAGNOSTICS.md.
 * **v8_deep_ens_220_fee**: v5_deep_ens_220 with the 0.25% commission in its stock decisions: 40% stocks + 60% 3x theme ETFs (~220%).
 * **v4_risk1_130**: RISK TIER 1: 70% ML stock book + 30% in 2x leveraged theme ETFs (up to 5 themes, trend-filtered). Max gross exposure ~130% without a margin account.
-* **v5_deep_ens_100**: Deep model (RevIN + temporal transformer + market-gated FiLM + cross-stock attention, incremental fine-tuning) blended online with LightGBM by recent realised IC; fully invested + 200-day trend insurance.
 * **v5_deep_ens_130**: Deep ensemble stock book 70% + 2x theme ETFs 30% (~130% exposure).
+* **base_momentum_12_1**: Baseline: 12-1 momentum top-20 equal weight with the same regime bands (no ML).
+* **v5_deep_ens_100**: Deep model (RevIN + temporal transformer + market-gated FiLM + cross-stock attention, incremental fine-tuning) blended online with LightGBM by recent realised IC; fully invested + 200-day trend insurance.
 * **v5_meta_kelly_shift**: Plan-v5 meta-allocator, made realistic: quarter-Kelly (mu/sigma^2) capital across 4 daily sleeves (v3 ML core, 2x theme ETFs, lead-lag OU, squeeze breakout), damped by the distribution-shift score. Goal: higher Sharpe and shallower drawdowns, not maximum return.
 * **v8_mix_stocks_tqqq**: 50% stock model (v7_adaptive_fee) + 50% leveraged-index trend (macro_trend_tqqq) in one account. Needs --policy kr_retail_leveraged_index.
 * **v8_mix_lev150_tqqq**: 50% v7_adaptive_fee_lev150 + 50% macro_trend_tqqq in one account (highest return of the fee-aware mixes). Needs --policy kr_retail_leveraged_index.
