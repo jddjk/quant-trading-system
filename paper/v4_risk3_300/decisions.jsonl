@@ -8,3 +8,4 @@
 {"date": "2026-12-08", "regime": "transition", "reason": "DRN broke its 200-day trend", "targets": {"CURE": 0.22737220751936824, "LABU": 0.11822537557257132, "FAS": 0.2544024169080604, "SHY": 0.4}, "sleeve": {"CURE": 0.2274, "LABU": 0.1182, "FAS": 0.2544}, "gross_exposure": 1.8}
 {"date": "2026-12-10", "regime": "transition", "reason": "FAS broke its 200-day trend", "targets": {"CURE": 0.26060186770334814, "LABU": 0.13939813229665188, "SHY": 0.6}, "sleeve": {"CURE": 0.2606, "LABU": 0.1394}, "gross_exposure": 1.2}
 {"date": "2026-12-15", "regime": "transition", "reason": "LABU broke its 200-day trend", "targets": {"CURE": 0.2, "SHY": 0.8}, "sleeve": {"CURE": 0.2}, "gross_exposure": 0.6}
+{"date": "2026-12-22", "regime": "transition", "reason": "scheduled", "targets": {"CURE": 0.17712859144822424, "DRN": 0.22287140855177576, "SHY": 0.6}, "sleeve": {"CURE": 0.1771, "DRN": 0.2229}, "gross_exposure": 1.2}
