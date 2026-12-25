@@ -3,7 +3,7 @@
   "start_date": "2026-12-16",
   "fingerprint": "cbebf301c9417c90",
   "strategy": "macro_trend_tqqq",
-  "last_processed": "2026-12-22"
+  "last_processed": "2026-12-23"
  },
  "engine": {
   "portfolio": {
@@ -13,10 +13,17 @@
    },
    "dry_powder": 0.0
   },
-  "pending": null,
-  "last_rebal_pos": 4264,
+  "pending": {
+   "targets": {
+    "TQQQ": 0.2574905131605065,
+    "SHY": 0.7425094868394935
+   },
+   "decided": "2026-12-23",
+   "reason": "scheduled"
+  },
+  "last_rebal_pos": 4269,
   "last_level": 1,
-  "prev_nav": 99571.59579235659
+  "prev_nav": 99583.88191909844
  },
  "strategy": {}
 }

@@ -3,29 +3,22 @@
   "start_date": "2026-11-06",
   "fingerprint": "e462bfa3e5ff0d9e",
   "strategy": "v4_risk3_300",
-  "last_processed": "2026-12-22"
+  "last_processed": "2026-12-23"
  },
  "engine": {
   "portfolio": {
-   "cash": -7.3295116922763555,
+   "cash": -21.3544749216162,
    "shares": {
-    "CURE": 124.58307295457612,
-    "SHY": 831.7153705863036
+    "CURE": 101.53737880432004,
+    "SHY": 637.5300448304797,
+    "DRN": 1847.7719645919497
    },
    "dry_powder": 0.0
   },
-  "pending": {
-   "targets": {
-    "CURE": 0.17712859144822424,
-    "DRN": 0.22287140855177576,
-    "SHY": 0.6
-   },
-   "decided": "2026-12-22",
-   "reason": "scheduled"
-  },
+  "pending": null,
   "last_rebal_pos": 4268,
   "last_level": 1,
-  "prev_nav": 85859.37527157152
+  "prev_nav": 86638.46594300383
  },
  "strategy": {
   "calibrator": {

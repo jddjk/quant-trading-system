@@ -1,101 +1,101 @@
 ticker,decision_date,mu,cvar,G,alpha,p_top,sigma_h,p_bottom,rank,weight_unit,signals,target_weight
-QBTS,2026-12-18,0.04599,0.40221,1.29594,0.05896,0.27351,0.33746,0.09651,1,0.05,12-1 month momentum low (-0.98); dollar volume low (-0.98); theme momentum low (-0.96),0.025
-ON,2026-12-18,0.0374,0.25321,1.33612,0.04549,0.1868,0.24684,0.07706,2,0.05,6-month return low (-0.88); 5-day relative volume low (-0.86); 1-week return high (+0.80),0.025
-ZS,2026-12-18,0.02733,0.31233,2.52324,0.04524,0.21674,0.27072,0.12983,3,0.05,3-month strength vs QQQ high (+1.00); 3-month return high (+1.00); 6-month return high (+1.00),0.025
-ASTS,2026-12-18,0.03386,0.38525,1.02947,0.04248,0.26124,0.28835,0.12035,4,0.0,distance above 200-day EMA low (-0.98); 3-month return low (-0.98); closeness to 52-week high low (-0.98),0.0
-RKLB,2026-12-18,0.03127,0.33613,1.28637,0.04047,0.26384,0.25363,0.11623,5,0.00853,closeness to 52-week high low (-0.94); 6-month return low (-0.80); trend strength (ADX) low (-0.80),0.00426
-RGTI,2026-12-18,0.02655,0.39841,1.14542,0.03821,0.1917,0.36287,0.08745,6,0.0,1-month return high (+1.00); 1-week return high (+1.00); 20-day volatility high (+0.98),0.0
-IONQ,2026-12-18,0.02669,0.42687,1.10285,0.03739,0.22468,0.32944,0.11084,7,0.0,1-month return high (+0.98); 1-week return high (+0.98); theme momentum low (-0.96),0.0
-LULU,2026-12-18,0.0222,0.1929,0.99905,0.02577,0.34307,0.13012,0.16597,8,0.05568,multi-timeframe trend alignment low (-1.00); 1-month return low (-0.98); dollar volume low (-0.94),0.02784
-NKE,2026-12-18,0.01944,0.15752,1.07425,0.02352,0.26803,0.13232,0.099,9,0.05,multi-timeframe trend alignment low (-1.00); position in Bollinger band low (-0.98); 1-week return low (-0.96),0.025
-INTU,2026-12-18,0.01162,0.22988,0.79022,0.01533,0.28958,0.15352,0.19632,10,0.0,multi-timeframe trend alignment low (-1.00); trend persistence (variance ratio) high (+0.98); closeness to 52-week high low (-0.92),0.0
-DDOG,2026-12-18,0.00905,0.27629,1.02146,0.01484,0.2221,0.22869,0.11157,11,0.05,1-week return high (+0.94); MACD histogram high (+0.92); 1-month return high (+0.84),0.025
-ORCL,2026-12-18,0.00807,0.25132,0.90207,0.01401,0.15051,0.24009,0.10255,12,0.0,MACD histogram high (+0.96); 1-week return high (+0.96); relative volume low (-0.88),0.0
-CRM,2026-12-18,0.01033,0.18719,0.95387,0.01348,0.28798,0.10996,0.16629,13,0.0,multi-timeframe trend alignment low (-1.00); money flow index low (-0.98); distance above 50-day EMA low (-0.98),0.0
-LRCX,2026-12-18,0.00553,0.29002,0.86665,0.0124,0.17151,0.27721,0.08092,14,0.0,6-month return low (-0.92); beta to S&P 500 high (+0.90); 3-month strength vs QQQ low (-0.88),0.0
-AMAT,2026-12-18,0.00579,0.25968,0.85068,0.01217,0.12669,0.27401,0.0739,15,0.0,6-month return low (-0.90); closeness to 52-week high low (-0.86); beta to S&P 500 high (+0.84),0.0
-ISRG,2026-12-18,0.00863,0.14168,1.16039,0.01131,0.25607,0.10003,0.19579,16,0.04111,relative volume high (+0.82); 12-1 month momentum low (-0.70); theme momentum high (+0.69),0.02055
-ADBE,2026-12-18,0.00794,0.16306,0.75683,0.0103,0.27786,0.10827,0.22013,17,0.0,multi-timeframe trend alignment low (-1.00); distance above 50-day EMA low (-0.88); 1-month return low (-0.84),0.0
-KLAC,2026-12-18,0.00185,0.26798,0.87897,0.00868,0.13853,0.27091,0.06882,18,0.0,6-month return low (-0.84); beta to S&P 500 high (+0.80); theme momentum low (-0.76),0.0
-MELI,2026-12-18,0.00612,0.17848,0.78968,0.00839,0.28639,0.09657,0.16664,19,0.04453,multi-timeframe trend alignment low (-1.00); relative volume low (-0.92); 3-month strength vs its theme low (-0.88),0.02227
-QCOM,2026-12-18,0.00183,0.21823,0.92831,0.00682,0.1896,0.21394,0.11499,20,0.0,trend persistence (variance ratio) low (-0.82); theme momentum low (-0.76); trend strength (ADX) low (-0.68),0.0
-SHOP,2026-12-18,0.00083,0.25156,1.24654,0.00636,0.13951,0.17976,0.12444,21,0.03976,5-day relative volume high (+1.00); multi-timeframe trend alignment high (+1.00); money flow (CMF) high (+1.00),0.01988
-FTNT,2026-12-18,-0.00137,0.26348,1.53029,0.00628,0.19408,0.20484,0.17837,22,0.05,multi-timeframe trend alignment high (+1.00); on-balance-volume trend high (+0.98); RSI(14) high (+0.96),0.025
-SNOW,2026-12-18,-0.00014,0.22567,1.26317,0.00541,0.15182,0.17249,0.11384,23,0.04653,relative volume low (-0.96); trend strength (ADX) low (-0.90); 6-month return high (+0.78),0.02327
-TSLA,2026-12-18,-0.00172,0.20989,1.3997,0.00535,0.17139,0.21117,0.08886,24,0.0,dollar volume high (+0.92); money flow (CMF) high (+0.82); 1-week return high (+0.82),0.0
-MS,2026-12-18,0.00194,0.10658,0.79673,0.00427,0.16488,0.10373,0.11951,25,0.0,multi-timeframe trend alignment low (-1.00); money flow (CMF) low (-0.98); on-balance-volume trend low (-0.84),0.0
-ETN,2026-12-18,-0.00037,0.18744,0.77676,0.00343,0.16281,0.17257,0.08975,26,0.0,3-month strength vs its theme low (-0.80); 3-month return low (-0.78); 3-month strength vs QQQ low (-0.78),0.0
-HON,2026-12-18,-0.00179,0.10277,1.52362,0.00195,0.20169,0.09373,0.15969,27,0.0,multi-timeframe trend alignment high (+1.00); money flow (CMF) high (+0.88); dollar volume low (-0.78),0.0
-TMO,2026-12-18,-0.00193,0.12011,1.56683,0.0017,0.14732,0.09753,0.15167,28,0.04899,multi-timeframe trend alignment high (+1.00); closeness to 52-week high high (+0.94); 6-month return high (+0.92),0.0245
-NOW,2026-12-18,-0.00107,0.19282,0.63905,0.0014,0.27766,0.12579,0.23778,29,0.0,trend strength (ADX) high (+1.00); multi-timeframe trend alignment low (-1.00); distance above 200-day EMA low (-0.96),0.0
-PANW,2026-12-18,-0.00732,0.26394,1.56737,0.00066,0.14909,0.1965,0.16148,30,0.0,multi-timeframe trend alignment high (+1.00); distance above 30-week EMA high (+1.00); closeness to 52-week high high (+0.99),0.0
-BKNG,2026-12-18,-0.0011,0.15069,0.68939,0.00065,0.27043,0.08776,0.26234,31,0.0,volatility squeeze high (+0.95); trend strength (ADX) low (-0.86); 12-1 month momentum low (-0.76),0.0
-GS,2026-12-18,-0.00219,0.12523,0.70802,0.00025,0.16261,0.11433,0.1202,32,0.0,trend persistence (variance ratio) low (-0.86); 1-month return low (-0.64); multi-timeframe trend alignment low (-0.60),0.0
-SBUX,2026-12-18,-0.00267,0.109,1.48374,0.00017,0.20578,0.07178,0.24411,33,0.0,closeness to 52-week high high (+0.76); MACD histogram low (-0.72); 3-month return high (+0.60),0.0
-MCHP,2026-12-18,-0.0053,0.23656,0.73948,5e-05,0.16109,0.24327,0.08455,34,0.0,relative volume high (+0.98); 5-day relative volume high (+0.84); theme momentum low (-0.76),0.0
-CRWD,2026-12-18,-0.0099,0.28657,1.41929,-0.0016,0.13768,0.24238,0.13504,35,0.0,multi-timeframe trend alignment high (+1.00); 12-1 month momentum high (+0.96); distance above 30-week EMA high (+0.88),0.0
-AMGN,2026-12-18,-0.00515,0.13218,1.5812,-0.00168,0.17845,0.08397,0.21136,36,0.0,multi-timeframe trend alignment high (+1.00); 3-month return high (+0.94); 3-month strength vs QQQ high (+0.94),0.0
-GOOGL,2026-12-18,-0.00498,0.15546,0.68984,-0.00219,0.1877,0.13239,0.13418,37,0.0,dollar volume high (+0.84); 3-month return low (-0.72); 3-month strength vs QQQ low (-0.72),0.0
-UBER,2026-12-18,-0.00386,0.12684,0.58843,-0.00232,0.2557,0.07637,0.25788,38,0.0,multi-timeframe trend alignment low (-1.00); money flow (CMF) low (-0.94); 1-month return low (-0.94),0.0
-BLK,2026-12-18,-0.0051,0.11227,1.30396,-0.00261,0.15734,0.07974,0.26457,39,0.01939,5-day relative volume high (+0.90); relative volume high (+0.68); money flow (CMF) low (-0.68),0.0097
-VRTX,2026-12-18,-0.00676,0.13974,1.28089,-0.00272,0.14495,0.11595,0.16324,40,0.0,trend strength (ADX) low (-0.96); on-balance-volume trend low (-0.80); dollar volume low (-0.72),0.0
-IBM,2026-12-18,-0.00799,0.13878,1.38264,-0.00294,0.12269,0.12512,0.10642,41,0.0,multi-timeframe trend alignment high (+1.00); trend persistence (variance ratio) high (+0.94); 3-month strength vs its theme high (+0.92),0.0
-AXP,2026-12-18,-0.00446,0.09299,0.63954,-0.00315,0.15206,0.08003,0.16368,42,0.0,multi-timeframe trend alignment low (-1.00); money flow (CMF) low (-0.96); on-balance-volume trend low (-0.72),0.0
-REGN,2026-12-18,-0.00638,0.12922,1.48669,-0.00339,0.19956,0.07625,0.22514,43,0.04908,distance above 200-day EMA high (+1.00); multi-timeframe trend alignment high (+1.00); trend strength (ADX) high (+0.98),0.02454
-BA,2026-12-18,-0.00528,0.14212,0.59216,-0.00355,0.2814,0.10211,0.21456,44,0.0,multi-timeframe trend alignment low (-1.00); distance above 200-day EMA low (-0.92); distance above 50-day EMA low (-0.90),0.0
-AVGO,2026-12-18,-0.01004,0.22877,0.83655,-0.00448,0.13505,0.21979,0.0926,45,0.0,money flow index high (+1.00); on-balance-volume trend high (+0.96); MACD histogram high (+0.94),0.0
-JPM,2026-12-18,-0.00614,0.0925,0.7243,-0.00468,0.11528,0.0735,0.16414,46,0.0,multi-timeframe trend alignment low (-1.00); money flow (CMF) low (-0.84); trend strength (ADX) high (+0.82),0.0
-LMT,2026-12-18,-0.00754,0.13272,1.4252,-0.00491,0.29293,0.07552,0.31087,47,0.0,multi-timeframe trend alignment high (+1.00); money flow (CMF) high (+0.98); trend persistence (variance ratio) high (+0.96),0.0
-PG,2026-12-18,-0.00639,0.0737,1.32408,-0.00493,0.26057,0.03476,0.39035,48,0.0,multi-timeframe trend alignment high (+1.00); 20-day volatility low (-0.98); distance above 200-day EMA high (+0.98),0.0
-GILD,2026-12-18,-0.00735,0.1191,1.24373,-0.00518,0.18644,0.08246,0.22557,49,0.0,MACD histogram low (-0.98); on-balance-volume trend low (-0.96); 1-week return low (-0.94),0.0
-MA,2026-12-18,-0.00809,0.09872,1.34647,-0.00615,0.25178,0.05443,0.36945,50,0.0,multi-timeframe trend alignment high (+1.00); distance above 200-day EMA high (+0.86); 6-month return high (+0.84),0.0
-RTX,2026-12-18,-0.00815,0.10775,1.30232,-0.00619,0.28136,0.05878,0.29686,51,0.0,multi-timeframe trend alignment high (+1.00); 1-week return low (-0.80); trend persistence (variance ratio) high (+0.72),0.0
-PFE,2026-12-18,-0.00834,0.10281,1.16249,-0.00623,0.16669,0.08682,0.17205,52,0.0,5-day relative volume high (+0.98); 1-week return low (-0.98); RSI(14) low (-0.96),0.0
-GE,2026-12-18,-0.00951,0.13255,1.29364,-0.00631,0.12917,0.10676,0.1826,53,0.04597,multi-timeframe trend alignment high (+1.00); trend strength (ADX) low (-0.88); 1-week return low (-0.78),0.02298
-AMD,2026-12-18,-0.01498,0.32415,1.03108,-0.00658,0.09987,0.30132,0.08397,54,0.0,12-1 month momentum high (+0.98); beta to S&P 500 high (+0.96); position in Bollinger band high (+0.94),0.0
-CL,2026-12-18,-0.00898,0.1005,1.14011,-0.00734,0.24679,0.04623,0.38725,55,0.0428,theme momentum high (+0.91); volatility squeeze high (+0.87); 20-day volatility low (-0.86),0.0214
-CAT,2026-12-18,-0.01039,0.18554,0.6068,-0.00737,0.13554,0.1517,0.11088,56,0.0,3-month strength vs its theme low (-0.90); 6-month return low (-0.86); distance above 200-day EMA low (-0.82),0.0
-DUK,2026-12-18,-0.00883,0.06913,1.00419,-0.00785,0.21521,0.03587,0.41025,57,0.0428,20-day volatility low (-0.96); MACD histogram low (-0.94); theme momentum high (+0.91),0.0214
-INTC,2026-12-18,-0.01346,0.32978,0.63115,-0.00786,0.13116,0.28157,0.11203,58,0.0,3-month strength vs QQQ low (-0.96); 3-month return low (-0.96); 6-month return low (-0.96),0.0
-VZ,2026-12-18,-0.00959,0.08739,1.14575,-0.0081,0.23712,0.05812,0.32932,59,0.0,position in Bollinger band high (+1.00); multi-timeframe trend alignment high (+1.00); money flow (CMF) high (+0.96),0.0
-DE,2026-12-18,-0.01079,0.14021,0.92603,-0.00827,0.10146,0.10549,0.10445,60,0.04521,relative volume low (-0.78); dollar volume low (-0.66); 5-day relative volume low (-0.64),0.02261
-CSCO,2026-12-18,-0.013,0.17323,1.09206,-0.00829,0.13983,0.14233,0.12905,61,0.04065,distance above 50-day EMA high (+1.00); MACD histogram high (+1.00); RSI(14) high (+1.00),0.02032
-MDLZ,2026-12-18,-0.00945,0.08461,1.0301,-0.00829,0.25188,0.04605,0.39077,62,0.0,money flow index low (-0.96); beta to S&P 500 low (-0.96); theme momentum high (+0.91),0.0
-T,2026-12-18,-0.00942,0.09786,0.6187,-0.00835,0.24972,0.06305,0.35732,63,0.0,volatility squeeze high (+0.99); position in Bollinger band high (+0.98); money flow (CMF) high (+0.92),0.0
-BAC,2026-12-18,-0.0095,0.10872,0.47778,-0.0084,0.1729,0.06965,0.26181,64,0.0,multi-timeframe trend alignment low (-1.00); trend strength (ADX) high (+0.92); distance above 50-day EMA low (-0.78),0.0
-SO,2026-12-18,-0.00974,0.07742,0.99295,-0.00856,0.24431,0.03667,0.402,65,0.04241,20-day volatility low (-0.94); theme momentum high (+0.91); on-balance-volume trend low (-0.90),0.0212
-NFLX,2026-12-18,-0.01028,0.14422,0.56272,-0.00862,0.22204,0.08994,0.24355,66,0.0,distance above 200-day EMA low (-0.88); money flow index high (+0.86); on-balance-volume trend high (+0.84),0.0
-UNH,2026-12-18,-0.01118,0.13807,0.62518,-0.00877,0.17078,0.07377,0.17427,67,0.0,multi-timeframe trend alignment low (-1.00); relative volume low (-0.82); 5-day relative volume low (-0.74),0.0
-GD,2026-12-18,-0.01086,0.10558,1.15756,-0.0091,0.26719,0.06054,0.28693,68,0.0,multi-timeframe trend alignment high (+1.00); trend persistence (variance ratio) high (+1.00); dollar volume low (-0.92),0.0
-MSFT,2026-12-18,-0.01117,0.12521,0.71183,-0.00916,0.14775,0.11016,0.13256,69,0.0,dollar volume high (+0.90); trend persistence (variance ratio) high (+0.88); 1-month return low (-0.86),0.0
-TJX,2026-12-18,-0.01122,0.13318,0.6084,-0.00931,0.16078,0.08225,0.23287,70,0.0,trend strength (ADX) low (-0.94); trend persistence (variance ratio) high (+0.76); money flow (CMF) low (-0.58),0.0
-HD,2026-12-18,-0.01116,0.11048,1.10687,-0.00953,0.22972,0.06149,0.40559,71,0.0,MACD histogram low (-0.92); 1-week return low (-0.88); position in Bollinger band low (-0.80),0.0
-MRK,2026-12-18,-0.01159,0.13739,0.83641,-0.00958,0.20827,0.06924,0.26828,72,0.0,trend strength (ADX) low (-0.92); money flow index low (-0.90); money flow (CMF) low (-0.80),0.0
-NOC,2026-12-18,-0.01151,0.11966,0.95792,-0.00965,0.28418,0.0737,0.23581,73,0.0,dollar volume low (-0.88); trend persistence (variance ratio) high (+0.86); money flow (CMF) high (+0.74),0.0
-ASML,2026-12-18,-0.01284,0.1956,0.61104,-0.00966,0.09541,0.17598,0.08811,74,0.0,position in Bollinger band high (+0.96); MACD histogram high (+0.90); trend persistence (variance ratio) low (-0.80),0.0
-NEE,2026-12-18,-0.01106,0.09266,0.87899,-0.00979,0.18192,0.06083,0.35994,75,0.0,theme momentum high (+0.91); MACD histogram low (-0.80); 5-day relative volume low (-0.78),0.0
-BRK-B,2026-12-18,-0.01095,0.07382,0.98687,-0.00992,0.17878,0.04087,0.36562,76,0.0,relative volume high (+1.00); multi-timeframe trend alignment high (+1.00); 5-day relative volume high (+0.94),0.0
-V,2026-12-18,-0.01184,0.0994,1.19013,-0.00992,0.19959,0.05661,0.32257,77,0.0,multi-timeframe trend alignment high (+1.00); distance above 200-day EMA high (+0.96); closeness to 52-week high high (+0.84),0.0
-PEP,2026-12-18,-0.01266,0.11038,0.71772,-0.01148,0.22664,0.05864,0.37963,78,0.0,theme momentum high (+0.91); relative volume high (+0.90); beta to S&P 500 low (-0.84),0.0
-MCD,2026-12-18,-0.01288,0.10193,0.802,-0.01168,0.20188,0.05169,0.371,79,0.0,20-day volatility low (-0.84); on-balance-volume trend high (+0.82); distance above 50-day EMA high (+0.78),0.0
-UNP,2026-12-18,-0.01335,0.11327,0.90802,-0.01171,0.22123,0.05777,0.33386,80,0.04243,MACD histogram low (-0.76); 20-day volatility low (-0.74); position in Bollinger band low (-0.70),0.02122
-KO,2026-12-18,-0.01293,0.08642,0.85447,-0.01175,0.20069,0.0414,0.3775,81,0.0,theme momentum high (+0.91); 20-day volatility low (-0.90); beta to S&P 500 low (-0.82),0.0
-NXPI,2026-12-18,-0.01857,0.1991,1.2722,-0.01223,0.08889,0.2227,0.09319,82,0.0,multi-timeframe trend alignment high (+1.00); 3-month strength vs its theme high (+0.98); trend strength (ADX) low (-0.84),0.0
-AMZN,2026-12-18,-0.01528,0.12481,1.00204,-0.01259,0.12609,0.10072,0.15841,83,0.0,multi-timeframe trend alignment high (+1.00); volatility squeeze high (+0.99); trend strength (ADX) low (-0.98),0.0
-PLTR,2026-12-18,-0.01827,0.25378,1.14096,-0.01272,0.15877,0.18373,0.16316,84,0.0,multi-timeframe trend alignment high (+1.00); 6-month return high (+0.98); distance above 50-day EMA high (+0.92),0.0
-LLY,2026-12-18,-0.01522,0.12263,0.98186,-0.01328,0.18564,0.0653,0.37001,85,0.0,position in Bollinger band low (-0.94); money flow index low (-0.92); volatility squeeze high (+0.91),0.0
-TSM,2026-12-18,-0.01836,0.22159,0.61344,-0.01401,0.09398,0.22745,0.07981,86,0.0,relative volume low (-0.98); trend persistence (variance ratio) low (-0.94); 5-day relative volume low (-0.92),0.0
-NVDA,2026-12-18,-0.02127,0.39448,0.58057,-0.01435,0.1127,0.3773,0.08248,87,0.0,dollar volume high (+1.00); multi-timeframe trend alignment low (-1.00); 20-day volatility high (+1.00),0.0
-COP,2026-12-18,-0.01628,0.1513,0.8493,-0.01451,0.20074,0.08732,0.31172,88,0.0,beta to S&P 500 low (-0.98); 12-1 month momentum high (+0.84); money flow (CMF) low (-0.82),0.0
-COST,2026-12-18,-0.01596,0.09504,0.86194,-0.01479,0.15003,0.05636,0.40176,89,0.0,MACD histogram low (-0.96); 3-month strength vs QQQ high (+0.86); 3-month return high (+0.86),0.0
-ABBV,2026-12-18,-0.01704,0.1183,0.94786,-0.0154,0.1973,0.06412,0.33751,90,0.04413,volatility squeeze high (+0.95); distance above 200-day EMA high (+0.76); 1-week return low (-0.76),0.02206
-ADI,2026-12-18,-0.02227,0.26702,0.72009,-0.01612,0.09169,0.28948,0.07625,91,0.0,trend persistence (variance ratio) low (-0.98); 20-day volatility high (+0.86); 12-1 month momentum high (+0.78),0.0
-JNJ,2026-12-18,-0.01771,0.11815,0.69427,-0.01633,0.19168,0.06241,0.31067,92,0.0,money flow (CMF) low (-0.92); money flow index low (-0.86); on-balance-volume trend low (-0.86),0.0
-AAPL,2026-12-18,-0.01788,0.11252,0.69309,-0.01672,0.17207,0.06498,0.24517,93,0.0,dollar volume high (+0.96); relative volume high (+0.92); 5-day relative volume high (+0.74),0.0
-META,2026-12-18,-0.0201,0.20369,0.88809,-0.01675,0.13667,0.14228,0.15111,94,0.0,multi-timeframe trend alignment high (+1.00); 5-day relative volume low (-0.96); money flow index high (+0.96),0.0
-MU,2026-12-18,-0.0254,0.3634,0.81027,-0.0171,0.09058,0.36005,0.0616,95,0.0,12-1 month momentum high (+1.00); dollar volume high (+0.98); 20-day volatility high (+0.96),0.0
-TXN,2026-12-18,-0.02384,0.22355,0.95512,-0.0183,0.08847,0.24129,0.09916,96,0.0,relative volume high (+0.96); trend persistence (variance ratio) low (-0.96); 3-month strength vs its theme high (+0.94),0.0
-MRVL,2026-12-18,-0.0254,0.38928,0.66826,-0.01908,0.13032,0.30524,0.09274,97,0.0,beta to S&P 500 high (+1.00); MACD histogram high (+0.98); 12-1 month momentum high (+0.92),0.0
-WMT,2026-12-18,-0.02072,0.10512,0.71052,-0.01968,0.16661,0.05593,0.47299,98,0.0,money flow index low (-0.88); MACD histogram low (-0.86); 20-day volatility low (-0.80),0.0
-CVX,2026-12-18,-0.02212,0.12935,0.56413,-0.02076,0.16634,0.07885,0.32875,99,0.0,beta to S&P 500 low (-0.92); money flow (CMF) low (-0.88); trend persistence (variance ratio) high (+0.82),0.0
-XOM,2026-12-18,-0.02861,0.14019,0.42746,-0.0274,0.13944,0.08138,0.33108,100,0.0,beta to S&P 500 low (-0.88); money flow (CMF) low (-0.86); distance above 50-day EMA low (-0.70),0.0
+QBTS,2026-12-23,0.0539,0.3568,1.45521,0.06686,0.2152,0.31162,0.069,1,0.05,multi-timeframe trend alignment low (-1.00); 12-1 month momentum low (-0.98); dollar volume low (-0.98),0.05
+ASTS,2026-12-23,0.04266,0.34021,1.23269,0.05127,0.23268,0.30161,0.08787,2,0.01784,1-week return high (+1.00); beta to S&P 500 high (+1.00); 3-month strength vs its theme low (-0.98),0.01784
+ON,2026-12-23,0.03967,0.21959,1.59488,0.04776,0.23424,0.20126,0.07588,3,0.05,6-month return low (-0.82); trend persistence (variance ratio) low (-0.82); dollar volume low (-0.78),0.05
+RGTI,2026-12-23,0.03212,0.36336,1.2493,0.04377,0.19016,0.35099,0.0722,4,0.0,20-day volatility high (+1.00); multi-timeframe trend alignment low (-1.00); theme momentum low (-0.96),0.0
+RKLB,2026-12-23,0.03373,0.29205,1.44238,0.04293,0.27955,0.20674,0.13302,5,0.03842,closeness to 52-week high low (-0.94); on-balance-volume trend high (+0.86); trend strength (ADX) low (-0.86),0.03842
+ZS,2026-12-23,0.02372,0.29063,2.48644,0.04164,0.22953,0.21388,0.15806,6,0.05,multi-timeframe trend alignment high (+1.00); 3-month return high (+1.00); 6-month return high (+1.00),0.05
+IONQ,2026-12-23,0.02464,0.37889,1.20682,0.03534,0.1772,0.32075,0.08304,7,0.0,20-day volatility high (+0.98); theme momentum low (-0.96); 1-month return high (+0.94),0.0
+LULU,2026-12-23,0.02635,0.17688,1.06772,0.02992,0.28818,0.13535,0.12514,8,0.05,multi-timeframe trend alignment low (-1.00); dollar volume low (-0.94); 1-month return low (-0.88),0.05
+NKE,2026-12-23,0.02281,0.13738,1.20649,0.02688,0.24225,0.1102,0.09343,9,0.05,multi-timeframe trend alignment low (-1.00); 1-week return low (-0.94); position in Bollinger band low (-0.92),0.05
+ORCL,2026-12-23,0.01521,0.23106,1.10264,0.02115,0.18791,0.18545,0.1035,10,0.0,MACD histogram high (+1.00); relative volume low (-0.96); 12-1 month momentum low (-0.86),0.0
+LRCX,2026-12-23,0.01371,0.24466,0.98347,0.02057,0.20587,0.21386,0.09058,11,0.0,multi-timeframe trend alignment low (-1.00); money flow index low (-0.98); 1-week return low (-0.96),0.0
+KLAC,2026-12-23,0.01167,0.237,1.01165,0.0185,0.25986,0.19558,0.10867,12,0.0,multi-timeframe trend alignment low (-1.00); 6-month return low (-0.88); volatility squeeze high (+0.86),0.0
+DDOG,2026-12-23,0.0125,0.24191,1.15849,0.01828,0.17354,0.213,0.07156,13,0.05,relative volume low (-0.92); 3-month strength vs its theme low (-0.90); 20-day volatility high (+0.84),0.05
+AMAT,2026-12-23,0.00929,0.23254,0.926,0.01566,0.19434,0.20358,0.08256,14,0.0,multi-timeframe trend alignment low (-1.00); 1-month return low (-0.90); distance above 50-day EMA low (-0.90),0.0
+INTU,2026-12-23,0.01127,0.19318,0.78066,0.01498,0.29961,0.06375,0.27592,15,0.0,multi-timeframe trend alignment low (-1.00); volatility squeeze high (+0.98); trend persistence (variance ratio) high (+0.96),0.0
+CRM,2026-12-23,0.01048,0.16654,0.88584,0.01363,0.274,0.08998,0.18096,16,0.0,multi-timeframe trend alignment low (-1.00); RSI(14) low (-0.98); distance above 50-day EMA low (-0.98),0.0
+QCOM,2026-12-23,0.0078,0.19304,1.00039,0.01279,0.17784,0.17506,0.09147,17,0.0,trend persistence (variance ratio) low (-0.92); trend strength (ADX) low (-0.84); theme momentum low (-0.76),0.0
+TSLA,2026-12-23,0.00451,0.18571,1.67934,0.01158,0.18588,0.1603,0.10871,18,0.0,multi-timeframe trend alignment high (+1.00); dollar volume high (+0.94); 5-day relative volume low (-0.80),0.0
+ADBE,2026-12-23,0.00792,0.14951,0.78298,0.01028,0.24714,0.0957,0.15743,19,0.0,multi-timeframe trend alignment low (-1.00); RSI(14) low (-0.92); distance above 50-day EMA low (-0.92),0.0
+SNOW,2026-12-23,0.00448,0.19294,1.51458,0.01003,0.19005,0.15168,0.10481,20,0.04604,relative volume low (-0.98); volatility squeeze high (+0.95); 5-day relative volume low (-0.94),0.04604
+MELI,2026-12-23,0.00594,0.14629,0.79277,0.00821,0.27729,0.08493,0.21753,21,0.0462,5-day relative volume low (-0.96); 3-month strength vs its theme low (-0.82); 12-1 month momentum low (-0.70),0.0462
+ISRG,2026-12-23,0.00476,0.13588,1.01613,0.00744,0.24463,0.08261,0.24542,22,0.04276,money flow index high (+0.94); relative volume high (+0.90); position in Bollinger band high (+0.78),0.04276
+ETN,2026-12-23,0.00239,0.16301,0.89076,0.00619,0.19211,0.13304,0.09847,23,0.0,3-month strength vs its theme low (-0.84); trend persistence (variance ratio) low (-0.70); 3-month return low (-0.68),0.0
+MS,2026-12-23,0.00367,0.09898,0.82588,0.006,0.22929,0.07386,0.15478,24,0.0,multi-timeframe trend alignment low (-1.00); money flow (CMF) low (-0.88); distance above 50-day EMA low (-0.78),0.0
+MCHP,2026-12-23,0.00021,0.21175,0.9383,0.00556,0.15468,0.1909,0.07832,25,0.0,5-day relative volume high (+0.96); on-balance-volume trend high (+0.94); 1-week return high (+0.92),0.0
+NOW,2026-12-23,0.00128,0.1891,0.66116,0.00375,0.29356,0.1138,0.26696,26,0.0,trend strength (ADX) high (+1.00); multi-timeframe trend alignment low (-1.00); distance above 200-day EMA low (-0.98),0.0
+HON,2026-12-23,-0.00069,0.09794,1.66277,0.00304,0.18188,0.07966,0.1744,27,0.0,multi-timeframe trend alignment high (+1.00); dollar volume low (-0.80); trend strength (ADX) low (-0.72),0.0
+FTNT,2026-12-23,-0.00534,0.25285,1.60583,0.00231,0.15518,0.18814,0.14061,28,0.03712,1-month return high (+1.00); multi-timeframe trend alignment high (+1.00); distance above 50-day EMA high (+0.98),0.03712
+INTC,2026-12-23,-0.00352,0.29958,0.75422,0.00208,0.21493,0.20601,0.13718,29,0.0,3-month return low (-0.98); 3-month strength vs QQQ low (-0.98); money flow (CMF) high (+0.96),0.0
+GS,2026-12-23,-0.0007,0.11426,0.7294,0.00174,0.21019,0.07705,0.15013,30,0.0,multi-timeframe trend alignment low (-1.00); trend persistence (variance ratio) low (-0.86); 5-day relative volume low (-0.78),0.0
+GOOGL,2026-12-23,-0.00189,0.1417,0.74344,0.0009,0.15855,0.11573,0.12325,31,0.0,dollar volume high (+0.84); 1-week return high (+0.72); MACD histogram high (+0.64),0.0
+AVGO,2026-12-23,-0.00576,0.20367,1.04731,-0.0002,0.14455,0.16293,0.0932,32,0.0,money flow index high (+1.00); MACD histogram high (+0.98); 3-month strength vs its theme high (+0.98),0.0
+BKNG,2026-12-23,-0.00242,0.13387,0.66918,-0.00067,0.23202,0.08783,0.20038,33,0.0,volatility squeeze high (+1.00); multi-timeframe trend alignment low (-1.00); trend strength (ADX) low (-0.92),0.0
+TMO,2026-12-23,-0.00431,0.10924,1.52886,-0.00069,0.12778,0.08923,0.13701,34,0.0493,multi-timeframe trend alignment high (+1.00); closeness to 52-week high high (+0.92); trend persistence (variance ratio) low (-0.90),0.0493
+AXP,2026-12-23,-0.00216,0.08716,0.64061,-0.00084,0.18506,0.07241,0.12766,35,0.0,multi-timeframe trend alignment low (-1.00); relative volume high (+0.98); money flow (CMF) low (-0.94),0.0
+SBUX,2026-12-23,-0.0038,0.10378,1.39143,-0.00096,0.20422,0.06615,0.25388,36,0.0,multi-timeframe trend alignment high (+1.00); relative volume low (-0.70); MACD histogram low (-0.66),0.0
+BA,2026-12-23,-0.00323,0.14496,0.59367,-0.0015,0.2637,0.09339,0.23226,37,0.0,multi-timeframe trend alignment low (-1.00); distance above 200-day EMA low (-0.92); distance above 50-day EMA low (-0.76),0.0
+UBER,2026-12-23,-0.00329,0.11866,0.5851,-0.00175,0.23577,0.07053,0.28141,38,0.0,multi-timeframe trend alignment low (-1.00); trend strength (ADX) high (+0.88); RSI(14) low (-0.84),0.0
+CAT,2026-12-23,-0.0052,0.16723,0.71038,-0.00217,0.20589,0.12587,0.14497,39,0.0,MACD histogram high (+0.88); 3-month strength vs its theme low (-0.88); 6-month return low (-0.86),0.0
+IBM,2026-12-23,-0.00741,0.12831,1.47327,-0.00236,0.08496,0.1231,0.10476,40,0.0,multi-timeframe trend alignment high (+1.00); 3-month return high (+0.94); 3-month strength vs QQQ high (+0.94),0.0
+SHOP,2026-12-23,-0.00798,0.21513,1.32475,-0.00245,0.14219,0.14601,0.12416,41,0.001,money flow (CMF) high (+1.00); multi-timeframe trend alignment high (+1.00); 5-day relative volume high (+0.98),0.001
+AMD,2026-12-23,-0.0109,0.29321,1.21356,-0.0025,0.15355,0.2433,0.10176,42,0.0,12-1 month momentum high (+0.98); beta to S&P 500 high (+0.96); money flow (CMF) high (+0.92),0.0
+CRWD,2026-12-23,-0.01134,0.26011,1.47609,-0.00304,0.11937,0.21013,0.10343,43,0.0,multi-timeframe trend alignment high (+1.00); 12-1 month momentum high (+0.94); 6-month return high (+0.90),0.0
+REGN,2026-12-23,-0.00653,0.11281,1.42588,-0.00354,0.22878,0.0598,0.29783,44,0.04952,distance above 200-day EMA high (+1.00); multi-timeframe trend alignment high (+1.00); 3-month return high (+0.98),0.04952
+JPM,2026-12-23,-0.00518,0.08396,0.6701,-0.00372,0.1637,0.06474,0.16386,45,0.0,multi-timeframe trend alignment low (-1.00); trend strength (ADX) high (+0.84); relative volume high (+0.78),0.0
+AMGN,2026-12-23,-0.0073,0.11942,1.4563,-0.00383,0.20768,0.06181,0.30867,46,0.0,multi-timeframe trend alignment high (+1.00); volatility squeeze high (+0.90); distance above 200-day EMA high (+0.88),0.0
+VRTX,2026-12-23,-0.00819,0.12809,1.18515,-0.00414,0.13813,0.09461,0.14845,47,0.0,trend strength (ADX) low (-0.94); on-balance-volume trend low (-0.92); 1-week return low (-0.78),0.0
+PFE,2026-12-23,-0.00656,0.09771,1.07709,-0.00444,0.165,0.07865,0.17341,48,0.0,RSI(14) low (-0.94); position in Bollinger band low (-0.90); MACD histogram low (-0.88),0.0
+PG,2026-12-23,-0.00599,0.06431,1.29182,-0.00453,0.23118,0.03185,0.44347,49,0.0,multi-timeframe trend alignment high (+1.00); 20-day volatility low (-0.98); distance above 200-day EMA high (+0.96),0.0
+BLK,2026-12-23,-0.00718,0.10676,1.10596,-0.00469,0.17184,0.06392,0.249,50,0.01972,5-day relative volume high (+0.78); relative volume low (-0.78); dollar volume low (-0.60),0.01972
+PANW,2026-12-23,-0.0138,0.23945,1.49225,-0.00582,0.11842,0.18333,0.12861,51,0.0,multi-timeframe trend alignment high (+1.00); distance above 30-week EMA high (+1.00); 1-month return high (+0.98),0.0
+LMT,2026-12-23,-0.00865,0.12617,1.35608,-0.00602,0.22267,0.0713,0.32329,52,0.0,multi-timeframe trend alignment high (+1.00); trend persistence (variance ratio) high (+0.98); money flow (CMF) high (+0.94),0.0
+GILD,2026-12-23,-0.0084,0.11096,1.08169,-0.00623,0.18179,0.07292,0.23993,53,0.0,on-balance-volume trend low (-0.94); 5-day relative volume high (+0.92); MACD histogram low (-0.86),0.0
+CL,2026-12-23,-0.00792,0.08738,1.03358,-0.00629,0.22069,0.0402,0.41478,54,0.04291,theme momentum high (+0.91); 20-day volatility low (-0.90); dollar volume low (-0.86),0.04291
+NVDA,2026-12-23,-0.01351,0.34101,0.64966,-0.00659,0.15533,0.19873,0.09274,55,0.0,dollar volume high (+1.00); multi-timeframe trend alignment low (-1.00); 1-week return high (+0.96),0.0
+MSFT,2026-12-23,-0.00862,0.11616,0.76146,-0.00661,0.10838,0.10677,0.10609,56,0.0,dollar volume high (+0.92); trend persistence (variance ratio) high (+0.88); 1-month return low (-0.84),0.0
+NOC,2026-12-23,-0.00868,0.11634,1.04502,-0.00683,0.22278,0.07157,0.28926,57,0.0,trend persistence (variance ratio) high (+0.94); dollar volume low (-0.90); 3-month strength vs its theme high (+0.80),0.0
+MRK,2026-12-23,-0.0092,0.11665,0.81726,-0.00719,0.19451,0.05209,0.34467,58,0.0,trend strength (ADX) low (-0.96); money flow (CMF) low (-0.96); money flow index low (-0.94),0.0
+DUK,2026-12-23,-0.00822,0.06459,0.98739,-0.00724,0.21581,0.03503,0.39341,59,0.04334,multi-timeframe trend alignment high (+1.00); 20-day volatility low (-0.94); theme momentum high (+0.91),0.04334
+SO,2026-12-23,-0.00862,0.07396,0.99533,-0.00743,0.2243,0.03675,0.41686,60,0.043,multi-timeframe trend alignment high (+1.00); 20-day volatility low (-0.92); theme momentum high (+0.91),0.043
+NFLX,2026-12-23,-0.00924,0.13568,0.63058,-0.00759,0.18983,0.08535,0.20986,61,0.0,position in Bollinger band high (+1.00); money flow index high (+0.98); MACD histogram high (+0.90),0.0
+MDLZ,2026-12-23,-0.00896,0.07773,0.90094,-0.0078,0.20125,0.04418,0.40907,62,0.0,beta to S&P 500 low (-0.94); money flow index low (-0.92); MACD histogram low (-0.92),0.0
+RTX,2026-12-23,-0.01003,0.10296,1.21085,-0.00807,0.21666,0.05544,0.38364,63,0.0,multi-timeframe trend alignment high (+1.00); position in Bollinger band high (+0.86); RSI(14) high (+0.78),0.0
+BAC,2026-12-23,-0.00932,0.10089,0.49574,-0.00822,0.22512,0.05779,0.27836,64,0.0,trend strength (ADX) high (+0.86); relative volume low (-0.84); distance above 50-day EMA low (-0.74),0.0
+DE,2026-12-23,-0.01077,0.12222,0.84345,-0.00824,0.1122,0.08972,0.13466,65,0.04614,5-day relative volume low (-0.84); 12-1 month momentum high (+0.72); dollar volume low (-0.68),0.04614
+TJX,2026-12-23,-0.01027,0.12052,0.65743,-0.00837,0.18111,0.08071,0.1555,66,0.0,trend strength (ADX) low (-0.98); 1-week return low (-0.88); money flow (CMF) low (-0.84),0.0
+CSCO,2026-12-23,-0.01318,0.15608,1.25714,-0.00847,0.15947,0.11206,0.17159,67,0.04052,distance above 50-day EMA high (+1.00); on-balance-volume trend high (+1.00); RSI(14) high (+1.00),0.04052
+GD,2026-12-23,-0.01023,0.1016,1.16277,-0.00848,0.19423,0.05719,0.28393,68,0.0,multi-timeframe trend alignment high (+1.00); trend persistence (variance ratio) high (+1.00); dollar volume low (-0.92),0.0
+ASML,2026-12-23,-0.01167,0.17285,0.64807,-0.0085,0.16115,0.13759,0.09634,69,0.0,theme momentum low (-0.76); trend persistence (variance ratio) low (-0.76); money flow (CMF) high (+0.72),0.0
+UNH,2026-12-23,-0.01135,0.12462,0.56113,-0.00893,0.17831,0.06763,0.202,70,0.0,multi-timeframe trend alignment low (-1.00); money flow index low (-0.82); trend strength (ADX) high (+0.78),0.0
+NEE,2026-12-23,-0.01031,0.09093,0.88279,-0.00904,0.19166,0.06107,0.31792,71,0.0,theme momentum high (+0.91); 5-day relative volume low (-0.88); trend persistence (variance ratio) high (+0.82),0.0
+TSM,2026-12-23,-0.0135,0.19701,0.63402,-0.00916,0.13906,0.14985,0.09515,72,0.0,multi-timeframe trend alignment low (-1.00); trend persistence (variance ratio) low (-0.94); 5-day relative volume low (-0.90),0.0
+ADI,2026-12-23,-0.01535,0.23338,0.8704,-0.0092,0.14488,0.1704,0.083,73,0.0,trend persistence (variance ratio) low (-0.98); relative volume low (-0.88); on-balance-volume trend high (+0.82),0.0
+VZ,2026-12-23,-0.01079,0.09576,1.13042,-0.0093,0.2065,0.05576,0.34256,74,0.0,multi-timeframe trend alignment high (+1.00); closeness to 52-week high high (+0.97); position in Bollinger band high (+0.96),0.0
+GE,2026-12-23,-0.01253,0.12767,1.2151,-0.00933,0.11828,0.09953,0.17684,75,0.04803,multi-timeframe trend alignment high (+1.00); position in Bollinger band high (+0.94); 1-week return high (+0.90),0.04803
+PLTR,2026-12-23,-0.01528,0.22226,1.29974,-0.00973,0.18107,0.13522,0.16604,76,0.0,multi-timeframe trend alignment high (+1.00); 6-month return high (+0.98); MACD histogram high (+0.96),0.0
+MA,2026-12-23,-0.01185,0.09479,1.18349,-0.00991,0.19401,0.05207,0.42624,77,0.0,multi-timeframe trend alignment high (+1.00); distance above 200-day EMA high (+0.92); 6-month return high (+0.86),0.0
+MU,2026-12-23,-0.01822,0.32051,0.93902,-0.00991,0.15424,0.24523,0.09148,78,0.0,12-1 month momentum high (+1.00); 1-week return low (-0.98); dollar volume high (+0.98),0.0
+T,2026-12-23,-0.01107,0.10444,0.62853,-0.01001,0.23709,0.0579,0.35371,79,0.0,position in Bollinger band high (+0.98); volatility squeeze high (+0.95); RSI(14) high (+0.92),0.0
+UNP,2026-12-23,-0.01171,0.10308,0.8352,-0.01007,0.17461,0.05861,0.30712,80,0.04331,relative volume high (+0.94); MACD histogram low (-0.60); trend persistence (variance ratio) high (+0.58),0.04331
+V,2026-12-23,-0.01201,0.09234,1.13631,-0.01009,0.16709,0.05371,0.29106,81,0.0,multi-timeframe trend alignment high (+1.00); distance above 200-day EMA high (+0.98); closeness to 52-week high high (+0.97),0.0
+KO,2026-12-23,-0.01139,0.07923,0.81565,-0.01021,0.19105,0.03444,0.41682,82,0.0,20-day volatility low (-0.96); theme momentum high (+0.91); money flow (CMF) low (-0.86),0.0
+BRK-B,2026-12-23,-0.01191,0.06948,0.91132,-0.01087,0.16654,0.0412,0.39082,83,0.0,multi-timeframe trend alignment high (+1.00); 5-day relative volume high (+0.94); distance above 200-day EMA high (+0.94),0.0
+HD,2026-12-23,-0.01263,0.10042,0.92843,-0.01099,0.23572,0.05391,0.38059,84,0.0,MACD histogram low (-0.98); position in Bollinger band low (-0.96); 1-week return low (-0.80),0.0
+NXPI,2026-12-23,-0.0177,0.19703,1.29027,-0.01135,0.10125,0.1818,0.09293,85,0.0,multi-timeframe trend alignment high (+1.00); 3-month strength vs its theme high (+1.00); relative volume low (-0.86),0.0
+AMZN,2026-12-23,-0.01453,0.11674,0.97392,-0.01183,0.12656,0.08471,0.17153,86,0.0,multi-timeframe trend alignment high (+1.00); position in Bollinger band high (+0.92); trend strength (ADX) low (-0.90),0.0
+MRVL,2026-12-23,-0.01825,0.32169,0.73026,-0.01192,0.19375,0.2114,0.13063,87,0.0,money flow (CMF) high (+0.98); beta to S&P 500 high (+0.98); 12-1 month momentum high (+0.92),0.0
+PEP,2026-12-23,-0.01314,0.10526,0.68164,-0.01196,0.20947,0.06057,0.33934,88,0.0,theme momentum high (+0.91); beta to S&P 500 low (-0.86); money flow index high (+0.70),0.0
+MCD,2026-12-23,-0.01367,0.09117,0.8134,-0.01247,0.20175,0.04947,0.3961,89,0.0,multi-timeframe trend alignment high (+1.00); 3-month return high (+0.88); 3-month strength vs QQQ high (+0.88),0.0
+ABBV,2026-12-23,-0.01507,0.10591,0.93163,-0.01343,0.18664,0.04851,0.33228,90,0.04481,multi-timeframe trend alignment high (+1.00); volatility squeeze high (+0.90); 20-day volatility low (-0.82),0.04481
+AAPL,2026-12-23,-0.01459,0.0973,0.66806,-0.01344,0.15099,0.05849,0.25658,91,0.0,dollar volume high (+0.96); 5-day relative volume high (+0.82); 6-month return high (+0.68),0.0
+JNJ,2026-12-23,-0.0149,0.10716,0.63333,-0.01351,0.18129,0.05227,0.36772,92,0.0,money flow (CMF) low (-0.98); money flow index low (-0.90); RSI(14) low (-0.90),0.0
+COP,2026-12-23,-0.01596,0.13959,0.7579,-0.01419,0.16524,0.0852,0.28842,93,0.0,beta to S&P 500 low (-0.98); 1-week return high (+0.86); money flow index low (-0.84),0.0
+TXN,2026-12-23,-0.02029,0.20377,1.09693,-0.01476,0.1128,0.16156,0.08675,94,0.0,multi-timeframe trend alignment high (+1.00); trend persistence (variance ratio) low (-0.96); 3-month strength vs its theme high (+0.94),0.0
+LLY,2026-12-23,-0.01747,0.11513,0.82789,-0.01553,0.17611,0.05476,0.42513,95,0.0,MACD histogram low (-0.96); position in Bollinger band low (-0.94); on-balance-volume trend low (-0.90),0.0
+COST,2026-12-23,-0.01732,0.09086,0.74986,-0.01616,0.13109,0.05399,0.32666,96,0.0,MACD histogram low (-0.94); money flow (CMF) low (-0.90); 3-month return high (+0.84),0.0
+META,2026-12-23,-0.01961,0.18391,0.99143,-0.01625,0.15409,0.10744,0.16245,97,0.0,multi-timeframe trend alignment high (+1.00); 5-day relative volume low (-0.92); MACD histogram high (+0.92),0.0
+CVX,2026-12-23,-0.02112,0.12741,0.55306,-0.01976,0.15104,0.08155,0.31041,98,0.0,beta to S&P 500 low (-0.96); 12-1 month momentum high (+0.82); money flow (CMF) low (-0.80),0.0
+XOM,2026-12-23,-0.02318,0.12461,0.49062,-0.02197,0.10751,0.08119,0.1615,99,0.0,beta to S&P 500 low (-0.88); on-balance-volume trend high (+0.72); 12-1 month momentum high (+0.70),0.0
+WMT,2026-12-23,-0.02359,0.0973,0.56716,-0.02255,0.18476,0.04693,0.48867,100,0.0,on-balance-volume trend low (-0.88); relative volume high (+0.84); 20-day volatility low (-0.84),0.0
