@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "78dfbffa67412fba",
   "strategy": "v4_risk1_130",
-  "last_processed": "2026-12-23"
+  "last_processed": "2026-12-24"
  },
  "engine": {
   "portfolio": {
@@ -28,12 +28,12 @@
     "DE": 7.09623851118008,
     "DRN": 435.74357288208927
    },
-   "dry_powder": 20.621802498049153
+   "dry_powder": 0.0
   },
   "pending": null,
   "last_rebal_pos": 4268,
-  "last_level": 1,
-  "prev_nav": 101992.05798284191
+  "last_level": 0,
+  "prev_nav": 102694.55961813976
  },
  "strategy": {
   "calibrator": {

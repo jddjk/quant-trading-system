@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "a845d27e9e52c6af",
   "strategy": "base_momentum_12_1",
-  "last_processed": "2026-12-23"
+  "last_processed": "2026-12-24"
  },
  "engine": {
   "portfolio": {
@@ -34,12 +34,12 @@
     "ASML": 1.880152327853851,
     "ABBV": 8.693605005319801
    },
-   "dry_powder": 18.89604001911056
+   "dry_powder": 0.0
   },
   "pending": null,
   "last_rebal_pos": 4267,
-  "last_level": 1,
-  "prev_nav": 101740.28469383248
+  "last_level": 0,
+  "prev_nav": 101652.99048511646
  },
  "strategy": {}
 }

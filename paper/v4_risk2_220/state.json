@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "aeab560fb4dd2950",
   "strategy": "v4_risk2_220",
-  "last_processed": "2026-12-23"
+  "last_processed": "2026-12-24"
  },
  "engine": {
   "portfolio": {
@@ -22,12 +22,12 @@
     "NKE": 145.77087369760255,
     "DRN": 1226.608403294867
    },
-   "dry_powder": 5.095679757394631
+   "dry_powder": 0.0
   },
   "pending": null,
   "last_rebal_pos": 4268,
-  "last_level": 1,
-  "prev_nav": 95737.41313449858
+  "last_level": 0,
+  "prev_nav": 96647.84010759326
  },
  "strategy": {
   "calibrator": {

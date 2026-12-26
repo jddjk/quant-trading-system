@@ -2,10 +2,10 @@
 
 HIGHEST-RETURN TIER: deep ensemble stock book 40% + 3x theme ETFs 60% (~220%). Expect -50% drawdowns.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-23 |
-**Trading days:** 33 | **Fingerprint:** `173012092387b825`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-24 |
+**Trading days:** 34 | **Fingerprint:** `173012092387b825`
 
-**NAV: $95,809.63 (-4.19%)** | Cash $-432.81
+**NAV: $96,736.79 (-3.26%)** | Cash $-432.81
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,19 +17,19 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -4.2% | -28.6% | 24.2% | -1.24 | -1.86 | -11.2% | -2.56 |
-| SPY | 0.2% | 1.7% | 26.5% | 0.19 | 0.31 | -9.4% | 0.18 |
-| QQQ | 3.4% | 30.2% | 38.8% | 0.85 | 1.47 | -11.9% | 2.54 |
-| 60/40 | -0.1% | -0.6% | 14.6% | 0.05 | 0.07 | -5.3% | -0.12 |
-| EW universe | 3.0% | 26.5% | 29.4% | 0.92 | 1.71 | -10.8% | 2.46 |
+| **Strategy** | -3.3% | -22.4% | 24.0% | -0.93 | -1.38 | -11.2% | -2.00 |
+| SPY | 1.0% | 7.9% | 26.1% | 0.40 | 0.62 | -9.4% | 0.84 |
+| QQQ | 4.0% | 34.4% | 38.2% | 0.93 | 1.58 | -11.9% | 2.90 |
+| 60/40 | 0.4% | 3.0% | 14.4% | 0.25 | 0.41 | -5.3% | 0.56 |
+| EW universe | 3.6% | 31.3% | 29.0% | 1.04 | 1.90 | -10.8% | 2.90 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **TRANSITION**
+## Regime: **BULL**
 
 * Triggers: none
-* VIX 15.7, VIX/VIX3M 0.82, SPY vs 200d +0.3%,
-  BOCPD short-run prob 0.04, shift (Mahalanobis^2) 18.9
+* VIX 14.8, VIX/VIX3M 0.79, SPY vs 200d +1.0%,
+  BOCPD short-run prob 0.07, shift (Mahalanobis^2) 15.0
 * Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 90.8%
 * Model trained through: 2026-10-30
 
@@ -37,18 +37,18 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 423.459 | $81.08 | 35.8% |
-| DRN | 1227.323 | $10.63 | 13.6% |
-| CURE | 67.443 | $150.95 | 10.6% |
-| LULU | 58.178 | $95.47 | 5.8% |
-| ZS | 18.111 | $287.24 | 5.4% |
-| ON | 71.754 | $69.32 | 5.2% |
-| HON | 21.172 | $231.82 | 5.1% |
-| NKE | 142.543 | $33.01 | 4.9% |
-| QBTS | 511.043 | $8.97 | 4.8% |
-| ASTS | 159.573 | $28.56 | 4.8% |
-| NEE | 36.828 | $83.53 | 3.2% |
-| MS | 6.693 | $167.72 | 1.2% |
+| SHY | 423.459 | $81.13 | 35.5% |
+| DRN | 1227.323 | $11.01 | 14.0% |
+| CURE | 67.443 | $154.97 | 10.8% |
+| LULU | 58.178 | $96.18 | 5.8% |
+| ZS | 18.111 | $289.42 | 5.4% |
+| HON | 21.172 | $234.48 | 5.1% |
+| ON | 71.754 | $68.99 | 5.1% |
+| NKE | 142.543 | $33.29 | 4.9% |
+| QBTS | 511.043 | $9.18 | 4.8% |
+| ASTS | 159.573 | $27.83 | 4.6% |
+| NEE | 36.828 | $83.95 | 3.2% |
+| MS | 6.693 | $168.66 | 1.2% |
 
 ## Orders queued for next open
 

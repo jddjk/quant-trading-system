@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "173012092387b825",
   "strategy": "v5_deep_ens_220",
-  "last_processed": "2026-12-23"
+  "last_processed": "2026-12-24"
  },
  "engine": {
   "portfolio": {
@@ -22,12 +22,12 @@
     "QBTS": 511.04264755196414,
     "DRN": 1227.3228673182166
    },
-   "dry_powder": 35.7442797412552
+   "dry_powder": 0.0
   },
   "pending": null,
   "last_rebal_pos": 4268,
-  "last_level": 1,
-  "prev_nav": 95809.63403235388
+  "last_level": 0,
+  "prev_nav": 96736.79256658601
  },
  "strategy": {
   "calibrator": {

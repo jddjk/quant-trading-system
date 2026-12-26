@@ -1,7 +1,7 @@
 {
  "meta": {
   "start_date": "2026-11-06",
-  "last_processed": "2026-12-23",
+  "last_processed": "2026-12-24",
   "fingerprint": "584ceae036a97307",
   "strategy": "v1_decile_lgbm"
  },
@@ -25,12 +25,12 @@
     "LULU": 55.0565202573628,
     "LMT": 4.521537442424356
    },
-   "dry_powder": 5.095686221135036
+   "dry_powder": 0.0
   },
   "pending": null,
   "last_rebal_pos": 4267,
-  "last_level": 1,
-  "prev_nav": 97441.3065087386
+  "last_level": 0,
+  "prev_nav": 97801.17336441574
  },
  "strategy": {
   "calibrator": {

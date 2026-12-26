@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "35542ce1a76eaca3",
   "strategy": "v2_residual_robust",
-  "last_processed": "2026-12-23"
+  "last_processed": "2026-12-24"
  },
  "engine": {
   "portfolio": {
@@ -30,12 +30,12 @@
     "PG": 31.120123798057588,
     "COST": 1.1656512501554785
    },
-   "dry_powder": 3.950895824115407
+   "dry_powder": 0.0
   },
   "pending": null,
   "last_rebal_pos": 4267,
-  "last_level": 1,
-  "prev_nav": 97331.82412935384
+  "last_level": 0,
+  "prev_nav": 97672.90564065713
  },
  "strategy": {
   "calibrator": {
