@@ -1,7 +1,7 @@
 """Market-wide breadth, volume, money-flow proxies and futures positioning, plus the background refresher for
 these and the macro board (no Streamlit here, so it can be tested).
 
-    python -m qts.gui.marketwatch --refresh [constituents daily live macro_market fred cftc]   # what the dashboard runs
+    python -m qts.gui.marketwatch --refresh [constituents daily live macro_market fred cftc vix_futures]   # what the dashboard runs
     python -m qts.gui.marketwatch --status
 
 Data (all free, no keys), cached in <home>/.cache/marketwatch:
@@ -11,6 +11,7 @@ Data (all free, no keys), cached in <home>/.cache/marketwatch:
 * CFTC Traders in Financial Futures (weekly, Tuesday positions published Friday): asset managers, leveraged
   funds (hedge funds / CTAs) and dealers, in index, Treasury, VIX, currency and bitcoin futures.
 * The macro board's FRED series and Yahoo closes (qts.gui.macro).
+* VIX futures settlements per contract from Cboe (qts.gui.volstress).
 "Flows" for US stocks are proxies: true ETF creation/redemption and investor-type flows are not free. Signed
 dollar volume (up days minus down days), Chaikin money flow, relative volume and the leveraged long-vs-short
 volume split show where trading is concentrated, not who is buying.
@@ -56,7 +57,7 @@ CFTC_MARKETS = {"13874+": "S&P 500 (all sizes)", "20974+": "Nasdaq-100 (all size
 CFTC_GROUPS = {"asset_mgr": "Asset managers", "lev_money": "Leveraged funds", "dealer": "Dealers"}
 
 TTL = {"constituents": 7 * 86400, "daily": 12 * 3600, "macro_market": 12 * 3600, "fred": 12 * 3600,
-       "cftc": 24 * 3600, "live": 300}
+       "cftc": 24 * 3600, "vix_futures": 6 * 3600, "live": 300}
 
 
 # --------------------------------------------------------------------------------------------- refresh
@@ -146,13 +147,14 @@ def ensure(parts=None) -> list[str]:
 
 
 def refresh(parts: list[str]) -> None:
-    order = ["constituents", "live", "daily", "macro_market", "cftc", "fred"]
+    order = ["constituents", "live", "daily", "macro_market", "vix_futures", "cftc", "fred"]
     for part in sorted(parts, key=lambda x: order.index(x) if x in order else 99):
         _set_status(part, attempt_ts=time.time(), running=True)
         t0 = time.time()
         try:
             {"constituents": _fetch_constituents, "daily": _fetch_daily, "live": _fetch_live,
-             "macro_market": _fetch_macro_market, "fred": _fetch_fred, "cftc": _fetch_cftc}[part]()
+             "macro_market": _fetch_macro_market, "fred": _fetch_fred, "cftc": _fetch_cftc,
+             "vix_futures": _fetch_vix_futures}[part]()
             _set_status(part, ok_ts=time.time(), error=None, running=False, secs=round(time.time() - t0, 1))
             print(f"[marketwatch] {part} ok in {time.time() - t0:.0f}s", flush=True)
         except Exception as e:  # noqa: BLE001 - one source down must not stop the others
@@ -245,6 +247,11 @@ def _fetch_fred() -> None:
         raise RuntimeError(f"only {len(got)}/{len(MA.FRED_IDS)} FRED series fetched (kept the saved copy of the rest)")
 
 
+def _fetch_vix_futures() -> None:
+    from . import volstress as VS
+    _dump("vx.pkl", VS.fetch_vx(vix_futures()))
+
+
 def _fetch_cftc() -> None:
     import requests
     codes = ",".join(f"'{c}'" for c in CFTC_MARKETS)
@@ -318,6 +325,10 @@ def _over(base: pd.DataFrame, top: pd.DataFrame | None) -> pd.DataFrame:
 
 def cftc() -> pd.DataFrame | None:
     return _read("cftc.pkl", None)
+
+
+def vix_futures() -> pd.DataFrame | None:
+    return _read("vx.pkl", None)
 
 
 def status() -> dict:

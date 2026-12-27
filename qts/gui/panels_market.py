@@ -17,6 +17,7 @@ import streamlit as st
 from . import macro as MA
 from . import marketwatch as MW
 from . import signal_lab as SL
+from . import volstress as VS
 
 UP, DOWN, NEUTRAL = "#2e7d32", "#c62828", "#808080"
 
@@ -98,7 +99,7 @@ def _refresh_line(parts: list[str], label: str):
     stt = MW.status()
     bits = []
     names = {"live": "live quotes", "daily": "daily prices", "constituents": "S&P 500 members", "fred": "FRED",
-             "macro_market": "market history", "cftc": "CFTC positions"}
+             "macro_market": "market history", "cftc": "CFTC positions", "vix_futures": "VIX futures"}
     for p in parts:
         s = stt.get(p, {})
         txt = f"{names.get(p, p)}: {_age(s.get('ok_ts'))}"
@@ -440,6 +441,10 @@ def _label(k: str) -> str:
 
 
 def macro_tab(H):
+    view = st.segmented_control("View", ["Board & relationships", "Volatility & credit stress"],
+                                default="Board & relationships", key="ma-view", label_visibility="collapsed")
+    if view == "Volatility & credit stress":
+        return stress_view(H)
     busy = _refresh_line(["live", "macro_market", "fred"], "Macro data")
     auto = st.toggle("Refresh every minute while this tab is open", True, key="ma-auto")
 
@@ -583,7 +588,9 @@ def macro_tab(H):
         if len(P):
             st.caption("Each indicator as it was known on the day (FRED values only from their publication date) "
                        f"against the index's next {hh} days. t counts one independent observation per {hh} days; "
-                       "|t| < 2 is noise. Overlapping windows and many indicators tested: expect a few false hits.")
+                       "|t| < 2 is noise. Overlapping windows and many indicators tested: expect a few false hits. "
+                       "The Chicago Fed (NFCI) and St. Louis Fed indexes flatter themselves here: their history is "
+                       "re-estimated later, so past values already contain some of what followed.")
             show = P.head(30).copy()
             show["label"] = show["key"].map(lambda k: MA.INDICATORS[k][0][:40])
             _bars(show, "label", "corr", max(300, 20 * len(show)), fmt="+.2f", horizontal=True,
@@ -606,6 +613,257 @@ def macro_tab(H):
 def _predict(keys: tuple, tgt: str, h: int, how: str, yrs: int, stamp: str) -> pd.DataFrame:
     fred, close = _macro_data(stamp)
     return MA.predictive(list(keys), fred, close, tgt, h, how, yrs)
+
+
+# ============================================================================================ volatility & credit stress
+ZONE_COLOR = {"stress": "#c62828", "elevated": "#ef6c00", "normal": NEUTRAL, "calm": "#2e7d32"}
+
+
+def _stress_stamp() -> str:
+    st_ = MW.status()
+    return _macro_stamp() + "," + ",".join(str(st_.get(p, {}).get("ok_ts", 0)) for p in ("vix_futures", "cftc"))
+
+
+@st.cache_data(ttl=600, max_entries=4, show_spinner="loading volatility and credit data...")
+def _stress_data(stamp: str):
+    fred, close = _macro_data(_macro_stamp())
+    vx, cf = MW.vix_futures(), MW.cftc()
+    P = VS.panel(fred, close, vx, cf)
+    G = VS.gauges(P, fred, close, vx, cf) if len(P) else pd.DataFrame()
+    vix = close["^VIX"].dropna() if "^VIX" in close else pd.Series(dtype=float)
+    spx = close["^SPX"].dropna() if "^SPX" in close else pd.Series(dtype=float)
+    return P, G, vix, spx, vx
+
+
+@st.cache_data(ttl=6 * 3600, max_entries=12, show_spinner="testing every gauge on every day...")
+def _stress_lead(day: str, kind: str, size: float, h: int, years: int | None, _P, _vix) -> pd.DataFrame:
+    return VS.lead_test(_P, _vix, kind, size, h, years)
+
+
+def stress_view(H):
+    _refresh_line(["live", "macro_market", "vix_futures", "cftc", "fred"], "Volatility and credit data")
+    P, G, vix, spx, vx = _stress_data(_stress_stamp())
+    if P.empty:
+        st.info("Loading data in the background (first time: about a minute). Press Refresh in the sidebar then.")
+        return
+    t1, t2, t3, t4 = st.tabs(["Now", "VIX futures curve", "Past spikes & crashes", "Did anything move first?"])
+    with t1:
+        _stress_now(G, vx)
+    with t2:
+        _stress_curve(vx, vix)
+    with t3:
+        _stress_events(P, vix, spx)
+    with t4:
+        _stress_first(P, vix)
+
+
+def _stress_now(G: pd.DataFrame, vx):
+    g = G.set_index("key")
+    c = st.columns(5)
+    v = g.loc["^VIX"]
+    c[0].metric("VIX", f"{v['value']:.2f}", f"{v['d1']:+.2f}", delta_color="inverse")
+    if "vx_contango" in g.index:
+        x = g.loc["vx_contango"]
+        c[1].metric("VIX futures curve", "backwardation" if x["value"] < 0 else "contango",
+                    f"{x['value']:+.1f}% 2nd / front", delta_color="off",
+                    help="Contango (later months dearer) is the normal state; backwardation (front month dearer) means "
+                         "the market pays up for protection right now.")
+    if "vix_term" in g.index:
+        c[2].metric("VIX / 3-month VIX", f"{g.loc['vix_term', 'value']:.2f}", f"{g.loc['vix_term', 'd1']:+.3f}",
+                    delta_color="inverse", help="Above 1: near-term fear exceeds 3-month fear.")
+    if "BAMLH0A0HYM2" in g.index:
+        c[3].metric("High-yield spread", f"{g.loc['BAMLH0A0HYM2', 'value']:.2f}%",
+                    f"{g.loc['BAMLH0A0HYM2', 'd1'] * 100:+.0f}bp", delta_color="inverse")
+    elif "hyg_ief" in g.index:
+        c[3].metric("HYG / IEF", f"{g.loc['hyg_ief', 'value']:.3f}", f"{g.loc['hyg_ief', 'd1']:+.2%}",
+                    help="High-yield bonds against Treasuries. Stands in for the high-yield spread (OAS), which FRED "
+                         "has not delivered yet; also moves with interest rates.")
+    z = G[G["zone"] != ""]
+    hot = z[z["zone"].isin(["elevated", "stress"])]
+    c[4].metric("Gauges elevated or worse", f"{len(hot)} of {len(z)}", ", ".join(hot["gauge"].head(2)) or None,
+                delta_color="off")
+    D = pd.DataFrame({
+        "group": G["group"], "gauge": G["gauge"],
+        "value": [f"{x:.1f}%" if u == "%" and k in VS.OWN else MA.fmt_value(x, u)
+                  for x, u, k in zip(G["value"], G["unit"], G["key"])],
+        **{lab: [f"{x:+.1f}%p" if k == "pct_pts" and x == x else MA.fmt_change(x, k, u)
+                 for x, k, u in zip(G[col], G["kind"], G["unit"])]
+           for col, lab in (("d1", "1 day"), ("w1", "1 week"), ("m1", "1 month"))},
+        "stress percentile (10y)": G["stress_pct"], "state": G["zone"],
+        "as of": pd.to_datetime(G["as_of"]).dt.strftime("%Y-%m-%d")})
+    st.dataframe(D.style.map(lambda x: f"color:{ZONE_COLOR.get(x, NEUTRAL)};font-weight:bold", subset=["state"]),
+                 hide_index=True, width="stretch", height=36 * len(D) + 40,
+                 column_config={"stress percentile (10y)": st.column_config.ProgressColumn(
+                     "stress percentile (10y)", min_value=0, max_value=1, format="percent")})
+    miss = [VS.GAUGES[k][0] for k in ("BAMLH0A0HYM2", "BAMLC0A0CM") if k not in g.index]
+    st.caption("Stress percentile: share of the last 10 years that was calmer than today (turned round for gauges where "
+               "low means stress, such as HYG/IEF or the futures curve). State: calm below 30%, normal, elevated from "
+               "80%, stress from 95%. No percentile for gauges whose direction is not clear-cut."
+               + (f" Not available until FRED answers: {', '.join(miss)}." if miss else ""))
+
+
+def _stress_curve(vx, vix: pd.Series):
+    if vx is None or not len(vx):
+        st.info("VIX futures have not been downloaded yet (first time: under a minute, in the background).")
+        return
+    last = vx["date"].max()
+    pick = st.date_input("Compare with", value=None, min_value=vx["date"].min().date(), max_value=last.date(),
+                         key="vs-date", help="Any past day, e.g. 2020-03-16 or 2024-08-05")
+    days = {"latest": last, "1 week before": last - pd.Timedelta(days=7), "1 month before": last - pd.Timedelta(days=30)}
+    if pick:
+        days["chosen day"] = pd.Timestamp(pick)
+    rows = []
+    for lab, d in days.items():
+        C = VS.curve(vx, d)
+        if C.empty:
+            continue
+        d0 = C["date"].iloc[0]
+        name = f"{d0:%Y-%m-%d} ({lab})"
+        if d0 in vix.index:
+            rows.append(dict(day=name, days=0, price=float(vix[d0]), contract="VIX index"))
+        rows += [dict(day=name, days=int(a), price=float(b), contract=f"{e:%b %Y}")
+                 for a, b, e in zip(C["days"], C["settle"], C["expiry"])]
+    R = pd.DataFrame(rows)
+    ch = alt.Chart(R).mark_line(point=True).encode(
+        x=alt.X("days:Q", title="days to expiry (0 = the VIX itself)"),
+        y=alt.Y("price:Q", title="VIX points", scale=alt.Scale(zero=False)),
+        color=alt.Color("day:N", scale=alt.Scale(domain=list(dict.fromkeys(R["day"])),
+                                                 range=["#f2a900", "#4c78a8", "#9d9d9d", "#c62828"][:R["day"].nunique()]),
+                        legend=alt.Legend(orient="bottom", title=None, columns=2, labelLimit=260)),
+        tooltip=["day", "contract", "days", alt.Tooltip("price:Q", format=".2f")])
+    st.altair_chart(ch.properties(height=420, title="VIX futures curve (settlement prices)"), width="stretch")
+    S = VS.vx_series(vx, vix)
+    rng = st.segmented_control("Range", ["1y", "3y", "5y", "all"], default="3y", key="vs-rng") or "3y"
+    s = S if rng == "all" else S[S.index > S.index[-1] - pd.DateOffset(years=int(rng[:-1]))]
+    _lines((s[["contango"]] * 100).rename(columns={"contango": "2nd month vs front month"}), "%", 230, ".1f", rule=0.0,
+           title="Contango (above 0) and backwardation (below 0), %")
+    back = S["contango"] < 0
+    st.caption(f"Backwardation on {back.mean():.0%} of days since {S.index[0]:%Y}; {back.loc[s.index].mean():.0%} in the "
+               "range shown. In contango, holding long VIX futures products (UVXY, VXX) loses the difference as each "
+               "contract slides down to the VIX. Source: Cboe daily settlements, previous close at the latest.")
+
+
+def _stress_kind(key: str) -> tuple[str, float, object, object]:
+    a, b, c, d = st.columns(4)
+    kind = a.selectbox("Move", ["spike", "crash"], format_func={"spike": "VIX spike", "crash": "VIX crash"}.get, key=f"{key}-k")
+    opts = [0.25, 0.4, 0.6, 1.0] if kind == "spike" else [0.2, 0.3, 0.4]
+    size = b.selectbox("Of at least", opts, index=1, format_func=lambda x: f"{x:{'+' if kind == 'spike' else ''}.0%}"
+                       if kind == "spike" else f"-{x:.0%}", key=f"{key}-s-{kind}")
+    return kind, size, c, d
+
+
+def _stress_events(P: pd.DataFrame, vix: pd.Series, spx: pd.Series):
+    kind, size, c, d = _stress_kind("vs-ev")
+    days = c.selectbox("Within (trading days)", [1, 3, 5, 10], index=2, key="vs-ev-d")
+    yrs = d.selectbox("Years", [5, 10, 20, "all"], index=1, key="vs-ev-y")
+    v = vix if yrs == "all" else vix[vix.index > vix.index[-1] - pd.DateOffset(years=yrs)]
+    ev = VS.add_index(VS.events(v, kind, size, days), spx)
+    if ev.empty:
+        st.info("No such move in this period. Try a smaller size or more years.")
+        return
+    base = v.rename("VIX").rename_axis("date").reset_index()
+    line = alt.Chart(base).mark_line(strokeWidth=1.2, color="#4c78a8").encode(
+        x=alt.X("date:T", title=None), y=alt.Y("VIX:Q", scale=alt.Scale(type="log", zero=False), title="VIX (log scale)"),
+        tooltip=["date:T", alt.Tooltip("VIX:Q", format=".2f")]).add_params(_zoom())
+    pts = alt.Chart(ev).mark_point(filled=True, size=70, color=DOWN if kind == "spike" else UP).encode(
+        x="extreme:T", y="vix_extreme:Q",
+        tooltip=["start:T", "extreme:T", alt.Tooltip("vix_start:Q", format=".1f"),
+                 alt.Tooltip("vix_extreme:Q", format=".1f"), alt.Tooltip("move:Q", format="+.0%")])
+    st.altair_chart((line + pts).properties(height=280, title=f"{len(ev)} VIX {'spikes' if kind == 'spike' else 'crashes'}: "
+                                                              f"dots mark the {'peak' if kind == 'spike' else 'low'}"),
+                    width="stretch")
+    m = st.columns(4)
+    m[0].metric("Median move", f"{ev['move'].median():+.0%}")
+    m[1].metric(f"Median days to the {'peak' if kind == 'spike' else 'low'}", f"{ev['days_to_extreme'].median():.0f}")
+    m[2].metric("S&P 500 during it (median)", f"{ev['spx_during'].median():+.1%}")
+    a = ev["spx_after"].dropna()
+    allr = (spx.shift(-21) / spx - 1).reindex(v.index).dropna()
+    m[3].metric("S&P 500 next 21 days (median)", f"{a.median():+.1%}" if len(a) else "-",
+                f"{allr.median():+.1%} on all days", delta_color="off",
+                help=f"From the day the move reached the size; {(a > 0).mean():.0%} of {len(a)} were up, against "
+                     f"{(allr > 0).mean():.0%} of all days." if len(a) else None)
+    T = ev.iloc[::-1]
+    st.dataframe(pd.DataFrame({
+        "start": T["start"].dt.strftime("%Y-%m-%d"), "reached size": T["trigger"].dt.strftime("%Y-%m-%d"),
+        "peak" if kind == "spike" else "low": T["extreme"].dt.strftime("%Y-%m-%d"),
+        "VIX from": T["vix_start"].map("{:.1f}".format), "VIX to": T["vix_extreme"].map("{:.1f}".format),
+        "move": T["move"].map("{:+.0%}".format), "days": T["days_to_extreme"],
+        "S&P during": T["spx_during"].map("{:+.1%}".format),
+        "S&P next 21 days": [f"{x:+.1%}" if x == x else "not over yet" for x in T["spx_after"]]}),
+        hide_index=True, width="stretch", height=min(36 * len(T) + 40, 330))
+    E, n = VS.event_study(ev, P)
+    if E.empty:
+        st.caption("Too few events to average the gauges around them.")
+        return
+    st.markdown("**Where the gauges stood around these moves**")
+    dflt = [k for k in ("^VIX", "vix_term", "vx_contango", "hyg_ief", "BAMLH0A0HYM2", "^MOVE") if k in E]
+    pick = st.multiselect("Gauges", list(E), default=dflt, format_func=lambda k: VS.GAUGES[k][0], key="vs-ev-g")
+    if pick:
+        L = E[pick].rename(columns={k: f"{VS.GAUGES[k][0]} ({n[k]})" for k in pick}).reset_index().melt(
+            "day", var_name="gauge", value_name="z")
+        ch = alt.Chart(L).mark_line(strokeWidth=1.8).encode(
+            x=alt.X("day:Q", title=f"trading days from the {'low' if kind == 'spike' else 'high'} before the move"),
+            y=alt.Y("z:Q", title="stress (z-score, 1 year)"),
+            color=alt.Color("gauge:N", legend=alt.Legend(orient="bottom", title=None, columns=2, labelLimit=320)),
+            tooltip=["gauge", "day", alt.Tooltip("z:Q", format="+.2f")])
+        zero = alt.Chart(pd.DataFrame({"d": [0]})).mark_rule(strokeDash=[4, 4], color=NEUTRAL).encode(x="d:Q")
+        st.altair_chart((ch + zero).properties(height=430), width="stretch")
+    st.caption("Median over the events (their number in brackets), in standard deviations from the gauge's past-year "
+               "average; up = more stress. Day 0 is the VIX's "
+               f"{'low' if kind == 'spike' else 'high'} just before the move, which nobody knew at the time, so a dip or "
+               "rise into day 0 is partly built in. Whether a gauge really warned is the next tab.")
+
+
+def _stress_first(P: pd.DataFrame, vix: pd.Series):
+    kind, size, c, d = _stress_kind("vs-le")
+    h = c.selectbox("Within the next (trading days)", [5, 10, 21], index=1, key="vs-le-h")
+    yrs = d.selectbox("Years", ["all", 20, 10], key="vs-le-y")
+    L = _stress_lead(f"{P.index[-1]:%Y-%m-%d}|{P.notna().sum().sum()}", kind, size, h, None if yrs == "all" else yrs, P, vix)
+    if L.empty:
+        st.info("Too few such moves to test. Try a smaller size or a longer window.")
+        return
+    held = L[L["held_up"]]
+    word = "spike" if kind == "spike" else "crash"
+    if len(held) > VS.LUCK_MAX:
+        b = held.iloc[0]
+        st.markdown(f"**{len(held)} of {len(L)} checks held up** for a VIX {word} within {h} days, more than luck gives "
+                    f"(up to {VS.LUCK_MAX}). Strongest: **{b['gauge']}** ({b['view']}). When it was in its most-warning "
+                    f"fifth, a {word} followed **{b['rate_top']:.0%}** of the time, against {b['base']:.0%} on any day.")
+    else:
+        st.markdown(f"**No dependable warning** of a VIX {word} within {h} days: {len(held)} of {len(L)} checks held up, "
+                    f"and with the dates shuffled, up to {VS.LUCK_MAX} pass by luck.")
+    X = L.head(15).copy()
+    X["what"] = X["gauge"] + ": " + X["view"]
+    X["result"] = np.where(X["held_up"], "held up", "could be luck")
+    y = alt.Y("what:N", sort=list(X["what"]), title=None, axis=alt.Axis(labelLimit=330, labelOverlap=False))
+    col = alt.Color("result:N", scale=alt.Scale(domain=["held up", "could be luck"], range=["#f2a900", NEUTRAL]),
+                    legend=alt.Legend(orient="bottom", title=None))
+    tip = ["what", "warns_when", alt.Tooltip("auc:Q", format=".2f"), alt.Tooltip("lo:Q", format=".2f"),
+           alt.Tooltip("hi:Q", format=".2f"), "result"]
+    b0 = alt.Chart(X)
+    ch = (b0.mark_rule(strokeWidth=2).encode(y=y, x=alt.X("lo:Q", title="AUC (0.5 = no information)",
+                                                          scale=alt.Scale(domain=[0, 1])), x2="hi:Q", color=col, tooltip=tip)
+          + b0.mark_point(filled=True, size=70).encode(y=y, x="auc:Q", color=col, tooltip=tip)
+          + alt.Chart(pd.DataFrame({"x": [0.5]})).mark_rule(strokeDash=[4, 4], color=NEUTRAL).encode(x="x:Q"))
+    st.altair_chart(ch.properties(height=24 * len(X) + 70, title="15 strongest gauges, with 99% intervals"), width="stretch")
+    st.dataframe(pd.DataFrame({
+        "gauge": L["gauge"], "looked at": L["view"], "warns when": L["warns_when"], "AUC": L["auc"].round(2),
+        "99% interval": [f"{a:.2f} to {b:.2f}" for a, b in zip(L["lo"], L["hi"])],
+        "1st / 2nd half": [f"{a:.2f} / {b:.2f}" for a, b in zip(L["first_half"], L["second_half"])],
+        f"{word} followed, warning fifth": L["rate_top"].map("{:.1%}".format),
+        "on any day": L["base"].map("{:.1%}".format), "warning level now": L["now_pct"],
+        "held up": L["held_up"], f"{word} episodes": L["episodes"], "since": pd.to_datetime(L["since"]).dt.strftime("%Y")}),
+        hide_index=True, width="stretch", height=420,
+        column_config={"warning level now": st.column_config.ProgressColumn(
+            "warning level now", min_value=0, max_value=1, format="percent",
+            help="Where today sits in the gauge's history, 100% = its strongest warning")})
+    st.caption("Every day in history, using only what was known that day: did the gauge tell the days before a VIX "
+               f"{word} apart from the rest? AUC: how often it ranks a random day before a {word} above a random other day "
+               f"with a similar VIX (above 0.5: high readings warn; below: low ones). The two {word} rates are raw, "
+               "without that VIX control. Held up = the 99% interval excludes 0.5 and both halves of history agree; a few "
+               "pass by luck even so. The "
+               "Chicago Fed and St. Louis Fed indexes are left out: their history is re-estimated later, so their past "
+               "values already contain some of what followed.")
 
 
 # ============================================================================================ breadth & flows

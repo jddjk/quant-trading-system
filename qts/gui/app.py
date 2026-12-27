@@ -27,10 +27,10 @@ def _fresh_modules():
     import importlib
     import qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank, qts.research.stock_screen, \
         qts.service, qts.desktop, qts.fees, qts.letf_screen.catalog, qts.gui.signal_lab, qts.gui.macro, \
-        qts.gui.marketwatch, qts.gui.panels_market, qts.letf_screen.model, qts.letf_screen.any_product
+        qts.gui.marketwatch, qts.gui.volstress, qts.gui.panels_market, qts.letf_screen.model, qts.letf_screen.any_product
     for m in (TK, TI, FU, qts.letf_screen.catalog, qts.letf_screen.model, qts.letf_screen.any_product, qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank,
               qts.research.stock_screen, qts.service, qts.desktop, qts.fees, qts.gui.signal_lab, qts.gui.macro,
-              qts.gui.marketwatch, qts.gui.panels_market):
+              qts.gui.volstress, qts.gui.marketwatch, qts.gui.panels_market):
         try:
             mt = Path(m.__file__).stat().st_mtime
             if getattr(m, "_qts_mtime", None) != mt:     # unknown (loaded before this check existed) or changed

@@ -41,6 +41,7 @@ INDICATORS: dict[str, tuple] = {
     # equities
     "^SPX": ("S&P 500", G_EQ, "yf", "^SPX", "pct", "", ""), "^NDX": ("Nasdaq-100", G_EQ, "yf", "^NDX", "pct", "", ""),
     "^RUT": ("Russell 2000", G_EQ, "yf", "^RUT", "pct", "", ""),
+    "ES=F": ("S&P 500 futures", G_EQ, "yf", "ES=F", "pct", "", ""), "NQ=F": ("Nasdaq-100 futures", G_EQ, "yf", "NQ=F", "pct", "", ""),
     "rsp_spy": ("Equal-weight vs cap-weight S&P (RSP/SPY)", G_EQ, "derived", "", "pct", "", "ratio"),
     "^KS11": ("KOSPI", G_EQ, "yf", "^KS11", "pct", "", ""), "^N225": ("Nikkei 225", G_EQ, "yf", "^N225", "pct", "", ""),
     "^GDAXI": ("DAX", G_EQ, "yf", "^GDAXI", "pct", "", ""), "^FTSE": ("FTSE 100", G_EQ, "yf", "^FTSE", "pct", "", ""),
@@ -48,6 +49,7 @@ INDICATORS: dict[str, tuple] = {
     "000001.SS": ("Shanghai composite", G_EQ, "yf", "000001.SS", "pct", "", ""),
     "buffett": ("US equities / GDP (Buffett indicator)", G_EQ, "derived", "", "abs", "", "x"),
     # rates
+    "ZN=F": ("10-year Treasury note futures", G_RATES, "yf", "ZN=F", "pct", "", ""),
     "DFF": ("Fed funds", G_RATES, "fred", "DFF", "abs", "", "%"), "SOFR": ("SOFR", G_RATES, "fred", "SOFR", "abs", "", "%"),
     "DGS3MO": ("3m Treasury", G_RATES, "fred", "DGS3MO", "abs", "", "%"),
     "DGS2": ("2y Treasury", G_RATES, "fred", "DGS2", "abs", "", "%"),
