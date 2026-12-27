@@ -1,5 +1,8 @@
 # Aggressive leveraged + inverse ETF strategies, with and without 2022
 
+> **Correction, 2026-12-27:** the macro input NFCI contains hindsight, which adds an estimated 0.6 to 3 points a year
+> to `macro_trend_tqqq_aggr`. Details: [macro_letf/NFCI_CHECK.md](macro_letf/NFCI_CHECK.md).
+
 Constraint: Toss account (0.25% commission per trade, no short selling, so falls can only be played with
 inverse ETFs). Rebuilt daily histories 2006-2026 (reports/MACRO_LETF.md), decisions at the close, fills the next
 day, 0.3% cost per trade. "Ex-2022" skips calendar 2022's returns as requested; the full period is the honest

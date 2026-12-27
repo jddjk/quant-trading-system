@@ -1,5 +1,9 @@
 # Leveraged ETFs by macro conditions and trends: study and strategy
 
+> **Correction, 2026-12-27:** the financial conditions index (NFCI) used here is re-estimated later, so these backtests
+> contain some hindsight: about 0.5 to 3 points a year, most of it from early 2020. Without it the macro overlays
+> show no gain since 2016. Details: [macro_letf/NFCI_CHECK.md](macro_letf/NFCI_CHECK.md).
+
 Question: trade only leveraged ETFs (SOXL, TQQQ, gold miners, long Treasuries, REITs, ...) according to the
 macro-economy and trends, and maximise accuracy and return. Also: is it better to enter a step early?
 
