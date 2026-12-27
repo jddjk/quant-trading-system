@@ -83,3 +83,31 @@ def test_fixed_mix_combines_sleeves(synth_md):
 def test_v8_registered():
     for n in ("v8_mix_stocks_tqqq", "v8_mix_lev150_tqqq", "v8_deep_ens_220_fee"):
         assert registry.get(n).fingerprint()
+
+
+def test_vix_variant_ignores_nfci_and_follows_the_vix(synth_md, monkeypatch):
+    from qts.macro_letf import data as D
+    from qts.strategies import macro_letf as S
+    md = _md(synth_md, 0.001)
+    dates = md.stocks.close.index
+    days = pd.date_range(dates[0] - pd.Timedelta(days=800), dates[-1])
+    n = np.arange(len(days))
+    m = pd.DataFrame({k: 2.0 for k in ("T10Y3M", "DGS10", "DGS2", "DFII10", "T10YIE", "DFF", "UNRATE", "INDPRO",
+                                       "PERMIT")}, index=days)
+    m["BAA10Y"] = 2 - n * 1e-4                                   # credit improving: one growth vote
+    m["ICSA"] = 200 * np.exp(n * 1e-3)                           # claims rising, curve flat: no votes
+    m["CPIAUCSL"] = 200 * np.exp(n * 5e-5 + n ** 2 * 1e-8)       # inflation accelerating
+    monkeypatch.delenv("QTS_OFFLINE", raising=False)
+    monkeypatch.setattr(D, "macro", lambda *a: m)                # no NFCI column at all
+    up, down = (pd.Series(np.linspace(a, b, len(dates)), index=dates) for a, b in ((10, 40), (40, 10)))
+    assert S.regime_series(dates, down).iloc[-1] == "reflation"  # falling VIX is the second growth vote
+    assert S.regime_series(dates, up).iloc[-1] == "stagflation"
+    assert (S.regime_series(dates) == "unknown").all()           # the original needs the NFCI
+
+    c = md.context.close.copy()
+    c["^VIX"] = up
+    s = registry.get("macro_trend_tqqq_vix").bind(
+        Context.build(dataclasses.replace(md, context=dataclasses.replace(md.context, close=c))), "walkforward",
+        first_test_pos=400)
+    pd.testing.assert_series_equal(s.regime, S.regime_series(dates, up), check_names=False)
+    assert "stagflation: half size" in s.decide(dates[-1], 1e5, 1e5, pd.Series(dtype=float), "t")["why"]

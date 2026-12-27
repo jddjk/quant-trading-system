@@ -57,6 +57,18 @@ CAGR / Sharpe. In the research backtest (2006-26, average of the five possible w
 * The VIX version needs no revised data and does as well, but it was tried after seeing the problem and its lead is
   within noise. It is a candidate for a forward test, not a replacement.
 
+## Forward test: `macro_trend_tqqq_vix`
+
+Registered on 2026-12-27, in the daily paper run from the next session. Only the NFCI vote changes: the VIX's change over
+91 calendar days, negative = growth vote. Rules fixed before the first day:
+
+* Compare with `macro_trend_tqqq` from the new account's start date, not from that account's own start (2026-12-16).
+* **It will not show which one earns more.** In the backtest the two differ by 5.5% a year (standard deviation) for an
+  average gap of about half a point, so a clear verdict on return would take centuries. Going by return is not a reason to switch.
+* What it can show within a year: whether the account follows a backtest rerun later over the same days. The VIX is
+  never revised, so it should; for the NFCI account the same rerun measures the hindsight directly.
+* The two quadrants differed on 9% of days, so long stretches with identical positions are normal.
+
 ## Also found
 
 The tables in `MACRO_LETF.md` and `AGGRESSIVE_LETF.md` compute the macro features on trading days, so "63 days" is

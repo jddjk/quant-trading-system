@@ -199,6 +199,17 @@ register(_macro("macro_trend_tqqq_aggr",
                 target_vol=0.70), "macro_trend_tqqq_aggr")
 
 
+def _macro_vix():
+    from .macro_letf import MacroTrendVixLETF, MacroTrendVixParams
+    return MacroTrendVixLETF("macro_trend_tqqq_vix", MacroTrendVixParams(),
+                             "Forward test: macro_trend_tqqq with the VIX's 13-week change in place of the NFCI, whose "
+                             "history is revised (reports/macro_letf/NFCI_CHECK.md). Compare with macro_trend_tqqq from "
+                             "this account's start date. Needs --policy kr_retail_leveraged_index.")
+
+
+register(_macro_vix, "macro_trend_tqqq_vix")
+
+
 def _mix(name, desc, parts, weights):
     def f():
         from .mix import FixedMixStrategy, MixParams

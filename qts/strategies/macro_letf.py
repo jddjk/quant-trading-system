@@ -37,14 +37,29 @@ class MacroTrendParams:
     cash_vehicle: str = "SHY"
 
 
-def regime_series(index: pd.DatetimeIndex) -> pd.Series:
-    """Macro quadrant per day (known at that close). Empty -> 'unknown' when FRED is unavailable / offline."""
+@dataclass(frozen=True)
+class MacroTrendVixParams(MacroTrendParams):
+    vix_days: int = 91         # calendar days, the span of the NFCI vote it replaces
+
+
+def regime_series(index: pd.DatetimeIndex, vix: pd.Series | None = None, vix_days: int = 91) -> pd.Series:
+    """Macro quadrant per day (known at that close). Empty -> 'unknown' when FRED is unavailable / offline.
+
+    With `vix`, the financial-conditions vote is the VIX's change over `vix_days` instead of the NFCI's."""
     if os.environ.get("QTS_OFFLINE"):
         return pd.Series("unknown", index=index)
     try:
         from ..macro_letf.data import macro
         from ..macro_letf.research import fred_features, macro_regime
-        mf = fred_features(macro()).reindex(index, method="ffill")
+        m = macro()
+        if vix is None:
+            f = fred_features(m)
+        else:                                          # works without the NFCI too
+            f = fred_features(m.assign(NFCI=np.nan))
+            v = vix.dropna()
+            v = v.reindex(v.index.union(f.index)).ffill().reindex(f.index)
+            f["nfci_chg"] = v - v.shift(vix_days)
+        mf = f.reindex(index, method="ffill")
         return macro_regime(mf).where(mf["cpi_accel"].notna(), "unknown")
     except Exception as e:
         print(f"[macro_letf] macro data unavailable ({e}); overlays off")
@@ -71,7 +86,10 @@ class MacroTrendLETF(Strategy):
         ugl = ex["UGL"] if "UGL" in ex else None
         self.gold_up = (ugl > ugl.rolling(200, min_periods=150).mean()) if ugl is not None else \
             pd.Series(False, index=ctx.dates)
-        self.regime = regime_series(ctx.dates)
+        self.regime = self._regime(ctx)
+
+    def _regime(self, ctx) -> pd.Series:
+        return regime_series(ctx.dates)
 
     def _vol(self, t, date):
         v = self.vol.at[date, t] if t in self.vol and date in self.vol.index else np.nan
@@ -116,3 +134,13 @@ class MacroTrendLETF(Strategy):
         return dict(date=str(date.date()), regime=q, reason=reason, why="; ".join(why), targets=out,
                     exposure=round(sum(x * {"TQQQ": 3, "TMF": 3, "UGL": 2}.get(a, 1) for a, x in out.items()
                                        if a != p.cash_vehicle), 3), macro_regime=q)
+
+
+class MacroTrendVixLETF(MacroTrendLETF):
+    """Same rules, but one growth vote asks whether the VIX fell over 13 weeks instead of the NFCI.
+
+    The NFCI's history is re-estimated every week, so its backtests contain hindsight; the VIX is never revised
+    (reports/macro_letf/NFCI_CHECK.md). Chosen after seeing that problem, so only its forward record counts."""
+
+    def _regime(self, ctx) -> pd.Series:
+        return regime_series(ctx.dates, ctx.md.context.close["^VIX"], self.mp.vix_days)
