@@ -19,6 +19,7 @@ from qts.config import PAPER_DIR, ROOT
 from qts.gui import ticker_info as TI
 from qts.gui import funds as FU
 from qts.gui import tickers as TK
+from qts.gui import search as SB
 
 
 def _fresh_modules():
@@ -28,7 +29,7 @@ def _fresh_modules():
     import qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank, qts.research.stock_screen, \
         qts.service, qts.desktop, qts.fees, qts.letf_screen.catalog, qts.gui.signal_lab, qts.gui.macro, \
         qts.gui.marketwatch, qts.gui.volstress, qts.gui.panels_market, qts.letf_screen.model, qts.letf_screen.any_product
-    for m in (TK, TI, FU, qts.letf_screen.catalog, qts.letf_screen.model, qts.letf_screen.any_product, qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank,
+    for m in (TK, TI, FU, SB, qts.letf_screen.catalog, qts.letf_screen.model, qts.letf_screen.any_product, qts.gui.heatmap, qts.gui.models, qts.gui.research, qts.paper.extra_rank,
               qts.research.stock_screen, qts.service, qts.desktop, qts.fees, qts.gui.signal_lab, qts.gui.macro,
               qts.gui.volstress, qts.gui.marketwatch, qts.gui.panels_market):
         try:
@@ -571,12 +572,11 @@ if _goto:
 
 
 def _on_search():
-    q = st.session_state.get("search")
+    q = SB.picked(getattr(st.session_state.get("qsearch"), "go", None))
     t = TK.resolve(q, _names)
     if q and not t:
         st.session_state["_nomatch"] = q
     _open_ticker(t)
-    st.session_state["search"] = None                  # empty again for the next search, like a search engine
 
 
 _watch = list(_side_cfg().get("watchlist") or [])
@@ -642,7 +642,7 @@ export default function(component) {
   document.addEventListener('keydown', function(e) {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
     var el = document.activeElement, tag = el ? el.tagName : '';
-    var box = document.querySelector('.st-key-search input');
+    var box = document.querySelector('.st-key-qsearch input');
     if (box && el === box) { if (!box.value) e.preventDefault(); return; }   // already there: don't type '/'
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
     if (!box) return;
@@ -720,10 +720,19 @@ if _picked:
         ticker_popup(_pt)
 
 # ----------------------------------------------------------------------------- search bar + ticker tabs
-_opts = sorted(_names)
-st.selectbox("Search", _opts, index=None, key="search", accept_new_options=True, on_change=_on_search,
-             label_visibility="collapsed", placeholder="Search a ticker or company (press / )",
-             format_func=lambda x: f"{x} · {_names.get(x, '')}" if _names.get(x) else x)
+@st.cache_resource
+def _search_bar(js: str, css: str):
+    import streamlit.components.v2 as _cv2
+    return _cv2.component("qts_search", js=js, css=css, isolate_styles=False)
+
+
+@st.cache_data(show_spinner=False)
+def _search_data(n: int, code: float) -> dict:        # the size and the module's mtime: re-read when either changes
+    return SB.payload(TK.names(), TICKER_THEME)
+
+
+_search_bar(SB.JS, SB.CSS)(key="qsearch", data=_search_data(len(_names), _mtime(Path(SB.__file__))),
+                           on_go_change=_on_search)
 if st.session_state.get("_nomatch"):
     st.toast(f"No ticker or company matches '{st.session_state.pop('_nomatch')}'")
 if st.session_state["open_t"]:
