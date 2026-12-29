@@ -43,3 +43,4 @@ date,ticker,side,shares,price,cost,reason
 2026-12-23,LULU,BUY,12.014931427344948,92.55000305175781,0.22794679364014545,v7_adaptive_fee: market state bear -> sideways
 2026-12-23,NKE,BUY,35.866501583182874,32.689998626708984,0.23780728185709735,v7_adaptive_fee: market state bear -> sideways
 2026-12-23,TQQQ,BUY,243.5429157043458,51.59000015258789,2.5541021445131324,v7_adaptive_fee: market state bear -> sideways
+2026-12-28,GE,DIV,6.465110288469939,0.47,0.0

@@ -3,7 +3,7 @@
   "start_date": "2026-12-16",
   "fingerprint": "cbebf301c9417c90",
   "strategy": "macro_trend_tqqq",
-  "last_processed": "2026-12-24"
+  "last_processed": "2026-12-28"
  },
  "engine": {
   "portfolio": {
@@ -17,7 +17,7 @@
   "pending": null,
   "last_rebal_pos": 4269,
   "last_level": 0,
-  "prev_nav": 99822.3332005686
+  "prev_nav": 99585.569944722
  },
  "strategy": {}
 }

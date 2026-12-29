@@ -3,11 +3,11 @@
   "start_date": "2026-11-06",
   "fingerprint": "a845d27e9e52c6af",
   "strategy": "base_momentum_12_1",
-  "last_processed": "2026-12-24"
+  "last_processed": "2026-12-28"
  },
  "engine": {
   "portfolio": {
-   "cash": 15445.898092943857,
+   "cash": 15446.428946209355,
    "shares": {
     "MU": 3.5390217699811997,
     "AMD": 5.704583633325793,
@@ -39,7 +39,7 @@
   "pending": null,
   "last_rebal_pos": 4267,
   "last_level": 0,
-  "prev_nav": 101652.99048511646
+  "prev_nav": 102015.3209803609
  },
  "strategy": {}
 }
