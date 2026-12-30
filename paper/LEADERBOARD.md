@@ -25,11 +25,11 @@ Accounts started on different dates are not directly comparable; compare each to
 | [v5_deep_100](v5_deep_100/REPORT.md) | 2026-11-06 | 35 | -0.42% | -2.29% | +0.77% | 0.06 | -8.73% | $99,579 |
 | [macro_trend_tqqq_aggr](macro_trend_tqqq_aggr/REPORT.md) | 2026-12-16 | 8 | -0.44% | -0.89% | +6.44% | -3.03 | -0.45% | $99,559 |
 | [v1_decile_lgbm](v1_decile_lgbm/REPORT.md) | 2026-11-06 | 35 | -2.11% | -3.41% | +0.77% | -1.94 | -4.84% | $97,887 |
+| [v2_residual_robust](v2_residual_robust/REPORT.md) | 2026-11-06 | 35 | -2.25% | -8.67% | +0.77% | -3.62 | -8.09% | $97,752 |
 | [v7_adaptive_fee_lev150](v7_adaptive_fee_lev150/REPORT.md) | 2026-11-09 | 34 | -2.57% | -4.10% | -1.55% | -0.83 | -10.47% | $97,430 |
 | [v5_deep_ens_220](v5_deep_ens_220/REPORT.md) | 2026-11-06 | 35 | -3.48% | -4.83% | +0.77% | -0.98 | -11.20% | $96,520 |
 | [v4_risk2_220](v4_risk2_220/REPORT.md) | 2026-11-06 | 35 | -3.64% | -5.00% | +0.77% | -0.95 | -11.28% | $96,358 |
 | [v6_adaptive_100](v6_adaptive_100/REPORT.md) | 2026-11-09 | 34 | -5.71% | -7.61% | -1.55% | -3.33 | -7.66% | $94,290 |
-| [v2_residual_robust](v2_residual_robust/REPORT.md) | 2026-11-06 | 35 | -7.41% | -8.67% | +0.77% | -3.62 | -8.09% | $92,586 |
 | [v6_adaptive_lev150](v6_adaptive_lev150/REPORT.md) | 2026-11-09 | 34 | -7.85% | -9.65% | -1.55% | -3.41 | -11.22% | $92,149 |
 | [v4_risk3_300](v4_risk3_300/REPORT.md) | 2026-11-06 | 35 | -12.26% | -13.51% | +0.77% | -3.92 | -16.87% | $87,738 |
 
@@ -53,10 +53,10 @@ Accounts started on different dates are not directly comparable; compare each to
 * **v5_deep_100**: Deep model only (no LightGBM blend); fully invested + 200-day trend insurance.
 * **macro_trend_tqqq_aggr**: Aggressive macro_trend_tqqq: same rules, sized to 70% volatility (full TQQQ most of the time). Higher return, deeper drawdowns (reports/AGGRESSIVE_LETF.md). Needs --policy kr_retail_leveraged_index.
 * **v1_decile_lgbm**: Original MVP: LightGBM 10-decile on raw excess returns, Ledoit-Wolf, ACI, beta cap, regime bands.
+* **v2_residual_robust**: v4-plan upgrades feasible on daily data: IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO penalty scaled by distribution shift, Conformal PID calibration.
 * **v7_adaptive_fee_lev150**: v7_adaptive_fee + 25% TQQQ in confirmed bull markets (~150%).
 * **v5_deep_ens_220**: HIGHEST-RETURN TIER: deep ensemble stock book 40% + 3x theme ETFs 60% (~220%). Expect -50% drawdowns.
 * **v4_risk2_220**: RISK TIER 2: 40% ML stock book + 60% in 3x leveraged theme ETFs. Max gross exposure ~220%.
 * **v6_adaptive_100**: Deep model + market-state exposure: bull 100% concentrated, sideways 90%, bear 45% (rest T-bills/cash); sector money-flow tilt; live news-sentiment tilt. No leverage (Korean retail basic policy).
-* **v2_residual_robust**: v4-plan upgrades feasible on daily data: IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO penalty scaled by distribution shift, Conformal PID calibration.
 * **v6_adaptive_lev150**: As v6_adaptive_100, but in a confirmed bull market 25% goes to TQQQ (3x Nasdaq-100) for ~150% exposure. Needs --policy kr_retail_leveraged_index (Korean leveraged-ETF course + deposit).
 * **v4_risk3_300**: RISK TIER 3 (extreme): 100% in 3x leveraged theme ETFs, trend-filtered rotation across up to 5 themes. Max gross exposure ~300%. Can lose most of its value quickly.

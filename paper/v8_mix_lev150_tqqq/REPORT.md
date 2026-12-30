@@ -21,7 +21,7 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 | SPY | 6.4% | 846.0% | 19.6% | 11.35 | 106.63 | -0.4% | 2226.09 |
 | QQQ | 6.4% | 834.1% | 29.1% | 7.78 | 20.43 | -1.3% | 642.65 |
 | 60/40 | 3.5% | 250.3% | 10.6% | 11.53 | 104.60 | -0.2% | 1155.88 |
-| EW universe | 5.8% | 651.9% | 21.6% | 9.34 | 25.51 | -0.9% | 759.85 |
+| EW universe | 5.8% | 651.5% | 21.4% | 9.40 | 26.06 | -0.8% | 777.20 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
