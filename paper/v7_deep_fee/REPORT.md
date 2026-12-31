@@ -2,10 +2,10 @@
 
 v5_deep_100 with Toss's 0.25% commission in the optimizer (trades less).
 
-**Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-12-28 |
-**Trading days:** 34 | **Fingerprint:** `ef3fbebb01361ace`
+**Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-12-29 |
+**Trading days:** 35 | **Fingerprint:** `ef3fbebb01361ace`
 
-**NAV: $105,312.08 (+5.31%)** | Cash $-10.47
+**NAV: $105,359.67 (+5.36%)** | Cash $-10.47
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,19 +17,19 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 5.3% | 48.5% | 24.4% | 1.72 | 1.78 | -6.4% | 7.59 |
-| SPY | -1.6% | -11.3% | 25.3% | -0.36 | -0.54 | -9.4% | -1.20 |
-| QQQ | 0.1% | 0.6% | 36.9% | 0.18 | 0.29 | -11.9% | 0.05 |
-| 60/40 | -1.1% | -8.2% | 13.8% | -0.56 | -0.89 | -5.3% | -1.56 |
-| EW universe | 0.2% | 1.4% | 27.6% | 0.16 | 0.28 | -10.8% | 0.13 |
+| **Strategy** | 5.4% | 47.3% | 24.1% | 1.71 | 1.75 | -6.4% | 7.40 |
+| SPY | -1.9% | -13.0% | 24.9% | -0.44 | -0.67 | -9.4% | -1.39 |
+| QQQ | -0.5% | -3.7% | 36.4% | 0.06 | 0.10 | -11.9% | -0.31 |
+| 60/40 | -1.4% | -9.9% | 13.6% | -0.69 | -1.11 | -5.3% | -1.88 |
+| EW universe | 0.0% | 0.2% | 26.7% | 0.12 | 0.20 | -10.7% | 0.02 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **BULL**
 
 * Triggers: none
-* VIX 15.4, VIX/VIX3M 0.85, SPY vs 200d +0.7%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 10.6
+* VIX 15.6, VIX/VIX3M 0.84, SPY vs 200d +0.4%,
+  BOCPD short-run prob 0.09, shift (Mahalanobis^2) 11.8
 * Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 91.0%
 * Model trained through: 2026-11-04
 
@@ -37,30 +37,30 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| LULU | 54.911 | $99.08 | 5.2% |
-| NKE | 159.306 | $33.69 | 5.1% |
-| ZS | 18.186 | $289.85 | 5.0% |
-| DDOG | 26.987 | $194.53 | 5.0% |
-| ON | 75.694 | $69.19 | 5.0% |
-| TMO | 7.185 | $727.25 | 5.0% |
-| REGN | 4.976 | $1,040.00 | 4.9% |
-| QBTS | 589.664 | $8.72 | 4.9% |
-| GE | 14.158 | $359.23 | 4.8% |
-| SNOW | 16.452 | $302.31 | 4.7% |
-| DE | 7.590 | $639.28 | 4.6% |
-| MELI | 3.199 | $1,515.59 | 4.6% |
-| ABBV | 16.145 | $293.21 | 4.5% |
-| UNP | 15.705 | $292.92 | 4.4% |
-| DUK | 35.588 | $129.10 | 4.4% |
-| SO | 48.324 | $94.43 | 4.3% |
-| CL | 47.101 | $95.72 | 4.3% |
-| ISRG | 10.271 | $436.40 | 4.3% |
-| CSCO | 32.286 | $132.20 | 4.1% |
-| FTNT | 19.450 | $202.79 | 3.7% |
-| RKLB | 70.778 | $54.21 | 3.6% |
-| BLK | 1.820 | $1,141.53 | 2.0% |
-| ASTS | 65.716 | $26.50 | 1.7% |
-| SHOP | 0.587 | $175.07 | 0.1% |
+| LULU | 54.911 | $97.78 | 5.1% |
+| ZS | 18.186 | $293.71 | 5.1% |
+| NKE | 159.306 | $33.42 | 5.1% |
+| QBTS | 589.664 | $8.99 | 5.0% |
+| DDOG | 26.987 | $195.04 | 5.0% |
+| TMO | 7.185 | $729.65 | 5.0% |
+| REGN | 4.976 | $1,048.05 | 4.9% |
+| ON | 75.694 | $67.55 | 4.9% |
+| GE | 14.158 | $354.47 | 4.8% |
+| SNOW | 16.452 | $303.62 | 4.7% |
+| DE | 7.590 | $636.11 | 4.6% |
+| MELI | 3.199 | $1,493.68 | 4.5% |
+| ABBV | 16.145 | $295.04 | 4.5% |
+| UNP | 15.705 | $293.47 | 4.4% |
+| DUK | 35.588 | $128.91 | 4.4% |
+| SO | 48.324 | $94.09 | 4.3% |
+| CL | 47.101 | $95.80 | 4.3% |
+| ISRG | 10.271 | $432.49 | 4.2% |
+| CSCO | 32.286 | $134.95 | 4.1% |
+| FTNT | 19.450 | $208.01 | 3.8% |
+| RKLB | 70.778 | $53.67 | 3.6% |
+| BLK | 1.820 | $1,138.94 | 2.0% |
+| ASTS | 65.716 | $26.47 | 1.7% |
+| SHOP | 0.587 | $177.28 | 0.1% |
 
 ## Orders queued for next open
 

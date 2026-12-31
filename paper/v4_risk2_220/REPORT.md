@@ -2,10 +2,10 @@
 
 RISK TIER 2: 40% ML stock book + 60% in 3x leveraged theme ETFs. Max gross exposure ~220%.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-28 |
-**Trading days:** 35 | **Fingerprint:** `aeab560fb4dd2950`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-29 |
+**Trading days:** 36 | **Fingerprint:** `aeab560fb4dd2950`
 
-**NAV: $96,357.87 (-3.64%)** | Cash $-172.76
+**NAV: $96,045.87 (-3.95%)** | Cash $-91.88
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,19 +17,19 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -3.6% | -24.0% | 25.3% | -0.95 | -1.30 | -11.3% | -2.13 |
-| SPY | 0.8% | 5.9% | 25.7% | 0.33 | 0.51 | -9.4% | 0.63 |
-| QQQ | 3.6% | 30.2% | 37.6% | 0.86 | 1.44 | -11.9% | 2.54 |
-| 60/40 | 0.2% | 1.8% | 14.2% | 0.18 | 0.29 | -5.3% | 0.35 |
-| EW universe | 3.5% | 28.7% | 28.6% | 0.99 | 1.73 | -10.8% | 2.66 |
+| **Strategy** | -4.0% | -25.2% | 24.9% | -1.02 | -1.39 | -11.3% | -2.23 |
+| SPY | 0.5% | 3.4% | 25.4% | 0.24 | 0.38 | -9.4% | 0.36 |
+| QQQ | 3.0% | 23.9% | 37.1% | 0.74 | 1.23 | -11.9% | 2.01 |
+| 60/40 | -0.0% | -0.2% | 14.0% | 0.05 | 0.08 | -5.3% | -0.05 |
+| EW universe | 3.2% | 25.5% | 27.7% | 0.93 | 1.56 | -10.7% | 2.39 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **BULL**
 
 * Triggers: none
-* VIX 15.4, VIX/VIX3M 0.85, SPY vs 200d +0.7%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 10.6
+* VIX 15.6, VIX/VIX3M 0.84, SPY vs 200d +0.4%,
+  BOCPD short-run prob 0.09, shift (Mahalanobis^2) 11.8
 * Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 90.2%
 * Model trained through: 2026-10-30
 
@@ -37,18 +37,18 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 423.212 | $81.12 | 35.6% |
-| DRN | 1226.608 | $11.01 | 14.0% |
-| CURE | 67.404 | $154.61 | 10.8% |
-| LULU | 57.971 | $99.08 | 6.0% |
-| ZS | 17.619 | $289.85 | 5.3% |
-| ON | 71.369 | $69.19 | 5.1% |
-| NKE | 145.771 | $33.69 | 5.1% |
-| MELI | 3.083 | $1,515.59 | 4.8% |
-| QBTS | 500.539 | $8.72 | 4.5% |
-| ASTS | 159.480 | $26.50 | 4.4% |
-| VRTX | 8.084 | $522.51 | 4.4% |
-| PANW | 0.173 | $500.11 | 0.1% |
+| SHY | 423.212 | $81.11 | 35.7% |
+| DRN | 1226.608 | $10.73 | 13.7% |
+| CURE | 67.404 | $155.45 | 10.9% |
+| LULU | 57.971 | $97.78 | 5.9% |
+| ZS | 17.619 | $293.71 | 5.4% |
+| NKE | 145.771 | $33.42 | 5.1% |
+| ON | 71.369 | $67.55 | 5.0% |
+| MELI | 3.083 | $1,493.68 | 4.8% |
+| QBTS | 500.539 | $8.99 | 4.7% |
+| VRTX | 8.084 | $522.24 | 4.4% |
+| ASTS | 159.480 | $26.47 | 4.4% |
+| PANW | 0.173 | $507.71 | 0.1% |
 
 ## Orders queued for next open
 

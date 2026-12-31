@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "fdbb15da9ea0529d",
   "strategy": "base_regime_qqq",
-  "last_processed": "2026-12-28"
+  "last_processed": "2026-12-29"
  },
  "engine": {
   "portfolio": {
@@ -17,10 +17,20 @@
    },
    "dry_powder": 0.0
   },
-  "pending": null,
-  "last_rebal_pos": 4267,
+  "pending": {
+   "targets": {
+    "QQQ": 0.95,
+    "IEF": 0.0,
+    "TLT": 0.0,
+    "LQD": 0.0,
+    "SHY": 0.0
+   },
+   "decided": "2026-12-29",
+   "reason": "scheduled"
+  },
+  "last_rebal_pos": 4272,
   "last_level": 0,
-  "prev_nav": 99688.76130503698
+  "prev_nav": 99331.13003349285
  },
  "strategy": {}
 }

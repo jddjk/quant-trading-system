@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "a845d27e9e52c6af",
   "strategy": "base_momentum_12_1",
-  "last_processed": "2026-12-28"
+  "last_processed": "2026-12-29"
  },
  "engine": {
   "portfolio": {
@@ -36,10 +36,39 @@
    },
    "dry_powder": 0.0
   },
-  "pending": null,
-  "last_rebal_pos": 4267,
+  "pending": {
+   "targets": {
+    "MU": 0.0475,
+    "PANW": 0.0475,
+    "CRWD": 0.0475,
+    "FTNT": 0.0475,
+    "MRVL": 0.0475,
+    "TXN": 0.0475,
+    "INTC": 0.0475,
+    "COP": 0.0475,
+    "CVX": 0.0475,
+    "AMGN": 0.0475,
+    "GILD": 0.0475,
+    "KO": 0.0475,
+    "DE": 0.0475,
+    "XOM": 0.0475,
+    "JNJ": 0.0475,
+    "MRK": 0.0475,
+    "AAPL": 0.0475,
+    "SBUX": 0.0475,
+    "ABBV": 0.0475,
+    "COST": 0.0475,
+    "IEF": 0.0,
+    "TLT": 0.0,
+    "LQD": 0.0,
+    "SHY": 0.0
+   },
+   "decided": "2026-12-29",
+   "reason": "scheduled"
+  },
+  "last_rebal_pos": 4272,
   "last_level": 0,
-  "prev_nav": 102015.3209803609
+  "prev_nav": 99075.437906787
  },
  "strategy": {}
 }

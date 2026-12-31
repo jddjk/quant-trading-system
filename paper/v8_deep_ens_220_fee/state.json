@@ -3,11 +3,11 @@
   "start_date": "2026-12-16",
   "fingerprint": "cad7e693ee96bcab",
   "strategy": "v8_deep_ens_220_fee",
-  "last_processed": "2026-12-28"
+  "last_processed": "2026-12-29"
  },
  "engine": {
   "portfolio": {
-   "cash": -32.040587344612504,
+   "cash": 54.65322129770111,
    "shares": {
     "HON": 2.3575689135694775,
     "MELI": 3.5178403377856218,
@@ -28,7 +28,7 @@
   "pending": null,
   "last_rebal_pos": 4268,
   "last_level": 0,
-  "prev_nav": 103122.77987398315
+  "prev_nav": 102894.2080599934
  },
  "strategy": {
   "calibrator": {

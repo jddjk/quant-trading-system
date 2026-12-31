@@ -2,10 +2,10 @@
 
 v5_deep_ens_220 with the 0.25% commission in its stock decisions: 40% stocks + 60% 3x theme ETFs (~220%).
 
-**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-28 |
-**Trading days:** 8 | **Fingerprint:** `cad7e693ee96bcab`
+**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-29 |
+**Trading days:** 9 | **Fingerprint:** `cad7e693ee96bcab`
 
-**NAV: $103,122.78 (+3.12%)** | Cash $-32.04
+**NAV: $102,894.21 (+2.89%)** | Cash $54.65
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,38 +17,38 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 3.1% | 202.5% | 16.2% | 6.96 | 9.92 | -1.4% | 146.70 |
-| SPY | 6.4% | 846.0% | 19.6% | 11.35 | 106.63 | -0.4% | 2226.09 |
-| QQQ | 6.4% | 834.1% | 29.1% | 7.78 | 20.43 | -1.3% | 642.65 |
-| 60/40 | 3.5% | 250.3% | 10.6% | 11.53 | 104.60 | -0.2% | 1155.88 |
-| EW universe | 5.8% | 651.5% | 21.4% | 9.40 | 26.06 | -0.8% | 777.20 |
+| **Strategy** | 2.9% | 145.6% | 15.4% | 5.98 | 9.25 | -1.4% | 105.50 |
+| SPY | 6.1% | 547.2% | 19.4% | 9.61 | 125.69 | -0.5% | 1022.93 |
+| QQQ | 5.8% | 487.8% | 28.2% | 6.42 | 22.21 | -1.3% | 375.85 |
+| 60/40 | 3.3% | 174.0% | 10.7% | 9.30 | 90.55 | -0.4% | 411.40 |
+| EW universe | 5.6% | 451.8% | 20.1% | 8.53 | 29.52 | -0.8% | 573.22 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **BULL**
 
 * Triggers: none
-* VIX 15.4, VIX/VIX3M 0.85, SPY vs 200d +0.7%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 10.6
+* VIX 15.6, VIX/VIX3M 0.84, SPY vs 200d +0.4%,
+  BOCPD short-run prob 0.09, shift (Mahalanobis^2) 11.8
 * Model trained through: 2026-11-09
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 453.652 | $81.12 | 35.7% |
-| DRN | 1314.832 | $11.01 | 14.0% |
-| CURE | 72.252 | $154.61 | 10.8% |
-| LULU | 55.250 | $99.08 | 5.3% |
-| SBUX | 49.841 | $107.89 | 5.2% |
-| MELI | 3.518 | $1,515.59 | 5.2% |
-| DDOG | 25.965 | $194.53 | 4.9% |
-| NKE | 148.194 | $33.69 | 4.8% |
-| QBTS | 551.277 | $8.72 | 4.7% |
-| ASTS | 170.950 | $26.50 | 4.4% |
-| REGN | 3.672 | $1,040.00 | 3.7% |
-| VRTX | 1.475 | $522.51 | 0.7% |
-| HON | 2.358 | $234.90 | 0.5% |
+| SHY | 453.652 | $81.11 | 35.8% |
+| DRN | 1314.832 | $10.73 | 13.7% |
+| CURE | 72.252 | $155.45 | 10.9% |
+| LULU | 55.250 | $97.78 | 5.3% |
+| SBUX | 49.841 | $107.82 | 5.2% |
+| MELI | 3.518 | $1,493.68 | 5.1% |
+| DDOG | 25.965 | $195.04 | 4.9% |
+| QBTS | 551.277 | $8.99 | 4.8% |
+| NKE | 148.194 | $33.42 | 4.8% |
+| ASTS | 170.950 | $26.47 | 4.4% |
+| REGN | 3.672 | $1,048.05 | 3.7% |
+| VRTX | 1.475 | $522.24 | 0.7% |
+| HON | 2.358 | $236.18 | 0.5% |
 
 ## Orders queued for next open
 

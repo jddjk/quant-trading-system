@@ -3,11 +3,11 @@
   "start_date": "2026-11-06",
   "fingerprint": "aeab560fb4dd2950",
   "strategy": "v4_risk2_220",
-  "last_processed": "2026-12-28"
+  "last_processed": "2026-12-29"
  },
  "engine": {
   "portfolio": {
-   "cash": -172.76031987192073,
+   "cash": -91.88352839962572,
    "shares": {
     "CURE": 67.40366477928306,
     "SHY": 423.21223902469575,
@@ -27,7 +27,7 @@
   "pending": null,
   "last_rebal_pos": 4268,
   "last_level": 0,
-  "prev_nav": 96357.86657393975
+  "prev_nav": 96045.86831837968
  },
  "strategy": {
   "calibrator": {

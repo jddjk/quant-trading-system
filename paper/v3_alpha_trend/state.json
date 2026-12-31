@@ -3,11 +3,11 @@
   "start_date": "2026-11-06",
   "fingerprint": "6de7ade27af21b3a",
   "strategy": "v3_alpha_trend",
-  "last_processed": "2026-12-28"
+  "last_processed": "2026-12-29"
  },
  "engine": {
   "portfolio": {
-   "cash": -17.92441823158829,
+   "cash": -17.928561474952584,
    "shares": {
     "REGN": 4.992861086007435,
     "LULU": 54.569236123916234,
@@ -36,7 +36,7 @@
   "pending": null,
   "last_rebal_pos": 4269,
   "last_level": 0,
-  "prev_nav": 104503.32329730155
+  "prev_nav": 99374.26743061484
  },
  "strategy": {
   "calibrator": {

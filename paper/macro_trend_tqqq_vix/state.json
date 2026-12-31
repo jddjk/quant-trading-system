@@ -3,25 +3,21 @@
   "start_date": "2026-12-28",
   "fingerprint": "35e31e8c38b68a9e",
   "strategy": "macro_trend_tqqq_vix",
-  "last_processed": "2026-12-28"
+  "last_processed": "2026-12-29"
  },
  "engine": {
   "portfolio": {
-   "cash": 100000.0,
-   "shares": {},
+   "cash": -13.32874633478059,
+   "shares": {
+    "TQQQ": 505.18358769134613,
+    "SHY": 899.875916924187
+   },
    "dry_powder": 0.0
   },
-  "pending": {
-   "targets": {
-    "TQQQ": 0.2700206314752694,
-    "SHY": 0.7299793685247307
-   },
-   "decided": "2026-12-28",
-   "reason": "scheduled"
-  },
+  "pending": null,
   "last_rebal_pos": 4271,
   "last_level": 0,
-  "prev_nav": 100000.0
+  "prev_nav": 99755.38856021107
  },
  "strategy": {}
 }

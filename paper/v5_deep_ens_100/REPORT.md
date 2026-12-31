@@ -2,10 +2,10 @@
 
 Deep model (RevIN + temporal transformer + market-gated FiLM + cross-stock attention, incremental fine-tuning) blended online with LightGBM by recent realised IC; fully invested + 200-day trend insurance.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-28 |
-**Trading days:** 35 | **Fingerprint:** `f842955f10cf6dbd`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-29 |
+**Trading days:** 36 | **Fingerprint:** `f842955f10cf6dbd`
 
-**NAV: $101,143.00 (+1.14%)** | Cash $245.32
+**NAV: $100,992.95 (+0.99%)** | Cash $245.32
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,19 +17,19 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 1.1% | 8.8% | 16.3% | 0.58 | 0.87 | -7.3% | 1.20 |
-| SPY | 0.8% | 5.9% | 25.7% | 0.33 | 0.51 | -9.4% | 0.63 |
-| QQQ | 3.6% | 30.2% | 37.6% | 0.86 | 1.44 | -11.9% | 2.54 |
-| 60/40 | 0.2% | 1.8% | 14.2% | 0.18 | 0.29 | -5.3% | 0.35 |
-| EW universe | 3.5% | 28.7% | 28.6% | 0.99 | 1.73 | -10.8% | 2.66 |
+| **Strategy** | 1.0% | 7.4% | 16.1% | 0.51 | 0.76 | -7.3% | 1.00 |
+| SPY | 0.5% | 3.4% | 25.4% | 0.24 | 0.38 | -9.4% | 0.36 |
+| QQQ | 3.0% | 23.9% | 37.1% | 0.74 | 1.23 | -11.9% | 2.01 |
+| 60/40 | -0.0% | -0.2% | 14.0% | 0.05 | 0.08 | -5.3% | -0.05 |
+| EW universe | 3.2% | 25.5% | 27.7% | 0.93 | 1.56 | -10.7% | 2.39 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **BULL**
 
 * Triggers: none
-* VIX 15.4, VIX/VIX3M 0.85, SPY vs 200d +0.7%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 10.6
+* VIX 15.6, VIX/VIX3M 0.84, SPY vs 200d +0.4%,
+  BOCPD short-run prob 0.09, shift (Mahalanobis^2) 11.8
 * Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 89.6%
 * Model trained through: 2026-11-04
 
@@ -37,29 +37,29 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| LULU | 52.888 | $99.08 | 5.2% |
-| NKE | 153.435 | $33.69 | 5.1% |
-| SO | 54.121 | $94.43 | 5.1% |
-| TMO | 7.018 | $727.25 | 5.0% |
-| HON | 21.710 | $234.90 | 5.0% |
-| ZS | 17.516 | $289.85 | 5.0% |
-| GD | 13.319 | $380.61 | 5.0% |
-| LMT | 8.127 | $623.61 | 5.0% |
-| ADBE | 24.451 | $207.25 | 5.0% |
-| MELI | 3.335 | $1,515.59 | 5.0% |
-| ISRG | 11.568 | $436.40 | 5.0% |
-| MS | 30.040 | $167.95 | 5.0% |
-| ON | 72.904 | $69.19 | 5.0% |
-| VRTX | 9.652 | $522.51 | 5.0% |
-| REGN | 4.839 | $1,040.00 | 5.0% |
-| QBTS | 567.933 | $8.72 | 4.9% |
-| PFE | 177.288 | $26.72 | 4.7% |
-| ASTS | 177.429 | $26.50 | 4.6% |
-| DE | 5.346 | $639.28 | 3.4% |
-| GS | 3.274 | $817.37 | 2.6% |
-| MDLZ | 32.394 | $64.32 | 2.1% |
-| DDOG | 8.629 | $194.53 | 1.7% |
-| RGTI | 36.971 | $10.23 | 0.4% |
+| LULU | 52.888 | $97.78 | 5.1% |
+| ZS | 17.516 | $293.71 | 5.1% |
+| NKE | 153.435 | $33.42 | 5.1% |
+| HON | 21.710 | $236.18 | 5.1% |
+| TMO | 7.018 | $729.65 | 5.1% |
+| QBTS | 567.933 | $8.99 | 5.1% |
+| LMT | 8.127 | $627.32 | 5.0% |
+| SO | 54.121 | $94.09 | 5.0% |
+| REGN | 4.839 | $1,048.05 | 5.0% |
+| GD | 13.319 | $380.47 | 5.0% |
+| VRTX | 9.652 | $522.24 | 5.0% |
+| ADBE | 24.451 | $205.01 | 5.0% |
+| MS | 30.040 | $166.79 | 5.0% |
+| ISRG | 11.568 | $432.49 | 5.0% |
+| MELI | 3.335 | $1,493.68 | 4.9% |
+| ON | 72.904 | $67.55 | 4.9% |
+| PFE | 177.288 | $26.67 | 4.7% |
+| ASTS | 177.429 | $26.47 | 4.7% |
+| DE | 5.346 | $636.11 | 3.4% |
+| GS | 3.274 | $813.62 | 2.6% |
+| MDLZ | 32.394 | $64.40 | 2.1% |
+| DDOG | 8.629 | $195.04 | 1.7% |
+| RGTI | 36.971 | $10.56 | 0.4% |
 
 ## Orders queued for next open
 

@@ -3,11 +3,11 @@
   "start_date": "2026-11-06",
   "fingerprint": "78dfbffa67412fba",
   "strategy": "v4_risk1_130",
-  "last_processed": "2026-12-28"
+  "last_processed": "2026-12-29"
  },
  "engine": {
   "portfolio": {
-   "cash": -47.43529341190333,
+   "cash": -18.704410772657518,
    "shares": {
     "CURE": 23.944653923270867,
     "LULU": 61.781541758340225,
@@ -33,7 +33,7 @@
   "pending": null,
   "last_rebal_pos": 4268,
   "last_level": 0,
-  "prev_nav": 102224.77599583475
+  "prev_nav": 101966.60954611152
  },
  "strategy": {
   "calibrator": {
