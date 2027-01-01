@@ -103,7 +103,8 @@ def _strategy_rows(name: str, ctx, d, extra: list[str], drift: float, px: pd.Ser
             continue
         x = r.loc[t]
         price = float(px.get(t, float("nan")))
-        out[t] = dict(found=True, rank=int(x["rank"]), of=int(len(r)), p_top=float(x["p_top"]),
+        out[t] = dict(found=True, rank=int(x["rank"]), of=int(len(r)), alpha=float(x["alpha"]),
+                      G=float(x["G"]), p_top=float(x["p_top"]),
                       p_bottom=float(x["p_bottom"]), mu=float(x["mu"]), cvar=float(x["cvar"]),
                       sigma_h=float(x["sigma_h"]), weight=round(float(tg.get(t, 0.0)), 5),
                       signals=str(x.get("signals", "") or ""), **levels(price, float(x["mu"]), float(x["sigma_h"]),

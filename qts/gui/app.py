@@ -175,14 +175,6 @@ def _extra_models(first: str | None = None) -> list[str]:
     return [s for s in dict.fromkeys(order) if s in have]
 
 
-def _verdict(rank, weight) -> str:
-    if pd.notna(weight) and weight > 0:
-        return f"selected: would hold {weight:.1%}"
-    if pd.notna(rank) and rank <= 40:
-        return "candidate (top 40), not picked"
-    return "not attractive now"
-
-
 def all_ranks(t: str) -> tuple[pd.DataFrame, str, dict | None]:
     """Every model's rank and price levels for t: from the lists (kind 'list') or the what-if scores ('whatif')."""
     mr = model_ranks(t, TI.rankings_stamp())
@@ -193,28 +185,30 @@ def all_ranks(t: str) -> tuple[pd.DataFrame, str, dict | None]:
     if len(X) and "found" in X:
         X = X[X["found"] == True].copy()
         if len(X):
-            X["verdict"] = [_verdict(r, w) for r, w in zip(X["rank"], X["weight"])]
+            X["verdict"] = [TI.outside_verdict(r, w) for r, w in zip(X["rank"], X["weight"])]
             X = X.rename(columns={"signals": "why"})
     return X, "whatif", meta
 
 
-RANK_COLS = {"strategy": "strategy", "rank": "rank", "p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)",
-             "expected_20d": "E[20d return]", "price": "price", "target_20d": "20d target",
+RANK_COLS = {"strategy": "strategy", "rank": "rank", "alpha": "score", "p_top": "P(top 20%)",
+             "p_bottom": "P(bottom 20%)", "expected_20d": "E[20d return]", "price": "price", "target_20d": "20d target",
              "good_case_20d": "good case", "bad_case_20d": "bad case", "weight": "would hold", "verdict": "verdict"}
 
 
-def rank_table(df: pd.DataFrame, acct_name: str, height: int | None = None):
-    """All models' rank, probabilities and price levels; the selected account's row first."""
+def rank_table(df: pd.DataFrame, acct_name: str, height: int | None = None, kind: str = "list"):
+    """All models' rank, score, probabilities and price levels; the selected account's row first."""
     d = df.copy()
     d["_o"] = (d["strategy"] != acct_name).astype(int)
     d = d.sort_values(["_o", "rank"])
     d["rank"] = d["rank"].map(lambda r: f"{r:.0f}") + " / " + d["of"].map(lambda o: f"{o:.0f}")
-    cols = [c for c in RANK_COLS if c in d]
-    st.dataframe(d[cols].style.format({"p_top": "{:.0%}", "p_bottom": "{:.0%}", "expected_20d": "{:+.1%}",
+    labels = RANK_COLS | ({"weight": "weight if listed"} if kind == "whatif" else {})
+    cols = [c for c in labels if c in d and not (c == "alpha" and d[c].isna().all())]
+    st.dataframe(d[cols].style.format({"alpha": "{:+.4f}", "p_top": "{:.0%}", "p_bottom": "{:.0%}",
+                                       "expected_20d": "{:+.1%}",
                                        "price": "${:,.2f}", "target_20d": "${:,.2f}", "good_case_20d": "${:,.2f}",
                                        "bad_case_20d": "${:,.2f}", "weight": "{:.1%}"}, na_rep="-"),
                  hide_index=True, width="stretch", height=height or min(38 + 35 * len(d), 460),
-                 column_config={k: v for k, v in RANK_COLS.items()})
+                 column_config=labels)
 
 
 def rank_summary(df: pd.DataFrame, kind: str, acct_name: str):
@@ -228,7 +222,9 @@ def rank_summary(df: pd.DataFrame, kind: str, acct_name: str):
         if pd.notna(r.get("good_case_20d")) and pd.notna(r.get("bad_case_20d")):
             parts.append(f"good / bad case \\${r['good_case_20d']:,.2f} / \\${r['bad_case_20d']:,.2f}")
     parts.append(f"P(top 20%) {r['p_top']:.0%}, P(bottom 20%) {r['p_bottom']:.0%}")
-    if pd.notna(r.get("weight")):
+    if kind == "whatif":
+        parts.append("**Not in the models' 100-stock list: the accounts never buy it**")
+    elif pd.notna(r.get("weight")):
         parts.append(f"would hold **{r['weight']:.1%}**")
     st.markdown("  \n".join(parts))
     st.caption(f"{r['strategy']}: {r.get('verdict', '')}" + (f" · why: {r['why']}" if r.get("why") else ""))
@@ -264,10 +260,11 @@ def extra_rank_box(t: str, key: str, acct_name: str):
                 st.caption("Spread only: the models cannot judge it yet. For a leveraged product the screener's "
                            "scenarios above use its underlying's trend instead.")
         if len(X):
-            rank_table(X, acct_name)
+            rank_table(X, acct_name, kind="whatif")
             st.caption(f"What-if scores as of the {meta['as_of']} close: {t} added to each model's 100-stock list "
                        "for one decision (rank among the list plus this stock), with the same price levels as the "
-                       "daily preview. The real accounts never buy it.")
+                       "daily preview. The accounts never buy it, so it is not in Candidates or Holdings. "
+                       "weight if listed = what the model would give it if it were in the list.")
         for s_, v in ((meta or {}).get("strategies") or {}).items() if not (meta or {}).get("error") else []:
             if not v.get("found"):
                 st.caption(f"{s_}: {v.get('why', '')}")
@@ -339,7 +336,8 @@ def ticker_panel(t: str, acct_name: str, key: str):
         rank_table(R, acct_name)
         st.caption("20d target = price x (1 + expected 20-day return: the model's excess return plus the list's "
                    "typical drift); good case = about the 90th percentile, bad case = the tail loss (CVaR). Rows "
-                   "from a decision's candidate list use the latest close. 'would hold' = weight in that account.")
+                   "from a decision's candidate list use the latest close. 'would hold' = weight in that account. "
+                   + TI.SCORE_NOTE)
     else:
         st.markdown(f"**All models: what-if rank, 20-day target and price levels for {t}**"
                     + (" (an ETF / ETN scored by stock models: read the ranks loosely)" if FU.classify(t)["fund"]
@@ -1040,8 +1038,10 @@ with tab_look:
                 st.info(fsrc)
             else:
                 st.caption(f"{len(FR)} stocks, {fsrc}. The model only scores the 100 stocks in qts/universe.py; for "
-                           "other stocks use the all-US screen. why = model inputs that stand out for that stock.")
-                table(FR, {"weight": "{:.1%}", "p_top": "{:.0%}", "p_bottom": "{:.0%}", "mu": "{:+.2%}",
+                           "other stocks use the all-US screen. " + TI.SCORE_NOTE +
+                           " why = model inputs that stand out for that stock, not the reason for its rank.")
+                table(FR, {"score": "{:+.4f}", "upside/downside": "{:.2f}", "weight": "{:.1%}",
+                           "p_top": "{:.0%}", "p_bottom": "{:.0%}", "mu": "{:+.2%}",
                            "cvar": "{:.1%}", "price": "{:,.2f}", "target_20d": "{:,.2f}"}, height=640)
         else:
             st.caption(f"Data {S_all['month'].iloc[0]} month end. Every US-listed non-financial stock with price >= $5 and "
@@ -1502,23 +1502,26 @@ with tab_cand:
             price_cols = [c for c in ("price", "live price", "entry_limit", "target_20d", "to target", "good_case_20d",
                                       "bad_case_20d") if c in pv]
             ov = [c for c in ("flow", "news", "news_n", "news_headline") if c in pv]
-            show = pv[["rank", "ticker", "currently_held", "would_hold_weight"] + price_cols +
+            sc_ = [c for c in ("alpha", "G") if c in pv]
+            show = pv[["rank", "ticker"] + sc_ + ["currently_held", "would_hold_weight"] + price_cols +
                       ["p_top", "p_bottom", "mu", "cvar"] + ov +
                       ["signals"]].rename(columns={"p_top": "P(top 20%)", "p_bottom": "P(bottom 20%)",
                                                    "entry_limit": "entry (limit)", "target_20d": "target 20d",
                                                    "good_case_20d": "good case", "bad_case_20d": "bad case",
                                                    "mu": "E[20d excess]", "cvar": "CVaR 20%",
                                                    "would_hold_weight": "would hold", "signals": "why",
+                                                   "alpha": "score", "G": "upside/downside",
                                                    "flow": "sector flow", "news": "news", "news_n": "articles",
                                                    "news_headline": "strongest headline"})
-            table(show, {"P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}",
+            table(show, {"score": "{:+.4f}", "upside/downside": "{:.2f}",
+                         "P(top 20%)": "{:.0%}", "P(bottom 20%)": "{:.0%}",
                          "E[20d excess]": "{:+.2%}", "CVaR 20%": "{:.2%}", "would hold": "{:.1%}",
                          "sector flow": "{:+.2f}", "news": "{:+.2f}", "price": "{:,.2f}",
                          "live price": "{:,.2f}", "entry (limit)": "{:,.2f}", "target 20d": "{:,.2f}",
                          "to target": "{:+.1%}", "good case": "{:,.2f}", "bad case": "{:,.2f}"}, height=600)
             st.caption("entry (limit) = the limit price the system would place (0.2% above the last price). target 20d = "
                        "price x (1 + model's expected 20-day return). good / bad case = roughly the best 10% / worst 20% "
-                       "outcomes. to target = remaining move from the live price.")
+                       "outcomes. to target = remaining move from the live price. " + TI.SCORE_NOTE)
             tp, ep = ROOT / "previews" / acct / "targets.csv", ROOT / "previews" / acct / "etfs.csv"
             if tp.exists():
                 st.markdown("**What the strategy would hold now** (with exit / re-entry levels for trend-followed ETFs)")

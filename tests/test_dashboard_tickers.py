@@ -298,3 +298,29 @@ def test_candidate_rows_get_price_levels():
     out = TI.fill_levels(df, price=50.0)
     assert out["price"].iloc[0] == 50.0                            # mu + the list's drift (clipped to -2%..+3%)
     assert 50 * (1 + 0.02 - 0.02) - 0.01 <= out["target_20d"].iloc[0] <= 50 * (1 + 0.02 + 0.03) + 0.01
+
+
+def test_outside_ticker_is_never_called_selected():
+    from qts.gui import ticker_info as TI
+    for r, w in ((3, 0.025), (8, 0.0), (80, float("nan"))):
+        v = TI.outside_verdict(r, w)
+        assert v.startswith("never bought") and "selected" not in v and "hold" not in v
+    assert "2.5%" in TI.outside_verdict(3, 0.025)
+
+
+def test_rankings_show_the_score_behind_the_rank(tmp_path, monkeypatch):
+    from qts.gui import ticker_info as TI
+    from qts.paper import lookup as LK
+    d = tmp_path / "previews" / "m"
+    d.mkdir(parents=True)
+    pd.DataFrame(dict(ticker=["ZS", "ON"], as_of_close="2026-12-31", mu=[0.013, 0.021], cvar=0.2, G=[2.3, 1.1],
+                      alpha=[0.032, 0.029], p_top=0.2, p_bottom=0.1, sigma_h=0.2, rank=[1, 2], signals="x",
+                      would_hold_weight=[0.05, 0.0], price=10.0, target_20d=10.2)).to_csv(d / "latest.csv", index=False)
+    monkeypatch.setattr(LK, "ROOT", tmp_path)
+    monkeypatch.setattr(TI, "ROOT", tmp_path)
+    monkeypatch.setattr(TI, "PAPER_DIR", tmp_path / "none")
+    R, _ = TI.full_model_ranking("m")
+    assert list(R["ticker"]) == ["ZS", "ON"] and R["score"].is_monotonic_decreasing
+    assert not R["mu"].is_monotonic_decreasing                # the expected return alone does not explain the rank
+    assert list(R["upside/downside"]) == [2.3, 1.1]
+    assert TI.model_ranks("ON")["alpha"].iloc[0] == 0.029

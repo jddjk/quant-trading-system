@@ -16,6 +16,22 @@ import pandas as pd
 from ..config import PAPER_DIR, ROOT
 
 
+SCORE_NOTE = ("score = what the rank is sorted by: E[20d excess] plus a bonus that grows with upside/downside (the model's "
+              "expected gain divided by its expected loss, raised when the trends of all time frames point up). "
+              "Compare scores within one model only.")
+
+
+def outside_verdict(rank, weight) -> str:
+    """What a what-if rank means for a ticker outside the 100-stock list: the accounts never buy it."""
+    if pd.notna(weight) and weight > 0:
+        then = f"would get {weight:.1%}"
+    elif pd.notna(rank) and rank <= 40:
+        then = "a candidate (top 40), not picked"
+    else:
+        then = "not attractive now"
+    return f"never bought (not in the list); if it were: {then}"
+
+
 def strategies_with_rankings() -> list[str]:
     s = set()
     pv = ROOT / "previews"
@@ -37,8 +53,8 @@ def model_ranks(t: str, price: float | None = None) -> pd.DataFrame:
             continue
         if not r.get("found"):
             continue
-        rows.append(dict(strategy=s, rank=r["rank"], of=r["of"], p_top=r["p_top"], p_bottom=r["p_bottom"],
-                         mu=r["mu"], cvar=r.get("cvar"), sigma_h=r.get("sigma_h"), weight=r["weight"],
+        rows.append(dict(strategy=s, rank=r["rank"], of=r["of"], alpha=r.get("alpha"), p_top=r["p_top"],
+                         p_bottom=r["p_bottom"], mu=r["mu"], cvar=r.get("cvar"), sigma_h=r.get("sigma_h"), weight=r["weight"],
                          verdict=r["verdict"], why=r["signals"], source=r["source"],
                          **{k: r.get(k) for k in LEVELS}))
     return fill_levels(pd.DataFrame(rows), price)
@@ -111,9 +127,10 @@ def full_model_ranking(strategy: str) -> tuple[pd.DataFrame | None, str]:
         return None, src
     d = df.reset_index().sort_values("rank")
     d["theme"] = d["ticker"].map(lambda x: TICKER_THEME.get(x, ""))
-    keep = ["rank", "ticker", "theme", "weight", "p_top", "p_bottom", "mu", "cvar", "price", "target_20d",
+    keep = ["rank", "ticker", "theme", "alpha", "mu", "G", "weight", "p_top", "p_bottom", "cvar", "price", "target_20d",
             "signals"]
-    return d[[c for c in keep if c in d]].rename(columns={"signals": "why"}), src
+    return d[[c for c in keep if c in d]].rename(
+        columns={"signals": "why", "alpha": "score", "G": "upside/downside"}), src
 
 
 def screen_row(t: str, screen: pd.DataFrame | None) -> dict:
