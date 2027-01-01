@@ -777,6 +777,9 @@ if st.session_state["open_t"]:
         with st.container(border=True):
             ticker_panel(_a, acct, "top")
 
+# A tab's content is empty until the rerun sends it. Without a minimum height the page gets shorter for that moment (or
+# for good, on a short tab) and the browser moves the scroll position up. One screen is enough to keep the tab bar still.
+st.html("<style>.st-key-tab { min-height: 100vh; }</style>")
 _def_tab = _side_cfg().get("start_tab") or "My real account"
 (tab_real, tab_cand, tab_heat, tab_breadth, tab_macro, tab_lab, tab_letf, tab_intel, tab_look, tab_over, tab_hold,
  tab_orders, tab_all, tab_fwd, tab_res, tab_models, tab_set) = st.tabs(TABS, key="tab", bind="query-params",
