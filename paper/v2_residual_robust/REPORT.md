@@ -2,10 +2,10 @@
 
 v4-plan upgrades feasible on daily data: IPCA residual target, Gerber+RMT covariance, Wasserstein-DRO penalty scaled by distribution shift, Conformal PID calibration.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-29 |
-**Trading days:** 36 | **Fingerprint:** `35542ce1a76eaca3`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-30 |
+**Trading days:** 37 | **Fingerprint:** `35542ce1a76eaca3`
 
-**NAV: $97,725.07 (-2.27%)** | Cash $14,073.16
+**NAV: $97,234.21 (-2.77%)** | Cash $5,440.46
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,19 +17,19 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -2.3% | -15.3% | 21.7% | -0.66 | -0.80 | -8.1% | -1.89 |
-| SPY | 0.5% | 3.4% | 25.4% | 0.24 | 0.38 | -9.4% | 0.36 |
-| QQQ | 3.0% | 23.9% | 37.1% | 0.74 | 1.23 | -11.9% | 2.01 |
-| 60/40 | -0.0% | -0.2% | 14.0% | 0.05 | 0.08 | -5.3% | -0.05 |
-| EW universe | 3.2% | 25.5% | 27.7% | 0.93 | 1.56 | -10.7% | 2.39 |
+| **Strategy** | -2.8% | -17.8% | 21.4% | -0.83 | -1.02 | -8.1% | -2.20 |
+| SPY | -0.4% | -3.1% | 25.1% | -0.02 | -0.03 | -9.4% | -0.33 |
+| QQQ | 2.2% | 16.8% | 36.6% | 0.58 | 0.97 | -11.9% | 1.41 |
+| 60/40 | -0.6% | -3.9% | 13.9% | -0.23 | -0.39 | -5.3% | -0.73 |
+| EW universe | 2.6% | 19.3% | 27.9% | 0.73 | 1.26 | -10.8% | 1.78 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
 ## Regime: **BULL**
 
 * Triggers: none
-* VIX 15.6, VIX/VIX3M 0.84, SPY vs 200d +0.4%,
-  BOCPD short-run prob 0.09, shift (Mahalanobis^2) 11.8
+* VIX 16.8, VIX/VIX3M 0.88, SPY vs 200d -0.6%,
+  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 11.2
 * Calibration (ConformalPID): risk multiplier 1.00, realised coverage 91.9%
 * Model trained through: 2026-11-05
 
@@ -37,27 +37,35 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| IEF | 150.793 | $90.51 | 14.0% |
-| TLT | 127.818 | $79.45 | 10.4% |
-| SHY | 84.446 | $81.11 | 7.0% |
-| PG | 31.120 | $175.31 | 5.6% |
-| SO | 57.340 | $94.09 | 5.5% |
-| DUK | 40.770 | $128.91 | 5.4% |
-| BRK-B | 8.768 | $590.88 | 5.3% |
-| NEE | 60.382 | $84.15 | 5.2% |
-| KO | 51.268 | $94.70 | 5.0% |
-| CVX | 18.632 | $215.13 | 4.1% |
-| GD | 9.981 | $380.47 | 3.9% |
-| LQD | 33.225 | $102.78 | 3.5% |
-| MDLZ | 25.785 | $64.40 | 1.7% |
-| NOC | 2.643 | $582.75 | 1.6% |
-| PFE | 52.650 | $26.67 | 1.4% |
-| CL | 14.420 | $95.80 | 1.4% |
-| COST | 1.166 | $1,056.83 | 1.3% |
-| MA | 1.777 | $683.18 | 1.2% |
-| WMT | 8.535 | $124.61 | 1.1% |
-| XOM | 6.502 | $162.84 | 1.1% |
+| DUK | 47.117 | $127.99 | 6.2% |
+| PG | 34.537 | $173.85 | 6.2% |
+| SO | 63.818 | $93.27 | 6.1% |
+| BRK-B | 9.952 | $591.36 | 6.1% |
+| NEE | 60.382 | $83.12 | 5.2% |
+| LMT | 7.801 | $634.31 | 5.1% |
+| NOC | 8.412 | $587.76 | 5.1% |
+| CVX | 22.769 | $213.12 | 5.0% |
+| KO | 51.268 | $94.11 | 5.0% |
+| ADBE | 23.885 | $201.79 | 5.0% |
+| AAPL | 13.273 | $339.98 | 4.6% |
+| COST | 3.797 | $1,053.83 | 4.1% |
+| GD | 9.981 | $382.86 | 3.9% |
+| XOM | 22.222 | $161.81 | 3.7% |
+| PFE | 114.215 | $26.55 | 3.1% |
+| MS | 15.424 | $164.37 | 2.6% |
+| COP | 17.663 | $138.39 | 2.5% |
+| CL | 22.874 | $94.20 | 2.2% |
+| MA | 3.153 | $676.52 | 2.2% |
+| MDLZ | 25.785 | $63.17 | 1.7% |
+| MSFT | 3.350 | $462.17 | 1.6% |
+| LULU | 14.267 | $97.86 | 1.4% |
+| NKE | 42.128 | $32.47 | 1.4% |
+| WMT | 8.535 | $123.30 | 1.1% |
+| AXP | 2.976 | $301.47 | 0.9% |
+| BA | 5.358 | $160.59 | 0.9% |
+| RTX | 4.052 | $209.30 | 0.9% |
+| UNP | 2.343 | $291.18 | 0.7% |
 
 ## Orders queued for next open
 
-DUK 6.2%, PG 6.2%, SO 6.1%, BRK-B 6.0%, NEE 5.0%, LMT 5.0%, CVX 5.0%, ADBE 5.0%, NOC 5.0%, KO 5.0%, AAPL 4.7%, GD 4.2%, COST 4.1%, XOM 3.7%, PFE 3.1%, MS 2.6%, COP 2.5%, CL 2.2%, MA 2.2%, MDLZ 2.0%, MSFT 1.6%, NKE 1.4%, LULU 1.4%, WMT 1.2%, AXP 0.9%, BA 0.9%, RTX 0.9%, UNP 0.7%, IEF 0.0%, TLT 0.0%, LQD 0.0%, SHY 0.0%
+none

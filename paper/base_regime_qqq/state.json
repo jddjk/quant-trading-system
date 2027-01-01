@@ -3,34 +3,20 @@
   "start_date": "2026-11-06",
   "fingerprint": "fdbb15da9ea0529d",
   "strategy": "base_regime_qqq",
-  "last_processed": "2026-12-29"
+  "last_processed": "2026-12-30"
  },
  "engine": {
   "portfolio": {
-   "cash": 15214.212949368872,
+   "cash": 4962.371698132934,
    "shares": {
-    "QQQ": 73.93147116928131,
-    "SHY": 84.85821914471933,
-    "LQD": 33.38677323372371,
-    "TLT": 128.44161663333463,
-    "IEF": 151.5285375171101
+    "QQQ": 139.62181012866566
    },
    "dry_powder": 0.0
   },
-  "pending": {
-   "targets": {
-    "QQQ": 0.95,
-    "IEF": 0.0,
-    "TLT": 0.0,
-    "LQD": 0.0,
-    "SHY": 0.0
-   },
-   "decided": "2026-12-29",
-   "reason": "scheduled"
-  },
+  "pending": null,
   "last_rebal_pos": 4272,
   "last_level": 0,
-  "prev_nav": 99331.13003349285
+  "prev_nav": 98457.32509633843
  },
  "strategy": {}
 }

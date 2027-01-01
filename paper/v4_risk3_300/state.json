@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "e462bfa3e5ff0d9e",
   "strategy": "v4_risk3_300",
-  "last_processed": "2026-12-29"
+  "last_processed": "2026-12-30"
  },
  "engine": {
   "portfolio": {
@@ -15,10 +15,18 @@
    },
    "dry_powder": 0.0
   },
-  "pending": null,
-  "last_rebal_pos": 4268,
+  "pending": {
+   "targets": {
+    "CURE": 0.18086237270210048,
+    "DRN": 0.2191376272978995,
+    "SHY": 0.6
+   },
+   "decided": "2026-12-30",
+   "reason": "scheduled"
+  },
+  "last_rebal_pos": 4273,
   "last_level": 0,
-  "prev_nav": 87421.11880632347
+  "prev_nav": 86386.05240861642
  },
  "strategy": {
   "calibrator": {
@@ -30,8 +38,8 @@
   "score_hist": [],
   "model_meta": {},
   "last_sleeve": {
-   "CURE": 0.177129,
-   "DRN": 0.222871
+   "CURE": 0.180862,
+   "DRN": 0.219138
   }
  }
 }
