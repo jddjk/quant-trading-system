@@ -30,6 +30,15 @@ class MarketData:
         return [self.stocks, self.bonds] + ([self.extra] if self.extra is not None else [])
 
 
+def _lost_tickers(d, p: Panel) -> list[str]:
+    """Tickers with prices in the cached panel `d` and none at all in the new download `p`."""
+    try:
+        old = pd.read_pickle(d / "close.pkl")
+    except Exception:         # no cache yet, or unreadable: nothing to protect
+        return []
+    return [t for t in p.close if t in old and old[t].notna().any() and not p.close[t].notna().any()]
+
+
 def _cached_panel(name, tickers, start, max_age_h, provider):
     d = CACHE_DIR / name
     marker = d / "_stamp"
@@ -37,6 +46,10 @@ def _cached_panel(name, tickers, start, max_age_h, provider):
     if fresh and all((d / f"{f}.pkl").exists() for f in Panel.FIELDS):
         return Panel(**{f: pd.read_pickle(d / f"{f}.pkl") for f in Panel.FIELDS})
     p = provider.daily_panel(list(tickers), start)
+    lost = _lost_tickers(d, p)
+    if lost:          # keep the complete cache (and its old stamp, so the next call downloads again)
+        print(f"[data] {name}: cache not updated, {', '.join(lost)} had prices before and have none now")
+        return p
     d.mkdir(parents=True, exist_ok=True)
     for f in Panel.FIELDS:
         getattr(p, f).to_pickle(d / f"{f}.pkl")

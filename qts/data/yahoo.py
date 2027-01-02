@@ -9,9 +9,20 @@ import yfinance as yf
 from .base import BaseDataProvider, Panel
 
 
+def _clean_index(df: pd.DataFrame) -> pd.DataFrame:
+    df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
+    return df
+
+
+def _empty_tickers(df: pd.DataFrame, tickers) -> list[str]:
+    """Requested tickers without a single close in a downloaded frame."""
+    close = df["Close"]
+    return [t for t in tickers if t not in close or not close[t].notna().any()]
+
+
 class YahooProvider(BaseDataProvider):
-    def __init__(self, retries: int = 3):
-        self.retries = retries
+    def __init__(self, retries: int = 3, pause_s: float = 2.0):
+        self.retries, self.pause_s = retries, pause_s
 
     def _download(self, tickers, start):
         last = None
@@ -26,9 +37,33 @@ class YahooProvider(BaseDataProvider):
             time.sleep(2 ** (i + 1))
         raise RuntimeError(f"Yahoo download failed: {last}")
 
+    def _refetch_empty(self, df: pd.DataFrame, tickers, start) -> pd.DataFrame:
+        """A large batch often comes back with one ticker empty although Yahoo has its prices. yfinance only logs
+        that, so ask again for the empty ones, one at a time. What is still empty afterwards is reported."""
+        if len(tickers) < 2:
+            return df
+        for i in range(2):
+            empty = _empty_tickers(df, tickers)
+            if not empty or len(empty) == len(tickers):
+                break
+            time.sleep(self.pause_s * (i + 1))
+            for t in empty:
+                try:
+                    one = yf.download([t], start=start, auto_adjust=False, actions=True, progress=False,
+                                      group_by="column", threads=False)
+                except Exception:       # still unavailable: reported below
+                    continue
+                if one is None or not len(one) or _empty_tickers(one, [t]):
+                    continue
+                df = pd.concat([df.drop(columns=t, level=1, errors="ignore"), _clean_index(one)], axis=1).sort_index()
+                print(f"[data] {t}: no prices in the batch download, fetched again on its own")
+        empty = _empty_tickers(df, tickers)
+        if empty:
+            print(f"[data] WARNING: Yahoo returned no prices for {', '.join(empty)}")
+        return df
+
     def daily_panel(self, tickers: list[str], start: str) -> Panel:
-        df = self._download(list(tickers), start)
-        df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
+        df = self._refetch_empty(_clean_index(self._download(list(tickers), start)), list(tickers), start)
         g = lambda f: df[f].reindex(columns=tickers).astype(float)
         close, adj = g("Close"), g("Adj Close")
         factor = (adj / close).where(close > 0)

@@ -5,6 +5,8 @@
 * Decisions are made with data up to today's close and filled at the NEXT
   day's open, so the track record cannot contain look-ahead.
 * Catches up automatically if runs were missed.
+* A day on which a held or queued ticker has no price is not processed: that
+  account saves nothing and catches up in the next run (`_check_account`).
 * Each account lives in paper/<strategy>/ and is pinned to the strategy's
   fingerprint: if the strategy definition changes, the run refuses, so a track
   record can never be silently altered. Retire a strategy by removing it from
@@ -110,6 +112,27 @@ def migrate_legacy_layout(paper_dir: Path = PAPER_DIR, models_dir: Path = MODELS
     print("[paper] migrated legacy single-account layout to paper/v1_decile_lgbm/")
 
 
+class MissingPriceError(RuntimeError):
+    """An account cannot be valued or traded today; nothing may be saved."""
+
+
+def _check_account(name: str, eng: Engine, date) -> None:
+    """Refuse a day on which a held or queued ticker has no price at all, or the books are not finite numbers.
+
+    The engine skips a holding without a price, so the NAV would silently drop by its value (and could trigger the
+    hard stop), and a fill on that day would turn cash and every share count into NaN for good. The account keeps its
+    last good state instead and catches up in the next run that has the prices."""
+    last = eng._last_close(date)
+    want = {t for t, s in eng.port.shares.items() if s} | {t for t, w in (eng.pending or {}).get("targets", {}).items() if w}
+    gone = sorted(t for t in want if not np.isfinite(last.get(t, np.nan)))
+    if gone:
+        raise MissingPriceError(f"no price for {', '.join(gone)} on {date.date()}; account left unchanged, "
+                                "the next run catches up")
+    books = [eng.port.cash, eng.port.dry_powder, *eng.port.shares.values(), *(eng.pending or {}).get("targets", {}).values()]
+    if not np.isfinite(np.array(books, dtype=float)).all():
+        raise MissingPriceError(f"cash, shares or targets are not finite on {date.date()}; account left unchanged")
+
+
 def run_account(name: str, ctx: Context, dates: pd.DatetimeIndex, acct: AccountPaths,
                 _test_init_date: str | None = None) -> dict:
     strat = registry.get(name)
@@ -130,8 +153,11 @@ def run_account(name: str, ctx: Context, dates: pd.DatetimeIndex, acct: AccountP
         todo = dates[dates > pd.Timestamp(meta["last_processed"])]
     if len(todo) == 0:
         print(f"[{name}] nothing new to process")
+    _check_account(name, eng, dates[-1])              # also when there is nothing new: never re-save broken books
     for d in todo:
+        _check_account(name, eng, d)
         info = eng.step(d)
+        _check_account(name, eng, d)
         print(f"[{name}] {d.date()} NAV ${eng.ledger[-1]['nav']:,.2f} regime={eng.ledger[-1]['regime']}"
               + (f" -> new targets ({info['reason']})" if info else ""))
         meta["last_processed"] = str(d.date())
@@ -168,6 +194,9 @@ def run(strategies: list[str] | None = None, max_age_h: float = 0.0, paper_dir: 
     migrate_legacy_layout(paper_dir, models_dir)
     names = strategies or active_strategies()
     md = load_market_data(max_age_h=max_age_h)
+    no_index = [t for t in md.context.close if not md.context.close[t].notna().any()]
+    if no_index:          # every account's regime depends on these
+        raise SystemExit(f"no prices for {', '.join(no_index)}: nothing processed, the next run catches up")
     ctx = Context.build(md)
     dates = _complete_dates(ctx.dates)
     summaries, errors = [], []
