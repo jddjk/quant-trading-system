@@ -3,7 +3,7 @@
   "start_date": "2026-11-06",
   "fingerprint": "e462bfa3e5ff0d9e",
   "strategy": "v4_risk3_300",
-  "last_processed": "2026-12-30"
+  "last_processed": "2026-12-31"
  },
  "engine": {
   "portfolio": {
@@ -17,16 +17,15 @@
   },
   "pending": {
    "targets": {
-    "CURE": 0.18086237270210048,
-    "DRN": 0.2191376272978995,
-    "SHY": 0.6
+    "CURE": 0.2,
+    "SHY": 0.8
    },
-   "decided": "2026-12-30",
-   "reason": "scheduled"
+   "decided": "2026-12-31",
+   "reason": "regime escalated to transition"
   },
-  "last_rebal_pos": 4273,
-  "last_level": 0,
-  "prev_nav": 86386.05240861642
+  "last_rebal_pos": 4274,
+  "last_level": 1,
+  "prev_nav": 85203.41855021189
  },
  "strategy": {
   "calibrator": {
@@ -38,8 +37,7 @@
   "score_hist": [],
   "model_meta": {},
   "last_sleeve": {
-   "CURE": 0.180862,
-   "DRN": 0.219138
+   "CURE": 0.2
   }
  }
 }

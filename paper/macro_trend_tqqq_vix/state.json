@@ -3,7 +3,7 @@
   "start_date": "2026-12-28",
   "fingerprint": "35e31e8c38b68a9e",
   "strategy": "macro_trend_tqqq_vix",
-  "last_processed": "2026-12-30"
+  "last_processed": "2026-12-31"
  },
  "engine": {
   "portfolio": {
@@ -14,10 +14,16 @@
    },
    "dry_powder": 0.0
   },
-  "pending": null,
-  "last_rebal_pos": 4271,
-  "last_level": 0,
-  "prev_nav": 99190.21664516044
+  "pending": {
+   "targets": {
+    "SHY": 1.0
+   },
+   "decided": "2026-12-31",
+   "reason": "regime escalated to transition"
+  },
+  "last_rebal_pos": 4274,
+  "last_level": 1,
+  "prev_nav": 98089.0669819758
  },
  "strategy": {}
 }

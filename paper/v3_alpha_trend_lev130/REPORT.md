@@ -2,10 +2,10 @@
 
 v3_alpha_trend at 1.3x gross exposure on margin (T-bill + 1.5% financing); 0.65x while the trend filter is on. Higher return target, deeper drawdowns.
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-28 |
-**Trading days:** 35 | **Fingerprint:** `c42cad6e152aca10`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-31 |
+**Trading days:** 38 | **Fingerprint:** `c42cad6e152aca10`
 
-**NAV: $106,942.72 (+6.94%)** | Cash $-32,089.71
+**NAV: $104,912.99 (+4.91%)** | Cash $500.83
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,48 +17,48 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 6.9% | 64.5% | 24.6% | 2.09 | 3.77 | -8.7% | 7.37 |
-| SPY | 0.8% | 5.9% | 25.7% | 0.33 | 0.51 | -9.4% | 0.63 |
-| QQQ | 3.6% | 30.2% | 37.6% | 0.86 | 1.44 | -11.9% | 2.54 |
-| 60/40 | 0.2% | 1.8% | 14.2% | 0.18 | 0.29 | -5.3% | 0.35 |
-| EW universe | 3.5% | 28.7% | 28.8% | 0.98 | 1.72 | -10.9% | 2.64 |
+| **Strategy** | 4.9% | 38.6% | 23.9% | 1.51 | 2.81 | -8.7% | 4.42 |
+| SPY | -1.3% | -8.5% | 24.9% | -0.17 | -0.26 | -9.4% | -0.91 |
+| QQQ | 1.2% | 8.1% | 36.2% | 0.43 | 0.72 | -11.9% | 0.69 |
+| 60/40 | -1.5% | -9.6% | 13.9% | -0.53 | -0.89 | -5.3% | -1.81 |
+| EW universe | 1.6% | 11.8% | 27.6% | 0.58 | 1.00 | -10.8% | 1.09 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 15.4, VIX/VIX3M 0.85, SPY vs 200d +0.7%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 10.6
-* Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 85.6%
+* Triggers: SPY below 200d MA
+* VIX 17.7, VIX/VIX3M 0.89, SPY vs 200d -1.5%,
+  BOCPD short-run prob 0.10, shift (Mahalanobis^2) 13.7
+* Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 86.5%
 * Model trained through: 2026-11-04
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| LULU | 72.587 | $99.08 | 6.7% |
-| NKE | 210.586 | $33.69 | 6.6% |
-| SO | 74.279 | $94.43 | 6.6% |
-| PFE | 262.080 | $26.72 | 6.5% |
-| HON | 29.796 | $234.90 | 6.5% |
-| PANW | 13.949 | $500.11 | 6.5% |
-| ZS | 24.040 | $289.85 | 6.5% |
-| GD | 18.281 | $380.61 | 6.5% |
-| LMT | 11.154 | $623.61 | 6.5% |
-| DE | 10.872 | $639.28 | 6.5% |
-| AMD | 14.329 | $484.13 | 6.5% |
-| MELI | 4.577 | $1,515.59 | 6.5% |
-| MS | 41.230 | $167.95 | 6.5% |
-| ON | 100.060 | $69.19 | 6.5% |
-| VRTX | 13.247 | $522.51 | 6.5% |
-| BKNG | 45.590 | $151.58 | 6.5% |
-| REGN | 6.641 | $1,040.00 | 6.5% |
-| QBTS | 779.476 | $8.72 | 6.4% |
-| RGTI | 651.513 | $10.23 | 6.2% |
-| TJX | 43.129 | $140.74 | 5.7% |
-| ADBE | 4.487 | $207.25 | 0.9% |
+| SHY | 455.491 | $80.92 | 35.1% |
+| REGN | 4.039 | $1,026.73 | 4.0% |
+| GD | 10.598 | $380.81 | 3.8% |
+| QBTS | 434.615 | $8.45 | 3.5% |
+| LULU | 35.381 | $98.66 | 3.3% |
+| MELI | 2.346 | $1,478.85 | 3.3% |
+| NKE | 106.593 | $32.44 | 3.3% |
+| VRTX | 6.675 | $512.51 | 3.3% |
+| PFE | 129.489 | $26.41 | 3.3% |
+| MS | 20.916 | $163.47 | 3.3% |
+| AMD | 7.306 | $466.37 | 3.2% |
+| ON | 52.012 | $65.46 | 3.2% |
+| LMT | 5.403 | $628.87 | 3.2% |
+| ZS | 11.228 | $301.12 | 3.2% |
+| DE | 5.488 | $615.51 | 3.2% |
+| HON | 14.800 | $227.27 | 3.2% |
+| ADBE | 16.619 | $202.20 | 3.2% |
+| PANW | 6.517 | $514.17 | 3.2% |
+| RGTI | 333.188 | $9.90 | 3.1% |
+| TJX | 21.458 | $138.42 | 2.8% |
+| BKNG | 11.758 | $145.33 | 1.6% |
 
 ## Orders queued for next open
 
-none
+SHY 35.0%, REGN 4.1%, GD 3.9%, NKE 3.3%, LULU 3.3%, MS 3.3%, ZS 3.3%, PANW 3.3%, VRTX 3.3%, LMT 3.3%, QBTS 3.3%, COP 3.2%, DE 3.2%, PFE 3.2%, HON 3.2%, TMO 3.2%, GILD 3.2%, ON 3.2%, ADBE 3.2%, MU 1.9%, MELI 1.9%, AMD 1.3%

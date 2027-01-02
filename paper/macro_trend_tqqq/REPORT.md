@@ -2,10 +2,10 @@
 
 Leveraged ETFs only: TQQQ while the Nasdaq-100 is above its 200-day average, sized to 45% volatility; half size in stagflation; early half-size re-entry on disinflation; TMF / UGL as defence. No individual stocks, no margin. Needs --policy kr_retail_leveraged_index.
 
-**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-30 |
-**Trading days:** 10 | **Fingerprint:** `cbebf301c9417c90`
+**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-31 |
+**Trading days:** 11 | **Fingerprint:** `cbebf301c9417c90`
 
-**NAV: $98,574.29 (-1.43%)** | Cash $-7.93
+**NAV: $97,525.09 (-2.47%)** | Cash $-7.93
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,28 +17,28 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -1.4% | -33.1% | 4.0% | -8.82 | -10.40 | -1.4% | -23.22 |
-| SPY | 5.1% | 307.8% | 20.1% | 6.95 | 27.47 | -1.4% | 214.54 |
-| QQQ | 5.0% | 290.6% | 27.5% | 5.04 | 20.82 | -1.6% | 176.48 |
-| 60/40 | 2.7% | 110.2% | 11.2% | 6.51 | 24.54 | -1.0% | 114.14 |
-| EW universe | 4.8% | 275.2% | 20.6% | 6.42 | 23.53 | -1.0% | 272.83 |
+| **Strategy** | -2.5% | -46.8% | 5.9% | -10.45 | -12.16 | -2.5% | -18.92 |
+| SPY | 4.3% | 185.8% | 20.3% | 5.68 | 25.15 | -2.3% | 81.75 |
+| QQQ | 3.9% | 160.4% | 27.2% | 3.96 | 18.32 | -2.7% | 59.62 |
+| 60/40 | 1.8% | 54.9% | 12.2% | 4.43 | 15.16 | -1.9% | 29.32 |
+| EW universe | 3.9% | 162.3% | 20.7% | 5.15 | 20.75 | -1.9% | 84.63 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 16.8, VIX/VIX3M 0.88, SPY vs 200d -0.6%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 11.2
+* Triggers: SPY below 200d MA
+* VIX 17.7, VIX/VIX3M 0.89, SPY vs 200d -1.5%,
+  BOCPD short-run prob 0.10, shift (Mahalanobis^2) 13.7
 * Model trained through: n/a (no model)
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 911.963 | $81.15 | 75.1% |
-| TQQQ | 474.265 | $51.82 | 24.9% |
+| SHY | 911.963 | $80.92 | 75.7% |
+| TQQQ | 474.265 | $50.05 | 24.3% |
 
 ## Orders queued for next open
 
-none
+SHY 100.0%

@@ -2,10 +2,10 @@
 
 50% stock model (v7_adaptive_fee) + 50% leveraged-index trend (macro_trend_tqqq) in one account. Needs --policy kr_retail_leveraged_index.
 
-**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-30 |
-**Trading days:** 10 | **Fingerprint:** `d79434dc52f9e851`
+**Start:** 2026-12-16 with $100,000 (simulated) | **Last update:** 2026-12-31 |
+**Trading days:** 11 | **Fingerprint:** `d79434dc52f9e851`
 
-**NAV: $101,206.75 (+1.21%)** | Cash $1,314.28
+**NAV: $100,257.75 (+0.26%)** | Cash $1,314.28
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,48 +17,48 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 1.2% | 39.9% | 7.0% | 5.14 | 11.53 | -0.9% | 46.22 |
-| SPY | 5.1% | 307.8% | 20.1% | 6.95 | 27.47 | -1.4% | 214.54 |
-| QQQ | 5.0% | 290.6% | 27.5% | 5.04 | 20.82 | -1.6% | 176.48 |
-| 60/40 | 2.7% | 110.2% | 11.2% | 6.51 | 24.54 | -1.0% | 114.14 |
-| EW universe | 4.8% | 275.2% | 20.6% | 6.42 | 23.53 | -1.0% | 272.83 |
+| **Strategy** | 0.3% | 6.7% | 8.5% | 2.11 | 4.06 | -1.8% | 3.74 |
+| SPY | 4.3% | 185.8% | 20.3% | 5.68 | 25.15 | -2.3% | 81.75 |
+| QQQ | 3.9% | 160.4% | 27.2% | 3.96 | 18.32 | -2.7% | 59.62 |
+| 60/40 | 1.8% | 54.9% | 12.2% | 4.43 | 15.16 | -1.9% | 29.32 |
+| EW universe | 3.9% | 162.3% | 20.7% | 5.15 | 20.75 | -1.9% | 84.63 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 16.8, VIX/VIX3M 0.88, SPY vs 200d -0.6%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 11.2
+* Triggers: SPY below 200d MA
+* VIX 17.7, VIX/VIX3M 0.89, SPY vs 200d -1.5%,
+  BOCPD short-run prob 0.10, shift (Mahalanobis^2) 13.7
 * Model trained through: n/a (no model)
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 527.203 | $81.15 | 42.3% |
-| TQQQ | 243.543 | $51.82 | 12.5% |
-| FTNT | 11.514 | $214.82 | 2.4% |
-| LULU | 24.446 | $97.86 | 2.4% |
-| CSCO | 17.356 | $137.38 | 2.4% |
-| SNOW | 7.714 | $306.89 | 2.3% |
-| PLTR | 11.005 | $212.92 | 2.3% |
-| SBUX | 21.586 | $107.37 | 2.3% |
-| AVGO | 5.872 | $393.69 | 2.3% |
-| AMGN | 4.821 | $472.89 | 2.3% |
-| TMO | 3.142 | $724.79 | 2.3% |
-| V | 5.134 | $443.11 | 2.2% |
-| MA | 3.362 | $676.52 | 2.2% |
-| GE | 6.465 | $351.43 | 2.2% |
-| REGN | 2.187 | $1,038.25 | 2.2% |
-| ETN | 6.856 | $331.14 | 2.2% |
-| NKE | 69.210 | $32.47 | 2.2% |
-| GS | 2.775 | $803.22 | 2.2% |
-| MELI | 1.505 | $1,465.02 | 2.2% |
-| META | 3.078 | $705.19 | 2.1% |
-| INTU | 7.603 | $275.70 | 2.1% |
-| RKLB | 19.325 | $53.46 | 1.0% |
+| SHY | 527.203 | $80.92 | 42.6% |
+| TQQQ | 243.543 | $50.05 | 12.2% |
+| FTNT | 11.514 | $213.67 | 2.5% |
+| SNOW | 7.714 | $312.80 | 2.4% |
+| LULU | 24.446 | $98.66 | 2.4% |
+| CSCO | 17.356 | $134.31 | 2.3% |
+| PLTR | 11.005 | $210.54 | 2.3% |
+| SBUX | 21.586 | $105.71 | 2.3% |
+| AVGO | 5.872 | $386.85 | 2.3% |
+| AMGN | 4.821 | $470.33 | 2.3% |
+| TMO | 3.142 | $720.36 | 2.3% |
+| REGN | 2.187 | $1,026.73 | 2.2% |
+| NKE | 69.210 | $32.44 | 2.2% |
+| MA | 3.362 | $663.60 | 2.2% |
+| V | 5.134 | $434.24 | 2.2% |
+| MELI | 1.505 | $1,478.85 | 2.2% |
+| ETN | 6.856 | $324.49 | 2.2% |
+| GS | 2.775 | $797.02 | 2.2% |
+| GE | 6.465 | $340.96 | 2.2% |
+| META | 3.078 | $703.13 | 2.2% |
+| INTU | 7.603 | $274.99 | 2.1% |
+| RKLB | 19.325 | $51.95 | 1.0% |
 
 ## Orders queued for next open
 
-SHY 42.5%, TQQQ 12.5%, AMGN 2.3%, TMO 2.3%, V 2.3%, SBUX 2.3%, MA 2.3%, REGN 2.3%, NKE 2.3%, GE 2.3%, MELI 2.3%, GS 2.3%, LULU 2.3%, CSCO 2.3%, SNOW 2.3%, ETN 2.3%, AVGO 2.3%, META 2.3%, FTNT 2.3%, PLTR 2.2%, INTU 2.1%, RKLB 1.1%, SHOP 0.5%, DDOG 0.5%, QCOM 0.4%
+SHY 55.0%, AMGN 2.3%, TMO 2.3%, V 2.3%, REGN 2.3%, SBUX 2.3%, NKE 2.3%, MA 2.3%, GE 2.3%, GS 2.3%, MELI 2.3%, LULU 2.3%, CSCO 2.3%, SNOW 2.3%, ETN 2.3%, AVGO 2.3%, META 2.3%, FTNT 2.3%, PLTR 2.2%, INTU 2.1%, RKLB 1.1%, SHOP 0.5%, DDOG 0.5%, QCOM 0.4%

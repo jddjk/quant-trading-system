@@ -2,10 +2,10 @@
 
 Baseline: 12-1 momentum top-20 equal weight with the same regime bands (no ML).
 
-**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-28 |
-**Trading days:** 35 | **Fingerprint:** `a845d27e9e52c6af`
+**Start:** 2026-11-06 with $100,000 (simulated) | **Last update:** 2026-12-31 |
+**Trading days:** 38 | **Fingerprint:** `a845d27e9e52c6af`
 
-**NAV: $102,015.32 (+2.02%)** | Cash $15,446.43
+**NAV: $100,594.20 (+0.59%)** | Cash $5,097.81
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,50 +17,46 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | 2.0% | 15.9% | 22.9% | 0.73 | 1.16 | -7.7% | 2.07 |
-| SPY | 0.8% | 5.9% | 25.7% | 0.33 | 0.51 | -9.4% | 0.63 |
-| QQQ | 3.6% | 30.2% | 37.6% | 0.86 | 1.44 | -11.9% | 2.54 |
-| 60/40 | 0.2% | 1.8% | 14.2% | 0.18 | 0.29 | -5.3% | 0.35 |
-| EW universe | 3.5% | 28.7% | 28.8% | 0.98 | 1.72 | -10.9% | 2.64 |
+| **Strategy** | 0.6% | 4.1% | 22.1% | 0.35 | 0.57 | -7.7% | 0.53 |
+| SPY | -1.3% | -8.5% | 24.9% | -0.17 | -0.26 | -9.4% | -0.91 |
+| QQQ | 1.2% | 8.1% | 36.2% | 0.43 | 0.72 | -11.9% | 0.69 |
+| 60/40 | -1.5% | -9.6% | 13.9% | -0.53 | -0.89 | -5.3% | -1.81 |
+| EW universe | 1.6% | 11.8% | 27.6% | 0.58 | 1.00 | -10.8% | 1.09 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 15.4, VIX/VIX3M 0.85, SPY vs 200d +0.7%,
-  BOCPD short-run prob 0.08, shift (Mahalanobis^2) 10.6
+* Triggers: SPY below 200d MA
+* VIX 17.7, VIX/VIX3M 0.89, SPY vs 200d -1.5%,
+  BOCPD short-run prob 0.10, shift (Mahalanobis^2) 13.7
 * Model trained through: n/a (no model)
 
 ## Holdings at last close
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| IEF | 154.135 | $90.72 | 13.7% |
-| TLT | 130.651 | $79.67 | 10.2% |
-| SHY | 86.318 | $81.12 | 6.9% |
-| LQD | 33.961 | $102.92 | 3.4% |
-| FTNT | 14.443 | $202.79 | 2.9% |
-| CRWD | 10.880 | $259.28 | 2.8% |
-| INTC | 47.503 | $58.44 | 2.7% |
-| AMD | 5.705 | $484.13 | 2.7% |
-| MRVL | 16.748 | $161.91 | 2.7% |
-| MU | 3.539 | $746.26 | 2.6% |
-| ASML | 1.880 | $1,402.11 | 2.6% |
-| PANW | 5.171 | $500.11 | 2.5% |
-| ABBV | 8.694 | $293.21 | 2.5% |
-| ADI | 7.024 | $362.43 | 2.5% |
-| TXN | 8.617 | $295.19 | 2.5% |
-| AMAT | 8.309 | $303.99 | 2.5% |
-| KO | 26.217 | $94.86 | 2.4% |
-| AMGN | 5.234 | $474.83 | 2.4% |
-| CVX | 11.597 | $213.21 | 2.4% |
-| DE | 3.846 | $639.28 | 2.4% |
-| XOM | 15.224 | $161.40 | 2.4% |
-| COP | 17.760 | $137.63 | 2.4% |
-| MRK | 17.639 | $138.22 | 2.4% |
-| GILD | 14.552 | $165.60 | 2.4% |
+| XOM | 29.837 | $163.73 | 4.9% |
+| CVX | 22.613 | $215.87 | 4.9% |
+| FTNT | 22.829 | $213.67 | 4.8% |
+| COP | 34.913 | $139.42 | 4.8% |
+| MRK | 35.097 | $137.39 | 4.8% |
+| PANW | 9.372 | $514.17 | 4.8% |
+| CRWD | 17.851 | $269.57 | 4.8% |
+| JNJ | 18.673 | $257.09 | 4.8% |
+| GILD | 29.209 | $163.84 | 4.8% |
+| AMGN | 10.165 | $470.33 | 4.8% |
+| ABBV | 16.440 | $290.78 | 4.8% |
+| KO | 51.249 | $93.24 | 4.8% |
+| AAPL | 14.157 | $337.33 | 4.7% |
+| SBUX | 45.159 | $105.71 | 4.7% |
+| AMD | 10.101 | $466.37 | 4.7% |
+| DE | 7.648 | $615.51 | 4.7% |
+| MRVL | 30.247 | $155.54 | 4.7% |
+| TXN | 16.489 | $283.62 | 4.6% |
+| INTC | 83.862 | $55.52 | 4.6% |
+| MU | 6.765 | $680.03 | 4.6% |
 
 ## Orders queued for next open
 
-none
+IEF 14.0%, TLT 10.5%, SHY 7.0%, LQD 3.5%, MU 2.5%, AMD 2.5%, PANW 2.5%, CRWD 2.5%, FTNT 2.5%, MRVL 2.5%, TXN 2.5%, INTC 2.5%, COP 2.5%, AMGN 2.5%, CVX 2.5%, GILD 2.5%, DE 2.5%, XOM 2.5%, KO 2.5%, MRK 2.5%, ADI 2.5%, SNOW 2.5%, DDOG 2.5%, CSCO 2.5%

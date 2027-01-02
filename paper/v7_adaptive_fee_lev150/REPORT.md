@@ -2,10 +2,10 @@
 
 v7_adaptive_fee + 25% TQQQ in confirmed bull markets (~150%).
 
-**Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-12-29 |
-**Trading days:** 35 | **Fingerprint:** `f36217bcb92562a1`
+**Start:** 2026-11-09 with $100,000 (simulated) | **Last update:** 2026-12-31 |
+**Trading days:** 37 | **Fingerprint:** `f36217bcb92562a1`
 
-**NAV: $97,300.34 (-2.70%)** | Cash $404.90
+**NAV: $95,345.52 (-4.65%)** | Cash $275.93
 
 Fills are simulated at the next day's open with spread + impact costs, using real (unadjusted)
 prices with dividends and splits applied. Rows are produced by the scheduled run each day
@@ -17,19 +17,19 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | | Total Return | Cagr | Vol | Sharpe | Sortino | Max Drawdown | Calmar |
 |---|---|---|---|---|---|---|---|
-| **Strategy** | -2.7% | -18.4% | 21.1% | -0.86 | -1.11 | -10.5% | -1.75 |
-| SPY | -1.9% | -13.0% | 24.9% | -0.44 | -0.67 | -9.4% | -1.39 |
-| QQQ | -0.5% | -3.7% | 36.4% | 0.06 | 0.10 | -11.9% | -0.31 |
-| 60/40 | -1.4% | -9.9% | 13.6% | -0.69 | -1.11 | -5.3% | -1.88 |
-| EW universe | 0.0% | 0.2% | 26.7% | 0.12 | 0.20 | -10.7% | 0.02 |
+| **Strategy** | -4.7% | -28.4% | 20.8% | -1.43 | -1.91 | -10.5% | -2.71 |
+| SPY | -3.6% | -22.5% | 24.4% | -0.85 | -1.32 | -9.4% | -2.40 |
+| QQQ | -2.3% | -15.1% | 35.5% | -0.25 | -0.41 | -11.9% | -1.27 |
+| 60/40 | -2.8% | -18.1% | 13.4% | -1.27 | -2.10 | -5.3% | -3.45 |
+| EW universe | -1.6% | -10.5% | 26.6% | -0.24 | -0.39 | -10.8% | -0.98 |
 
 > A meaningful verdict needs **at least 6-12 months**. Before that, differences are mostly noise.
 
-## Regime: **BULL**
+## Regime: **TRANSITION**
 
-* Triggers: none
-* VIX 15.6, VIX/VIX3M 0.84, SPY vs 200d +0.4%,
-  BOCPD short-run prob 0.09, shift (Mahalanobis^2) 11.8
+* Triggers: SPY below 200d MA
+* VIX 17.7, VIX/VIX3M 0.89, SPY vs 200d -1.5%,
+  BOCPD short-run prob 0.10, shift (Mahalanobis^2) 13.7
 * Calibration (ACICalibrator): risk multiplier 1.00, realised coverage 88.3%
 * Model trained through: 2026-11-06
 
@@ -37,29 +37,28 @@ prices with dividends and splits applied. Rows are produced by the scheduled run
 
 | Ticker | Shares | Price | Weight |
 |---|---|---|---|
-| SHY | 119.534 | $81.11 | 10.0% |
-| LULU | 57.536 | $97.78 | 5.8% |
-| ASTS | 187.556 | $26.47 | 5.1% |
-| ZS | 15.394 | $293.71 | 4.6% |
-| NKE | 133.398 | $33.42 | 4.6% |
-| HON | 18.785 | $236.18 | 4.6% |
-| BLK | 3.883 | $1,138.94 | 4.5% |
-| TMO | 6.057 | $729.65 | 4.5% |
-| JPM | 14.135 | $311.19 | 4.5% |
-| ON | 64.864 | $67.55 | 4.5% |
-| ADBE | 21.239 | $205.01 | 4.5% |
-| SBUX | 40.362 | $107.82 | 4.5% |
-| DE | 6.752 | $636.11 | 4.4% |
-| BAC | 90.939 | $47.19 | 4.4% |
-| SO | 44.954 | $94.09 | 4.3% |
-| QBTS | 467.395 | $8.99 | 4.3% |
-| TJX | 29.709 | $141.18 | 4.3% |
-| DUK | 32.319 | $128.91 | 4.3% |
-| ISRG | 9.489 | $432.49 | 4.2% |
-| CL | 42.769 | $95.80 | 4.2% |
-| REGN | 2.078 | $1,048.05 | 2.2% |
-| MELI | 0.741 | $1,493.68 | 1.1% |
+| SHY | 119.534 | $80.92 | 10.1% |
+| NKE | 160.367 | $32.44 | 5.5% |
+| ISRG | 11.985 | $430.44 | 5.4% |
+| ON | 77.778 | $65.46 | 5.3% |
+| MELI | 3.315 | $1,478.85 | 5.1% |
+| CRM | 31.635 | $152.53 | 5.1% |
+| ASTS | 187.556 | $24.83 | 4.9% |
+| ZS | 15.394 | $301.12 | 4.9% |
+| LULU | 44.541 | $98.66 | 4.6% |
+| JPM | 14.135 | $305.29 | 4.5% |
+| ADBE | 21.239 | $202.20 | 4.5% |
+| QCOM | 27.018 | $158.28 | 4.5% |
+| HON | 18.785 | $227.27 | 4.5% |
+| SBUX | 40.362 | $105.71 | 4.5% |
+| BAC | 90.939 | $46.49 | 4.4% |
+| DE | 6.752 | $615.51 | 4.4% |
+| TJX | 29.709 | $138.42 | 4.3% |
+| QBTS | 467.395 | $8.45 | 4.1% |
+| RGTI | 355.190 | $9.90 | 3.7% |
+| DDOG | 15.007 | $200.73 | 3.2% |
+| REGN | 2.078 | $1,026.73 | 2.2% |
 
 ## Orders queued for next open
 
-none
+SHY 10.0%, ZS 6.7%, ON 5.6%, ASTS 5.5%, ISRG 5.4%, MELI 5.1%, LULU 4.5%, NKE 4.5%, QCOM 4.5%, ADBE 4.5%, CRM 4.5%, QBTS 4.5%, JPM 4.5%, RGTI 4.5%, HON 4.5%, BAC 4.5%, DE 4.4%, TJX 4.3%, DDOG 4.3%, RKLB 3.0%, MCHP 0.6%
